@@ -5,7 +5,10 @@
     :class="settingsPaneTransition && 'overflow-x-hidden'"
     :style="padding"
   >
-    <CtrlsBar v-if="!showSideNavigation">
+    <CtrlsBar
+      v-if="!showSideNavigation"
+      rounded
+    >
       <div class="mx-auto flex w-full max-w-4xl flex-wrap items-center gap-2 p-2">
         <button
           v-if="!showMobileIndex"
@@ -86,14 +89,10 @@
 
     <main
       v-if="showMobileIndex"
-      class="mx-auto w-full max-w-2xl p-3 pb-6"
+      class="mx-auto w-full max-w-2xl px-3 pb-6"
       :class="settingsPaneTransition === 'pop' && 'settings-pane-pop'"
       @animationend.self="clearPaneAnimation"
     >
-      <div class="mb-4 px-1 pt-2">
-        <h1 class="text-xl font-semibold tracking-tight">{{ $t('settings') }}</h1>
-      </div>
-
       <div class="settings-grid">
         <button
           v-for="category in menuItems"

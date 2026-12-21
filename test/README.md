@@ -98,6 +98,17 @@ pnpm test:setup
 
 每个场景通过后打印一行 `✓`；断言失败时以非零退出码结束。
 
+## 临时数据回归：`npm run test:fixture`
+
+不用 Chrome，直接启动假后端并检查外部 JSON 是否真的生成了预期数据、组和连接链是否一致：
+
+```bash
+npm run test:fixture
+```
+
+脚本会验证 24 个策略组、12 个节点组、72 个节点、80 条连接、180 条日志，也会检查删除连接、
+错误 JSON 校验和未使用 fixture 时的默认行为。
+
 ## 单独用假后端
 
 想用真浏览器手动点，可以只把假后端跑起来:
@@ -109,9 +120,31 @@ node test/mock-server.mjs --groups 150 --nodes 60 --conns 300 --port 9999
 然后 `pnpm dev`,在面板里添加后端 `http://127.0.0.1:9999`(密码留空)。
 
 它实现了面板会用到的那部分 Clash API:`/version` `/configs` `/proxies` `/providers/proxies`
-`/rules`,测速端点,以及 `/connections` `/traffic` `/memory` 三个 WebSocket。
+`/rules`,测速端点,以及 `/connections` `/traffic` `/memory` `/logs` 四个 WebSocket。
 另外有个 `/__mock/control`,`verify.mjs` 用它在运行时改测速端点的行为(固定延迟值、故意变慢),
 好采到「乐观写入」的中间态。
+
+## 用外部 JSON 造更丰富的临时数据
+
+临时数据放在 `test/fixtures/` 里,不要写进 `src/`、`public/` 或正式构建产物。
+仓库自带一份演示数据:
+
+```bash
+node test/mock-server.mjs --fixture test/fixtures/clash-demo.json --port 9999
+```
+
+这份数据会生成 24 个策略组、12 个节点组、72 个节点、80 条连接和 180 条日志流,
+适合手动测试代理组文件夹、连接列表和日志页。可以用 `--conns` 和 `--logs` 覆盖连接、日志数量:
+
+```bash
+node test/mock-server.mjs --fixture test/fixtures/clash-demo.json --conns 120 --logs 300 --port 9999
+```
+
+fixture 里的组和节点定义固定，不能再传 `--groups` 或 `--nodes`，否则启动时会直接报错。
+
+自定义数据文件可以配置 `strategyGroups`、`nodeGroups`、`nodeRegions`、
+`nodeGroupRegions`、`connectionProfiles`、`logTemplates` 和 `counts`;加载时会检查字段类型和数值,
+并且只在测试进程里读取，不会进入前端包。
 
 ## 目录
 
@@ -121,9 +154,13 @@ test/
   verify.mjs         行为冒烟
   collapse.mjs       折叠动画时序回归
   setup.mjs          设置页登录与自动连接回归
+  fixture.mjs        外部 fixture 数据一致性与 mock 端点回归
   mock-server.mjs    假的 mihomo 后端(也可单独跑)
+  fixtures/
+    clash-demo.json  手动测试用的外部演示数据
   lib/
     harness.mjs      假后端 + 静态服务 + Chrome + 打开代理页,串成一件事
+    fixture-loader.mjs 读取并校验外部 JSON 数据
     cdp.mjs          够用就好的 CDP 客户端
     chrome.mjs       起一个一次性的 headless Chrome
     static-server.mjs 伺服 dist

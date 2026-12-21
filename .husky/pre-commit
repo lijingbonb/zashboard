@@ -1,2 +1,2 @@
-pnpm type-check
-pnpm lint-staged
+npm run type-check
+npm run --silent lint-staged

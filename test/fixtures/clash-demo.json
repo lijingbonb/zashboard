@@ -1,0 +1,200 @@
+{
+  "counts": {
+    "connections": 80,
+    "providers": 4,
+    "logs": 180
+  },
+  "nodeRegions": [
+    { "label": "香港", "flag": "🇭🇰", "count": 12 },
+    { "label": "日本", "flag": "🇯🇵", "count": 12 },
+    { "label": "新加坡", "flag": "🇸🇬", "count": 12 },
+    { "label": "美国", "flag": "🇺🇸", "count": 12 },
+    { "label": "台湾", "flag": "🇹🇼", "count": 8 },
+    { "label": "德国", "flag": "🇩🇪", "count": 8 },
+    { "label": "韩国", "flag": "🇰🇷", "count": 8 }
+  ],
+  "groupTypes": ["Selector", "URLTest", "Fallback", "LoadBalance"],
+  "strategyGroups": [
+    "总模式",
+    "订阅更新",
+    "Telegram",
+    "Google",
+    "Facebook",
+    "Gemini",
+    "Ai",
+    "GitHub",
+    "Twitter(X)",
+    "DNS连接",
+    "漏网之鱼",
+    "小红书",
+    "YouTube",
+    "Netflix",
+    "Spotify",
+    "OpenAI",
+    "Claude",
+    "Apple",
+    "Microsoft",
+    "游戏平台",
+    "下载工具",
+    "国内直连",
+    "广告拦截",
+    "最终出口"
+  ],
+  "nodeGroups": [
+    "ALL·延迟最低",
+    "ALL·负载均衡",
+    "ALL·香港地区",
+    "ALL·狮城地区",
+    "日本·移联01",
+    "新加坡·移联01",
+    "新加坡·移联02",
+    "香港·优选",
+    "台湾·中转",
+    "美国·洛杉矶",
+    "德国·法兰克福",
+    "韩国·首尔"
+  ],
+  "nodeGroupRegions": {
+    "ALL·狮城地区": "新加坡"
+  },
+  "connectionProfiles": [
+    {
+      "host": "api.openai.com",
+      "strategyGroup": "OpenAI",
+      "nodeGroup": "新加坡·移联02",
+      "network": "tcp",
+      "type": "HTTP",
+      "process": "chrome",
+      "sourceIP": "192.168.1.12",
+      "destinationIP": "104.18.32.47",
+      "rule": "DomainSuffix",
+      "rulePayload": "openai.com"
+    },
+    {
+      "host": "www.google.com",
+      "strategyGroup": "Google",
+      "nodeGroup": "香港·优选",
+      "network": "tcp",
+      "type": "HTTP",
+      "process": "chrome",
+      "sourceIP": "192.168.1.18",
+      "destinationIP": "142.250.72.4",
+      "rule": "RuleSet",
+      "rulePayload": "google"
+    },
+    {
+      "host": "www.youtube.com",
+      "strategyGroup": "YouTube",
+      "nodeGroup": "美国·洛杉矶",
+      "network": "udp",
+      "type": "Tun",
+      "process": "YouTube",
+      "sourceIP": "192.168.1.20",
+      "destinationIP": "142.250.190.78",
+      "rule": "RuleSet",
+      "rulePayload": "youtube"
+    },
+    {
+      "host": "api.github.com",
+      "strategyGroup": "GitHub",
+      "nodeGroup": "日本·移联01",
+      "network": "tcp",
+      "type": "HTTP",
+      "process": "Code",
+      "sourceIP": "192.168.1.25",
+      "destinationIP": "140.82.112.6",
+      "rule": "DomainSuffix",
+      "rulePayload": "github.com"
+    },
+    {
+      "host": "www.netflix.com",
+      "strategyGroup": "Netflix",
+      "nodeGroup": "新加坡·移联01",
+      "network": "tcp",
+      "type": "Tun",
+      "process": "Netflix",
+      "sourceIP": "192.168.1.31",
+      "destinationIP": "52.16.200.33",
+      "rule": "RuleSet",
+      "rulePayload": "netflix"
+    },
+    {
+      "host": "www.telegram.org",
+      "strategyGroup": "Telegram",
+      "nodeGroup": "香港·优选",
+      "network": "tcp",
+      "type": "HTTP",
+      "process": "Telegram",
+      "sourceIP": "192.168.1.40",
+      "destinationIP": "149.154.167.99",
+      "rule": "RuleSet",
+      "rulePayload": "telegram"
+    },
+    {
+      "host": "www.facebook.com",
+      "strategyGroup": "Facebook",
+      "nodeGroup": "新加坡·移联02",
+      "network": "tcp",
+      "type": "HTTP",
+      "process": "chrome",
+      "sourceIP": "192.168.1.42",
+      "destinationIP": "157.240.24.35",
+      "rule": "RuleSet",
+      "rulePayload": "facebook"
+    },
+    {
+      "host": "www.xiaohongshu.com",
+      "strategyGroup": "小红书",
+      "nodeGroup": "德国·法兰克福",
+      "network": "tcp",
+      "type": "HTTP",
+      "process": "chrome",
+      "sourceIP": "192.168.1.48",
+      "destinationIP": "124.221.132.71",
+      "rule": "DomainSuffix",
+      "rulePayload": "xiaohongshu.com"
+    },
+    {
+      "host": "cdn.jsdelivr.net",
+      "strategyGroup": "下载工具",
+      "nodeGroup": "台湾·中转",
+      "network": "tcp",
+      "type": "HTTP",
+      "process": "Code",
+      "sourceIP": "192.168.1.52",
+      "destinationIP": "151.101.1.229",
+      "rule": "DomainSuffix",
+      "rulePayload": "jsdelivr.net"
+    },
+    {
+      "host": "www.bilibili.com",
+      "strategyGroup": "国内直连",
+      "nodeGroup": "韩国·首尔",
+      "network": "tcp",
+      "type": "HTTP",
+      "process": "chrome",
+      "sourceIP": "192.168.1.60",
+      "destinationIP": "124.221.132.71",
+      "rule": "DomainSuffix",
+      "rulePayload": "bilibili.com"
+    }
+  ],
+  "logs": {
+    "burst": 80,
+    "intervalMs": 280
+  },
+  "logTemplates": [
+    { "type": "info", "payload": "[TCP] dial {host} --> {node} match DomainSuffix({rule})" },
+    { "type": "info", "payload": "[DNS] resolve {host} -> {destIP} via {node}" },
+    { "type": "warning", "payload": "[TCP] {host}:443 dial timeout, retry {node}" },
+    { "type": "info", "payload": "[UDP] connection to {host}:443 matched RuleSet({rule})" },
+    { "type": "debug", "payload": "[Rule] evaluate {host} against 128 rules" },
+    { "type": "error", "payload": "[TCP] dial {host} failed: i/o timeout" },
+    { "type": "info", "payload": "accept {sourceIP}:{sourcePort} --> {host}:443 via {node}" },
+    { "type": "warning", "payload": "[DNS] fallback query for {host} took 820ms" },
+    { "type": "info", "payload": "[HTTP] tunnel {host}:443 through {chain}" },
+    { "type": "debug", "payload": "[DNS] cache hit {host} -> {destIP}" },
+    { "type": "info", "payload": "[TCP] close {host}:443 after 12.4s" },
+    { "type": "warning", "payload": "[Proxy] {node} latency is above 800ms" }
+  ]
+}

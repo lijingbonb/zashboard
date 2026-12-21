@@ -9,7 +9,10 @@
  */
 import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { loadClashFixture, validateClashFixture } from './lib/fixture-loader.mjs'
 
 const CORS = {
   'access-control-allow-origin': '*',
@@ -17,10 +20,75 @@ const CORS = {
   'access-control-allow-methods': '*',
 }
 
-const buildFixture = ({ groups, nodes, connections, providers: providerCount }) => {
+const padNumber = (value) => String(value).padStart(2, '0')
+
+const buildNodes = ({ nodes, fixture }) => {
+  const regionLabels = fixture?.nodeRegions?.map((region) => region.label) ?? []
+
+  if (fixture?.nodeNames?.length) {
+    return fixture.nodeNames.map((name) => ({
+      name,
+      region: regionLabels.find((label) => name.startsWith(label)) ?? name.split('·')[0],
+    }))
+  }
+
+  if (fixture?.nodeRegions?.length) {
+    return fixture.nodeRegions.flatMap((region) =>
+      Array.from({ length: region.count }, (_, index) => ({
+        name: `${region.label}·${padNumber(index + 1)} ${region.flag ?? ''}`.trim(),
+        region: region.label,
+      })),
+    )
+  }
+
+  return Array.from({ length: nodes }, (_, index) => ({
+    name: `Node-${String(index).padStart(3, '0')} 🇭🇰`,
+    region: '香港',
+  }))
+}
+
+const buildNodeGroupMembers = ({ nodeGroups, nodes, nodeGroupRegions }) => {
+  const regions = [...new Set(nodes.map((node) => node.region))]
+
+  return new Map(
+    nodeGroups.map((name) => {
+      const region = nodeGroupRegions[name] ?? regions.find((label) => name.includes(label))
+      const members = region
+        ? nodes.filter((node) => node.region === region).map((node) => node.name)
+        : nodes.map((node) => node.name)
+
+      return [name, { region, members }]
+    }),
+  )
+}
+
+const buildFixture = ({
+  groups = 150,
+  nodes = 60,
+  connections = 300,
+  providers: providerCount = 4,
+  logs,
+  fixture,
+}) => {
   const now = new Date().toISOString()
-  const nodeNames = Array.from({ length: nodes }, (_, i) => `Node-${String(i).padStart(3, '0')} 🇭🇰`)
-  const groupNames = Array.from({ length: groups }, (_, i) => `Group-${String(i).padStart(3, '0')}`)
+  const nodeRecords = buildNodes({ nodes, fixture })
+  const nodeNames = nodeRecords.map((node) => node.name)
+  const fixtureStrategyGroups = fixture?.strategyGroups ?? []
+  const fixtureNodeGroups = fixture?.nodeGroups ?? []
+  const usesFixtureGroups = fixtureStrategyGroups.length > 0 || fixtureNodeGroups.length > 0
+  const strategyGroupNames = usesFixtureGroups
+    ? fixtureStrategyGroups
+    : Array.from({ length: groups }, (_, index) => `Group-${String(index).padStart(3, '0')}`)
+  const nodeGroupNames = usesFixtureGroups ? fixtureNodeGroups : []
+  const groupNames = [...strategyGroupNames, ...nodeGroupNames]
+  const strategyGroupSet = new Set(strategyGroupNames)
+  const nodeGroupSet = new Set(nodeGroupNames)
+  const groupTypes = fixture?.groupTypes ?? []
+  const nodeGroupMembers = buildNodeGroupMembers({
+    nodeGroups: nodeGroupNames,
+    nodes: nodeRecords,
+    nodeGroupRegions: fixture?.nodeGroupRegions ?? {},
+  })
   const proxies = {}
 
   nodeNames.forEach((name, i) => {
@@ -39,13 +107,40 @@ const buildFixture = ({ groups, nodes, connections, providers: providerCount }) 
   proxies.REJECT = { name: 'REJECT', type: 'Reject', udp: false, history: [], alive: true }
 
   groupNames.forEach((name, i) => {
+    let all
+    let groupNow
+
+    if (usesFixtureGroups) {
+      if (strategyGroupSet.has(name)) {
+        const nestedGroups = nodeGroupNames.length ? [...nodeGroupNames] : nodeNames
+        all = [...new Set([...nestedGroups, 'DIRECT', 'REJECT'])]
+        groupNow = nestedGroups[i % nestedGroups.length]
+      } else {
+        const members = nodeGroupMembers.get(name)?.members ?? nodeNames
+        all = [...members, 'DIRECT', 'REJECT']
+        groupNow = members[i % members.length]
+      }
+    } else {
+      all = [...nodeNames, 'DIRECT', 'REJECT']
+      groupNow = nodeNames[i % nodeNames.length]
+    }
+
     proxies[name] = {
       name,
-      // 混着来:面板测速模式只对 Selector 这类走「逐个测速」的分支
-      type: i % 3 === 0 ? 'Selector' : 'URLTest',
-      now: nodeNames[i % nodes],
-      all: [...nodeNames, 'DIRECT', 'REJECT'],
-      history: [{ time: now, delay: 80 + (i % 200) }],
+      type:
+        usesFixtureGroups && groupTypes.length
+          ? groupTypes[i % groupTypes.length]
+          : i % 3 === 0
+            ? 'Selector'
+            : 'URLTest',
+      now: groupNow,
+      all,
+      history: [
+        {
+          time: now,
+          delay: usesFixtureGroups ? 60 + ((i * 37) % 280) : 80 + (i % 200),
+        },
+      ],
       alive: true,
       udp: true,
       hidden: false,
@@ -75,28 +170,144 @@ const buildFixture = ({ groups, nodes, connections, providers: providerCount }) 
     }
   }
 
-  const activeConnections = Array.from({ length: connections }, (_, i) => ({
-    id: `conn-${i}`,
-    metadata: {
-      network: 'tcp',
-      type: 'HTTP',
-      sourceIP: '192.168.1.2',
-      destinationIP: '1.1.1.1',
-      sourcePort: `${10000 + i}`,
-      destinationPort: '443',
-      host: `example-${i}.com`,
-      process: 'chrome',
-    },
-    upload: 1000 * i,
-    download: 5000 * i,
-    start: now,
-    // 链路带上组名,组卡片的下行速率才有东西可算
-    chains: [nodeNames[i % nodes], groupNames[i % groups], groupNames[(i + 1) % groups]],
-    rule: 'DomainSuffix',
-    rulePayload: 'example.com',
-  }))
+  const connectionProfiles = fixture?.connectionProfiles ?? []
+  const buildConnectionContext = (index) => {
+    const profile = connectionProfiles[index % Math.max(connectionProfiles.length, 1)] ?? {}
+    const strategyGroup = strategyGroupSet.has(profile.strategyGroup)
+      ? profile.strategyGroup
+      : (strategyGroupNames[index % Math.max(strategyGroupNames.length, 1)] ??
+        nodeGroupNames[index % Math.max(nodeGroupNames.length, 1)] ??
+        groupNames[0])
+    const strategyMembers =
+      proxies[strategyGroup]?.all.filter((name) => nodeGroupSet.has(name)) ?? []
+    const explicitNodeGroup = nodeGroupSet.has(profile.nodeGroup) ? profile.nodeGroup : null
+    const regionNodeGroup = profile.nodeRegion
+      ? nodeGroupNames.find((name) => nodeGroupMembers.get(name)?.region === profile.nodeRegion)
+      : null
+    const nodeGroup =
+      (strategyMembers.includes(explicitNodeGroup) && explicitNodeGroup) ||
+      (strategyMembers.includes(regionNodeGroup) && regionNodeGroup) ||
+      strategyMembers[index % Math.max(strategyMembers.length, 1)] ||
+      explicitNodeGroup ||
+      regionNodeGroup ||
+      nodeGroupNames[index % Math.max(nodeGroupNames.length, 1)] ||
+      strategyGroup
+    const members = nodeGroupMembers.get(nodeGroup)?.members ?? nodeNames
+    const node = members[index % Math.max(members.length, 1)] ?? 'DIRECT'
 
-  return { proxies, providers, nodeNames, groupNames, activeConnections }
+    return {
+      profile,
+      node,
+      nodeGroup: nodeGroupSet.has(nodeGroup) ? nodeGroup : undefined,
+      strategyGroup,
+    }
+  }
+  const activeConnections = connectionProfiles.length
+    ? Array.from({ length: connections }, (_, index) => {
+        const { profile, node, nodeGroup, strategyGroup } = buildConnectionContext(index)
+        const host = profile.host ?? `example-${index}.com`
+
+        return {
+          id: `conn-${index}`,
+          metadata: {
+            network: profile.network ?? 'tcp',
+            type: profile.type ?? 'HTTP',
+            sourceIP: profile.sourceIP ?? '192.168.1.2',
+            destinationIP: profile.destinationIP ?? '1.1.1.1',
+            sourcePort: String(profile.sourcePort ?? 10000 + index),
+            destinationPort: String(profile.destinationPort ?? 443),
+            host,
+            sniffHost: profile.sniffHost ?? host,
+            process: profile.process ?? 'chrome',
+            processPath: profile.processPath ?? '',
+            inboundUser: profile.inboundUser ?? '',
+            inboundName: profile.inboundName ?? '',
+            inboundPort: String(profile.inboundPort ?? ''),
+            remoteDestination: profile.remoteDestination ?? '',
+            destinationGeoIP: profile.destinationGeoIP ?? '',
+            destinationIPASN: profile.destinationIPASN ?? '',
+            dnsMode: profile.dnsMode ?? 'normal',
+            smartBlock: profile.smartBlock ?? '',
+          },
+          upload: (profile.upload ?? 12_000) * (index + 1),
+          download: (profile.download ?? 86_000) * (index + 1),
+          start: new Date(Date.now() - (index % 90) * 60_000).toISOString(),
+          chains: [node, nodeGroup, strategyGroup].filter(Boolean),
+          rule: profile.rule ?? 'DomainSuffix',
+          rulePayload: profile.rulePayload ?? 'example.com',
+        }
+      })
+    : Array.from({ length: connections }, (_, i) => ({
+        id: `conn-${i}`,
+        metadata: {
+          network: 'tcp',
+          type: 'HTTP',
+          sourceIP: '192.168.1.2',
+          destinationIP: '1.1.1.1',
+          sourcePort: `${10000 + i}`,
+          destinationPort: '443',
+          host: `example-${i}.com`,
+          process: 'chrome',
+        },
+        upload: 1000 * i,
+        download: 5000 * i,
+        start: now,
+        chains: [
+          nodeNames[i % nodeNames.length],
+          groupNames[i % groupNames.length],
+          groupNames[(i + 1) % groupNames.length],
+        ],
+        rule: 'DomainSuffix',
+        rulePayload: 'example.com',
+      }))
+
+  const logTemplates = fixture?.logTemplates ?? []
+  const logCount = logs ?? fixture?.counts?.logs ?? 0
+  const logEntries = Array.from({ length: logCount }, (_, index) => {
+    const template = logTemplates[index % Math.max(logTemplates.length, 1)]
+    const context = connectionProfiles.length
+      ? buildConnectionContext(index)
+      : {
+          profile: {},
+          node: nodeNames[index % Math.max(nodeNames.length, 1)] ?? 'DIRECT',
+          nodeGroup: nodeGroupNames[index % Math.max(nodeGroupNames.length, 1)],
+          strategyGroup:
+            strategyGroupNames[index % Math.max(strategyGroupNames.length, 1)] ??
+            nodeGroupNames[index % Math.max(nodeGroupNames.length, 1)],
+        }
+    const { profile, node, nodeGroup, strategyGroup } = context
+    const replacements = {
+      '{host}': profile.host ?? `example-${index}.com`,
+      '{destIP}': profile.destinationIP ?? '1.1.1.1',
+      '{sourceIP}': profile.sourceIP ?? '192.168.1.2',
+      '{sourcePort}': String(10_000 + index),
+      '{node}': node,
+      '{chain}': [node, nodeGroup, strategyGroup].filter(Boolean).join(' → '),
+      '{rule}': profile.rulePayload ?? 'example',
+      '{index}': String(index + 1),
+    }
+
+    let payload = template?.payload ?? '[TCP] dial example.com --> DIRECT'
+    for (const [token, value] of Object.entries(replacements)) {
+      payload = payload.replaceAll(token, value)
+    }
+
+    return { type: template?.type ?? 'info', payload }
+  })
+
+  return {
+    proxies,
+    providers,
+    nodeNames,
+    groupNames,
+    nodeGroupMembers,
+    activeConnections,
+    logEntries,
+    logSettings: {
+      burst: Math.min(Number(fixture?.logs?.burst) || 80, logEntries.length),
+      intervalMs: Number(fixture?.logs?.intervalMs) || 500,
+    },
+  }
 }
 
 // 手写 WebSocket 文本帧,省掉一个 ws 依赖
@@ -123,13 +334,47 @@ const websocketFrame = (text) => {
 
 export const createMockServer = async ({
   port = 0,
-  groups = 150,
-  nodes = 60,
-  connections = 300,
-  providers: providerCount = 4,
+  groups,
+  nodes,
+  connections,
+  providers: providerCount,
+  logs,
+  fixture,
+  fixturePath,
+  logIntervalMs,
 } = {}) => {
-  const fixture = buildFixture({ groups, nodes, connections, providers: providerCount })
-  const { proxies, providers, nodeNames, activeConnections } = fixture
+  const loadedFixture = fixturePath
+    ? loadClashFixture(fixturePath)
+    : fixture
+      ? validateClashFixture(fixture)
+      : undefined
+  const hasFixtureGroups =
+    loadedFixture?.strategyGroups?.length > 0 || loadedFixture?.nodeGroups?.length > 0
+  const hasFixtureNodes =
+    loadedFixture?.nodeNames?.length > 0 || loadedFixture?.nodeRegions?.length > 0
+
+  if (hasFixtureGroups && groups !== undefined) {
+    throw new Error('fixture 已定义策略组或节点组，不能用 groups 参数覆盖')
+  }
+  if (hasFixtureNodes && nodes !== undefined) {
+    throw new Error('fixture 已定义节点名或节点地区，不能用 nodes 参数覆盖')
+  }
+
+  const effectiveGroups = groups ?? 150
+  const effectiveNodes = nodes ?? 60
+  const effectiveConnections = connections ?? loadedFixture?.counts?.connections ?? 300
+  const effectiveProviders = providerCount ?? loadedFixture?.counts?.providers ?? 4
+  const effectiveLogs = logs ?? loadedFixture?.counts?.logs ?? 0
+  const fixtureData = buildFixture({
+    groups: effectiveGroups,
+    nodes: effectiveNodes,
+    connections: effectiveConnections,
+    providers: effectiveProviders,
+    logs: effectiveLogs,
+    fixture: loadedFixture,
+  })
+  const { proxies, providers, nodeNames, activeConnections, logEntries, logSettings } = fixtureData
+  const effectiveLogIntervalMs = logIntervalMs ?? logSettings.intervalMs
 
   /*
    * 两个可在运行时改的开关,verify 会用到:
@@ -247,6 +492,24 @@ export const createMockServer = async ({
       return json(res, {})
     }
 
+    if (pathname === '/connections' && req.method === 'DELETE') {
+      activeConnections.splice(0, activeConnections.length)
+      return json(res, {})
+    }
+
+    if (pathname.startsWith('/connections/') && req.method === 'DELETE') {
+      let connectionId = decodeURIComponent(pathname.slice('/connections/'.length))
+
+      if (connectionId.startsWith('smart/')) {
+        connectionId = connectionId.slice('smart/'.length)
+      }
+
+      const index = activeConnections.findIndex((connection) => connection.id === connectionId)
+      if (index >= 0) activeConnections.splice(index, 1)
+
+      return json(res, {})
+    }
+
     return json(res, {})
   })
 
@@ -265,38 +528,98 @@ export const createMockServer = async ({
         `Sec-WebSocket-Accept: ${accept}\r\n\r\n`,
     )
 
-    const { pathname } = new URL(req.url, 'http://localhost')
+    const parsedUrl = new URL(req.url, 'http://localhost')
+    const { pathname } = parsedUrl
     let tick = 0
-    const timer = setInterval(() => {
-      tick++
-      try {
-        if (pathname.startsWith('/connections')) {
-          socket.write(
-            websocketFrame(
-              JSON.stringify({
-                downloadTotal: 1e9 + tick * 1e6,
-                uploadTotal: 1e8,
-                memory: 1e8,
-                connections: activeConnections.map((connection) => ({
-                  ...connection,
-                  download: connection.download + tick * 1000,
-                  upload: connection.upload + tick * 100,
-                })),
-              }),
-            ),
-          )
-        } else if (pathname.startsWith('/traffic')) {
-          socket.write(websocketFrame(JSON.stringify({ up: 1e6, down: 5e6 })))
-        } else if (pathname.startsWith('/memory')) {
-          socket.write(websocketFrame(JSON.stringify({ inuse: 1e8, oslimit: 0 })))
-        }
-      } catch {
-        clearInterval(timer)
-      }
-    }, 1000)
+    const intervals = new Set()
+    const timeouts = new Set()
 
-    socket.on('close', () => clearInterval(timer))
-    socket.on('error', () => clearInterval(timer))
+    const cleanup = () => {
+      for (const timer of intervals) clearInterval(timer)
+      for (const timer of timeouts) clearTimeout(timer)
+      intervals.clear()
+      timeouts.clear()
+    }
+
+    const send = (data) => {
+      try {
+        socket.write(websocketFrame(JSON.stringify(data)))
+      } catch {
+        cleanup()
+      }
+    }
+
+    const repeat = (callback, interval) => {
+      const timer = setInterval(callback, interval)
+      intervals.add(timer)
+    }
+
+    const later = (callback, delay) => {
+      const timer = setTimeout(() => {
+        timeouts.delete(timer)
+        callback()
+      }, delay)
+      timeouts.add(timer)
+    }
+
+    if (pathname.startsWith('/connections')) {
+      const sendConnections = () => {
+        tick++
+        send({
+          downloadTotal: 1e9 + tick * 1e6,
+          uploadTotal: 1e8,
+          memory: 1e8,
+          connections: activeConnections.map((connection) => ({
+            ...connection,
+            download: connection.download + tick * 1000,
+            upload: connection.upload + tick * 100,
+          })),
+        })
+      }
+
+      sendConnections()
+      repeat(sendConnections, 1000)
+    } else if (pathname.startsWith('/traffic')) {
+      send({ up: 1e6, down: 5e6 })
+      repeat(() => send({ up: 1e6, down: 5e6 }), 1000)
+    } else if (pathname.startsWith('/memory')) {
+      send({ inuse: 1e8, oslimit: 0 })
+      repeat(() => send({ inuse: 1e8, oslimit: 0 }), 1000)
+    } else if (pathname.startsWith('/logs')) {
+      const levelOrder = {
+        trace: 0,
+        debug: 1,
+        info: 2,
+        warning: 3,
+        error: 4,
+        fatal: 5,
+        panic: 6,
+        silent: 99,
+      }
+      const requestedLevel = parsedUrl.searchParams.get('level') || 'info'
+      const threshold = levelOrder[requestedLevel] ?? levelOrder.info
+      const entries =
+        threshold >= levelOrder.silent
+          ? []
+          : logEntries.filter((entry) => (levelOrder[entry.type] ?? levelOrder.info) >= threshold)
+
+      if (entries.length) {
+        let cursor = 0
+        const sendNextLog = () => {
+          send(entries[cursor % entries.length])
+          cursor++
+        }
+        const burst = Math.min(logSettings.burst, entries.length)
+
+        for (let index = 0; index < burst; index++) {
+          later(sendNextLog, index * 12)
+        }
+        repeat(sendNextLog, effectiveLogIntervalMs)
+      }
+    }
+
+    socket.on('close', cleanup)
+    socket.on('error', cleanup)
   })
 
   await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve))
@@ -304,7 +627,7 @@ export const createMockServer = async ({
   const actualPort = server.address().port
 
   return {
-    ...fixture,
+    ...fixtureData,
     url: `http://127.0.0.1:${actualPort}`,
     port: actualPort,
     close: () =>
@@ -317,25 +640,32 @@ export const createMockServer = async ({
   }
 }
 
-const isDirectRun = process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())
+const isDirectRun =
+  process.argv[1] && resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1])
 
 if (isDirectRun) {
   const { values } = parseArgs({
     options: {
       port: { type: 'string', default: '9999' },
-      groups: { type: 'string', default: '150' },
-      nodes: { type: 'string', default: '60' },
-      conns: { type: 'string', default: '300' },
+      groups: { type: 'string' },
+      nodes: { type: 'string' },
+      conns: { type: 'string' },
+      logs: { type: 'string' },
+      fixture: { type: 'string' },
+      'log-interval': { type: 'string' },
     },
   })
   const mock = await createMockServer({
     port: Number(values.port),
-    groups: Number(values.groups),
-    nodes: Number(values.nodes),
-    connections: Number(values.conns),
+    groups: values.groups ? Number(values.groups) : undefined,
+    nodes: values.nodes ? Number(values.nodes) : undefined,
+    connections: values.conns ? Number(values.conns) : undefined,
+    logs: values.logs ? Number(values.logs) : undefined,
+    fixturePath: values.fixture,
+    logIntervalMs: values['log-interval'] ? Number(values['log-interval']) : undefined,
   })
 
   console.log(
-    `mock clash api → ${mock.url}  (groups=${values.groups} nodes=${values.nodes} conns=${values.conns})`,
+    `mock clash api → ${mock.url}  (groups=${mock.groupNames.length} nodes=${mock.nodeNames.length} conns=${mock.activeConnections.length} logs=${mock.logEntries.length}${values.fixture ? ` fixture=${values.fixture}` : ''})`,
   )
 }

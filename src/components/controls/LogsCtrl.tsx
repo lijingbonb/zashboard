@@ -266,7 +266,7 @@ export default defineComponent({
         </div>
       )
 
-      return <CtrlsBar>{content}</CtrlsBar>
+      return <CtrlsBar rounded>{content}</CtrlsBar>
     }
   },
 })

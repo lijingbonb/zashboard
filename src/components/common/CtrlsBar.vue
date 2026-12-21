@@ -1,7 +1,11 @@
 <template>
   <div
     class="bg-base-100 overlay-glass fixed top-0 right-0 left-0 z-30 pt-[env(safe-area-inset-top,0px)] shadow-xs backdrop-blur-xl"
-    :class="[isMiddleScreen ? 'fixed' : 'sticky', { 'md:bg-base-100/50': !solid }]"
+    :class="[
+      isMiddleScreen ? 'fixed' : 'sticky',
+      rounded && 'mx-3 mt-3 rounded-xl',
+      { 'md:bg-base-100/50': !solid },
+    ]"
     ref="ctrlsBarRef"
   >
     <slot></slot>
@@ -15,6 +19,7 @@ import { onUnmounted, ref, watch } from 'vue'
 
 defineProps<{
   solid?: boolean
+  rounded?: boolean
 }>()
 
 const ctrlsBarRef = ref<HTMLDivElement | null>(null)
