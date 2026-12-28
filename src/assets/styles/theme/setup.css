@@ -2,5 +2,6 @@
 
 @plugin 'daisyui' {
   themes: all;
-  exclude: rootscrollgutter;
+  /* App.vue sets data-theme. Avoid scanning the document for checked theme inputs. */
+  exclude: rootscrollgutter, themecontroller;
 }

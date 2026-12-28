@@ -65,6 +65,19 @@ pnpm test:verify --groups 100 --nodes 50 --conns 1000   # 换个负载再跑一�
 
 全过打印 `14/14 项通过`,有失败则退出码非 0。
 
+## 移动端滚动：`node test/mobile-scroll.mjs`
+
+```bash
+pnpm build
+node test/mobile-scroll.mjs          # 移动路由回跳、触摸滚动、连接焦点、长规则和满缓冲日志锚点
+node test/mobile-scroll.mjs --bench  # 同时测代理、节点浮层、连接、规则和日志
+node test/mobile-scroll.mjs --bench-panel  # 单独测大策略组首次快滑
+```
+
+使用本地 mock：150 个策略组、60 个节点、300 条连接（加载到 96 条）、600 条长短混合规则，日志每 25 ms 一条，等满 1000 条再测。`--bench` 使用 390×844、DPR 2、CPU 4 倍降速；每帧滚动 50 px，采样 120 个 `requestAnimationFrame` 间隔，输出三次的 P95、最大间隔和超过 25 ms 的次数各自的中位数。可用 `--dist <目录>` 选择另一份构建产物。请在同一环境串行比较，结果不代表真机 FPS。
+
+`--bench-panel` 使用相同视口和 CPU 降速，改为 150 组、每组 400 个节点加 DIRECT 和 REJECT。每轮重新展开浮层，动画结束后每帧滚动 100 px 直到末尾，取三轮中位数，避免复用已挂载的节点掩盖首轮耗时。检查占位块是否进入可视区、滚动高度、末节点、已挂载数量和外页滚动位置。
+
 ## 折叠动画时序：`node test/collapse.mjs`
 
 构建后运行，检查单组展开 / 收起、同列错峰展开和同时收起、快速取消及交接中反向切换。

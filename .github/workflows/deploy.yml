@@ -49,7 +49,7 @@ jobs:
         env:
           FONT: ${{ matrix.font.key }}
         run: |
-          pnpm i
+           pnpm install --frozen-lockfile
           pnpm run build
 
       - name: Deploy 🚀
@@ -84,7 +84,7 @@ jobs:
         env:
           FONT: ${{ matrix.font.key }}
         run: |
-          pnpm i
+           pnpm install --frozen-lockfile
           pnpm run build
           zip -r dist${{ matrix.font.suffix }}.zip dist
 

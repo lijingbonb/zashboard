@@ -70,6 +70,7 @@ import router from '@/router'
 import { addBackend, backendList, openBackendManager } from '@/store/setup'
 import type { Backend, BackendType } from '@/types'
 import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
 type SetupForm = Omit<Backend, 'uuid'>
 
@@ -81,6 +82,18 @@ const defaultForm: SetupForm = {
   secondaryPath: '',
   password: '',
   label: '',
+}
+
+const route = useRoute()
+
+const getPostLoginRoute = () => {
+  const redirect = route.query.redirect
+
+  if (typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')) {
+    return redirect
+  }
+
+  return { name: ROUTE_NAME.proxies }
 }
 
 const urlBackend = getBackendFromUrl()
@@ -96,7 +109,7 @@ let detectController: AbortController | null = null
 
 const login = async (backend: SetupForm) => {
   addBackend(backend)
-  await router.push({ name: ROUTE_NAME.proxies })
+  await router.push(getPostLoginRoute())
 
   try {
     await syncSettingsFromCore()

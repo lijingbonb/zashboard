@@ -1,0 +1,21 @@
+import type { MobileDashboardNavKey } from '@/components/mobile-dashboard/types'
+import { useRouter } from 'vue-router'
+
+export const MOBILE_ROUTES = {
+  dashboard: '/mobile-dashboard',
+  proxies: '/mobile-proxies',
+  connections: '/mobile-connections',
+  rules: '/mobile-rules',
+  logs: '/mobile-logs',
+  settings: '/mobile-settings',
+} as const
+
+export const useMobileTabNavigation = () => {
+  const router = useRouter()
+
+  return (key: MobileDashboardNavKey) => {
+    const target = MOBILE_ROUTES[key]
+    if (router.currentRoute.value.path === target) return
+    router.push(target)
+  }
+}

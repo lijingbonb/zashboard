@@ -337,6 +337,7 @@ export const createMockServer = async ({
   groups,
   nodes,
   connections,
+  rules = [],
   providers: providerCount,
   logs,
   fixture,
@@ -458,7 +459,7 @@ export const createMockServer = async ({
     }
     if (pathname === '/providers/proxies') return json(res, { providers })
     if (pathname === '/providers/rules') return json(res, { providers: {} })
-    if (pathname === '/rules') return json(res, { rules: [] })
+    if (pathname === '/rules') return json(res, { rules })
 
     // 单节点测速会更新内核里的 history,随后页面重新 GET /proxies 才能看到排序变化。
     // mock 也保留这个语义,否则只能测到请求成功,覆盖不到「测速后重排」这条真实链路。

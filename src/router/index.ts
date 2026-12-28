@@ -7,6 +7,13 @@ import { activeBackend } from '@/store/setup'
 import ConnectionsPage from '@/views/ConnectionsPage.vue'
 import HomePage from '@/views/HomePage.vue'
 import LogsPage from '@/views/LogsPage.vue'
+import MobileConnectionsPage from '@/views/MobileConnectionsPage.vue'
+import MobileDashboardPage from '@/views/MobileDashboardPage.vue'
+import MobileLogsPage from '@/views/MobileLogsPage.vue'
+import MobileProxiesPage from '@/views/MobileProxiesPage.vue'
+import MobileRulesPage from '@/views/MobileRulesPage.vue'
+import MobileSettingsPage from '@/views/MobileSettingsPage.vue'
+import MobileSettingsSectionPage from '@/views/MobileSettingsSectionPage.vue'
 import OverviewPage from '@/views/OverviewPage.vue'
 import ProxiesPage from '@/views/ProxiesPage.vue'
 import RulesPage from '@/views/RulesPage.vue'
@@ -64,6 +71,41 @@ const router = createRouter({
       component: SetupPage,
     },
     {
+      path: '/mobile-dashboard',
+      component: MobileDashboardPage,
+      meta: { mobile: true },
+    },
+    {
+      path: '/mobile-proxies',
+      component: MobileProxiesPage,
+      meta: { mobile: true },
+    },
+    {
+      path: '/mobile-connections',
+      component: MobileConnectionsPage,
+      meta: { mobile: true },
+    },
+    {
+      path: '/mobile-rules',
+      component: MobileRulesPage,
+      meta: { mobile: true },
+    },
+    {
+      path: '/mobile-logs',
+      component: MobileLogsPage,
+      meta: { mobile: true },
+    },
+    {
+      path: '/mobile-settings',
+      component: MobileSettingsPage,
+      meta: { mobile: true },
+    },
+    {
+      path: '/mobile-settings/section/:section',
+      component: MobileSettingsSectionPage,
+      meta: { mobile: true },
+    },
+    {
       path: '/:catchAll(.*)',
       redirect: ROUTE_NAME.proxies,
     },
@@ -83,7 +125,13 @@ router.beforeEach((to, from) => {
   resolvePageTransition(to, from)
 
   if (!activeBackend.value && to.name !== ROUTE_NAME.setup) {
-    router.push({ name: ROUTE_NAME.setup, query: to.query })
+    return {
+      name: ROUTE_NAME.setup,
+      query: {
+        ...to.query,
+        redirect: to.fullPath,
+      },
+    }
   }
 })
 

@@ -1,0 +1,906 @@
+<script setup lang="ts">
+import {
+  getLatencyByName,
+  getNowProxyNodeName,
+  getProxyGroupChains,
+  isLatencyTestable,
+  proxyMap,
+} from '@/assembly/proxies'
+import PanelReveal from '@/components/common/PanelReveal.vue'
+import { compactBytes } from '@/components/mobile-dashboard/format'
+import ProxyIcon from '@/components/proxies/ProxyIcon.vue'
+import { Button } from '@/components/ui/button'
+import { useRenderProxyList } from '@/composables/use-render-proxy-list'
+import { getDownloadSpeedByProxyGroup } from '@/helper/proxy-group-traffic'
+import { lowLatency, mediumLatency } from '@/store/settings'
+import { ArrowDown, CircleAlert, Layers3, Route, Zap } from '@lucide/vue'
+import { computed, ref, type CSSProperties } from 'vue'
+import MobileProxyNodeCard from './MobileProxyNodeCard.vue'
+import MobileProxyNodeGrid from './MobileProxyNodeGrid.vue'
+import {
+  latencyTone,
+  normalizeProxyType,
+  proxyGroupTestKey,
+  proxyNodeSelectKey,
+  proxyNodeTestKey,
+  proxyTypeLabel,
+} from './format'
+
+const props = defineProps<{
+  name: string
+  expanded: boolean
+  latencyTestEnabled: boolean
+  activeTestKey: string | null
+  selectingKey: string | null
+}>()
+
+const emit = defineEmits<{
+  toggle: []
+  testGroup: []
+  testNode: [name: string]
+  selectNode: [name: string]
+  openChain: []
+}>()
+
+const proxyGroup = computed(() => proxyMap.value[props.name])
+const allProxies = computed(() => proxyGroup.value?.all ?? [])
+const { renderProxies, proxiesCount } = useRenderProxyList(allProxies, props.name)
+
+const normalizedType = computed(() => normalizeProxyType(proxyGroup.value?.type))
+const typeLabel = computed(() => proxyTypeLabel(proxyGroup.value?.type))
+const currentName = computed(() => proxyGroup.value?.now ?? '')
+const chain = computed(() => getProxyGroupChains(props.name))
+
+const currentSummary = computed(() => {
+  const group = proxyGroup.value
+  if (!group) return ''
+  if (!group.now) {
+    return normalizedType.value === 'loadbalance' ? '自动负载均衡' : '尚未选择节点'
+  }
+
+  const leaf = getNowProxyNodeName(props.name)
+  if (leaf && leaf !== group.now) return `${group.now} → ${leaf}`
+  return group.now
+})
+
+const currentLatency = computed(() => {
+  const selection = proxyGroup.value?.now
+  if (!selection) return 0
+  return getLatencyByName(selection, props.name) || getLatencyByName(props.name)
+})
+
+const currentLatencyTone = computed(() =>
+  latencyTone(currentLatency.value, lowLatency.value, mediumLatency.value),
+)
+const downloadSpeed = computed(() => getDownloadSpeedByProxyGroup(props.name))
+
+const selectionLockedReason = computed(() => {
+  if (!proxyGroup.value) return ''
+  if (proxyGroup.value.selectable === false) return '当前后端不允许手动切换该策略组'
+  if (normalizedType.value === 'loadbalance') return '负载均衡组由后端自动选择，不能手动切换'
+  return ''
+})
+const canSelectNodes = computed(() => !selectionLockedReason.value)
+
+const isTestingGroup = computed(() => props.activeTestKey === proxyGroupTestKey(props.name))
+const isAnyTesting = computed(() => props.activeTestKey !== null)
+const isSelectingAny = computed(() => props.selectingKey !== null)
+const hasTestableNode = computed(() => allProxies.value.some((name) => isLatencyTestable(name)))
+const groupTestDisabled = computed(
+  () => !props.latencyTestEnabled || isAnyTesting.value || !hasTestableNode.value,
+)
+
+const cardRef = ref<HTMLElement>()
+const panelActive = ref(false)
+const panelOpen = computed({
+  get: () => props.expanded,
+  set: (value: boolean) => {
+    if (value !== props.expanded) emit('toggle')
+  },
+})
+
+const getPanelStyle = ({ top, bottom, height }: DOMRect): CSSProperties => {
+  const { innerHeight } = window
+  const manyProxies = renderProxies.value.length > 4
+  const isTop = (top + bottom) * 0.5 < innerHeight * (manyProxies ? 0.7 : 0.5)
+  const sourceOffset = isTop ? top : innerHeight - bottom
+  const verticalOffset =
+    sourceOffset < innerHeight * 0.15 || (manyProxies && sourceOffset > innerHeight * 0.3)
+      ? innerHeight * 0.2
+      : sourceOffset
+
+  return {
+    width: 'min(calc(100vw - 24px), 436px)',
+    insetInline: 0,
+    marginInline: 'auto',
+    maxHeight: `${Math.max(height, innerHeight - verticalOffset - 112)}px`,
+    [isTop ? 'top' : 'bottom']: `${verticalOffset}px`,
+  }
+}
+
+const latencyButtonLabel = computed(() => {
+  if (isTestingGroup.value) return '测试中'
+  if (currentLatency.value > 0) return `${currentLatency.value} ms`
+  return props.latencyTestEnabled ? '测速' : '未测'
+})
+</script>
+
+<template>
+  <article
+    v-if="proxyGroup"
+    ref="cardRef"
+    class="zd-mobile-card zd-proxy-group"
+    :data-group-name="name"
+    :class="{ 'is-locked': !canSelectNodes }"
+  >
+    <div class="zd-proxy-group-head">
+      <button
+        type="button"
+        class="zd-proxy-group-toggle"
+        :aria-expanded="expanded"
+        :aria-label="`${expanded ? '收起' : '展开'} ${name} 策略组`"
+        @click="emit('toggle')"
+      >
+        <span
+          class="zd-proxy-group-icon"
+          aria-hidden="true"
+        >
+          <ProxyIcon
+            v-if="proxyGroup.icon"
+            :icon="proxyGroup.icon"
+            :size="21"
+            :margin="0"
+            fill="fill-[var(--zd-cyan)]"
+          />
+          <Layers3
+            v-else
+            class="size-[19px]"
+          />
+        </span>
+
+        <span class="zd-proxy-group-copy">
+          <span class="zd-proxy-group-title-row">
+            <strong class="zd-proxy-group-name">{{ name }}</strong>
+          </span>
+
+          <span class="zd-proxy-group-meta">
+            <span class="zd-proxy-group-type">{{ typeLabel }}</span>
+            <span class="zd-proxy-group-node-count">{{ proxiesCount }}</span>
+          </span>
+        </span>
+      </button>
+
+      <div class="zd-proxy-group-bottom">
+        <span class="zd-proxy-group-current">
+          <span
+            class="zd-proxy-current-dot"
+            :class="{ 'is-active': Boolean(currentName) }"
+            aria-hidden="true"
+          />
+          <span>{{ currentSummary }}</span>
+        </span>
+
+        <button
+          type="button"
+          class="zd-proxy-group-latency"
+          :data-tone="currentLatencyTone"
+          :disabled="groupTestDisabled"
+          :aria-label="`测试 ${name} 策略组延迟`"
+          @click.stop="emit('testGroup')"
+        >
+          <span
+            v-if="isTestingGroup"
+            class="zd-proxy-group-spinner"
+            aria-hidden="true"
+          />
+          <Zap
+            v-else
+            class="size-3.5"
+            aria-hidden="true"
+          />
+          <span>{{ latencyButtonLabel }}</span>
+        </button>
+      </div>
+    </div>
+  </article>
+
+  <PanelReveal
+    v-if="expanded || panelActive"
+    v-model:open="panelOpen"
+    frameless
+    stable-layout
+    :source="cardRef"
+    :get-panel-style="getPanelStyle"
+    @active-change="panelActive = $event"
+  >
+    <div
+      v-if="proxyGroup"
+      class="zd-mobile-card zd-proxy-group is-expanded"
+      @click.stop
+    >
+      <div class="zd-proxy-group-head">
+        <button
+          type="button"
+          class="zd-proxy-group-toggle"
+          :aria-expanded="expanded"
+          :aria-label="`${expanded ? '收起' : '展开'} ${name} 策略组`"
+          @click="emit('toggle')"
+        >
+          <span
+            class="zd-proxy-group-icon"
+            aria-hidden="true"
+          >
+            <ProxyIcon
+              v-if="proxyGroup.icon"
+              :icon="proxyGroup.icon"
+              :size="21"
+              :margin="0"
+              fill="fill-[var(--zd-cyan)]"
+            />
+            <Layers3
+              v-else
+              class="size-[19px]"
+            />
+          </span>
+
+          <span class="zd-proxy-group-copy">
+            <span class="zd-proxy-group-title-row">
+              <strong class="zd-proxy-group-name">{{ name }}</strong>
+              <span class="zd-mobile-pill">{{ typeLabel }}</span>
+            </span>
+
+            <span class="zd-proxy-group-current">
+              <span
+                class="zd-proxy-current-dot"
+                :class="{ 'is-active': Boolean(currentName) }"
+                aria-hidden="true"
+              />
+              <span>{{ currentSummary }}</span>
+            </span>
+
+            <span class="zd-proxy-group-meta">
+              <span class="zd-proxy-group-node-count">节点 {{ proxiesCount }}</span>
+              <span aria-hidden="true">·</span>
+              <span class="zd-proxy-group-speed">
+                <ArrowDown
+                  class="size-3"
+                  aria-hidden="true"
+                />
+                {{ compactBytes(downloadSpeed) }}/s
+              </span>
+              <span
+                v-if="chain.length > 1"
+                class="zd-proxy-group-chain"
+              >
+                · {{ chain.join(' → ') }}
+              </span>
+            </span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          class="zd-proxy-group-latency"
+          :data-tone="currentLatencyTone"
+          :disabled="groupTestDisabled"
+          :aria-label="`测试 ${name} 策略组延迟`"
+          @click="emit('testGroup')"
+        >
+          <span
+            v-if="isTestingGroup"
+            class="zd-proxy-group-spinner"
+            aria-hidden="true"
+          />
+          <Zap
+            v-else
+            class="size-3.5"
+            aria-hidden="true"
+          />
+          <span>{{ latencyButtonLabel }}</span>
+        </button>
+      </div>
+
+      <div class="zd-proxy-group-body">
+        <div class="zd-proxy-group-actions">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            class="zd-proxy-group-action"
+            :disabled="groupTestDisabled"
+            @click="emit('testGroup')"
+          >
+            <span
+              v-if="isTestingGroup"
+              class="zd-proxy-group-spinner"
+              aria-hidden="true"
+            />
+            <Zap
+              v-else
+              class="size-3.5"
+              aria-hidden="true"
+            />
+            {{ isTestingGroup ? '正在测速…' : '整组测速' }}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            class="zd-proxy-group-action"
+            @click="emit('openChain')"
+          >
+            <Route
+              class="size-3.5"
+              aria-hidden="true"
+            />
+            查看代理链
+          </Button>
+        </div>
+
+        <p
+          v-if="!latencyTestEnabled"
+          class="zd-proxy-group-notice"
+        >
+          <CircleAlert
+            class="size-3.5 shrink-0"
+            aria-hidden="true"
+          />
+          当前后端未开放延迟测试
+        </p>
+        <p
+          v-if="selectionLockedReason"
+          class="zd-proxy-group-notice"
+        >
+          <CircleAlert
+            class="size-3.5 shrink-0"
+            aria-hidden="true"
+          />
+          {{ selectionLockedReason }}
+        </p>
+
+        <div
+          v-if="!renderProxies.length"
+          class="zd-proxy-group-empty"
+        >
+          <p>
+            {{ allProxies.length ? '当前筛选条件下没有可显示的节点' : '该策略组暂无节点' }}
+          </p>
+        </div>
+        <MobileProxyNodeGrid
+          v-else
+          v-slot="{ node }"
+          :nodes="renderProxies"
+        >
+          <MobileProxyNodeCard
+            :name="node"
+            :group-name="name"
+            :active="node === currentName"
+            :selectable="canSelectNodes"
+            :selecting="selectingKey === proxyNodeSelectKey(name, node)"
+            :selection-busy="isSelectingAny"
+            :latency-testing="activeTestKey === proxyNodeTestKey(name, node)"
+            :latency-test-available="latencyTestEnabled && isLatencyTestable(node)"
+            :latency-test-busy="isAnyTesting"
+            @select="emit('selectNode', node)"
+            @test="emit('testNode', node)"
+          />
+        </MobileProxyNodeGrid>
+      </div>
+    </div>
+  </PanelReveal>
+</template>
+
+<style scoped>
+.zd-proxy-group {
+  position: relative;
+  display: flex;
+  min-height: 88px;
+  flex-direction: column;
+  border-radius: 22px;
+  transition:
+    border-color 180ms ease,
+    background 180ms ease;
+}
+
+.zd-proxy-group.is-expanded {
+  aspect-ratio: auto;
+  background: var(--zd-glass-strong) var(--zd-solid);
+  box-shadow: none;
+}
+
+.zd-proxy-group-head {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+  padding: 8px;
+}
+
+.zd-proxy-group-toggle {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 36px;
+  align-content: space-between;
+  column-gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+}
+
+/* Keep the bottom row in the toggle hit area, below the separate latency button. */
+.zd-proxy-group:not(.is-expanded) .zd-proxy-group-toggle::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.zd-proxy-group-toggle:active {
+  background: rgba(137, 165, 255, 0.065);
+}
+
+.zd-proxy-group-toggle:focus-visible,
+.zd-proxy-group-latency:focus-visible {
+  outline: 2px solid var(--zd-cyan);
+  outline-offset: 1px;
+}
+
+.zd-proxy-group-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  place-items: center;
+  border: 1px solid rgba(102, 224, 255, 0.15);
+  border-radius: 12px;
+  color: var(--zd-cyan);
+  background: var(--zd-selected);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.zd-proxy-group-copy {
+  display: contents;
+}
+
+.zd-proxy-group-title-row {
+  display: flex;
+  min-width: 0;
+  grid-column: 1;
+  grid-row: 1;
+  align-items: center;
+  gap: 6px;
+}
+
+.zd-proxy-group-name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--zd-text);
+  font-size: 14.5px;
+  line-height: 20px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zd-proxy-group-bottom {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.zd-proxy-group-bottom .zd-proxy-group-current {
+  flex: 1;
+}
+
+.zd-proxy-group-current {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  align-items: center;
+  gap: 5px;
+  color: var(--zd-text-2);
+  font-size: 11px;
+  line-height: 20px;
+}
+
+.zd-proxy-group-current > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zd-proxy-current-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: var(--zd-text-3);
+}
+
+.zd-proxy-current-dot.is-active {
+  background: var(--zd-success);
+  box-shadow: 0 0 9px rgba(99, 230, 180, 0.7);
+}
+
+.zd-proxy-group-meta {
+  display: flex;
+  min-width: 0;
+  grid-column: 1;
+  grid-row: 2;
+  align-items: center;
+  gap: 0;
+  overflow: hidden;
+  color: var(--zd-text-3);
+  font-size: 9.5px;
+  line-height: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.zd-proxy-group-type {
+  display: inline-flex;
+  align-items: center;
+  color: var(--zd-text-2);
+  font-size: 9.5px;
+  line-height: 12px;
+  font-weight: 680;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.zd-proxy-group-type::after {
+  margin: 0 5px;
+  color: var(--zd-text-3);
+  content: '·';
+}
+
+.zd-proxy-group-node-count {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zd-proxy-group-latency {
+  display: inline-flex;
+  z-index: 1;
+  min-width: 60px;
+  min-height: 20px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 2px;
+  border: 1px solid var(--zd-divider);
+  border-radius: 10px;
+  color: var(--zd-text-2);
+  background: var(--zd-inset);
+  font-size: 11.5px;
+  line-height: 16px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.zd-proxy-group-latency:active:not(:disabled) {
+  background: rgba(137, 165, 255, 0.12);
+}
+
+.zd-proxy-group-latency:disabled {
+  cursor: default;
+  opacity: 0.58;
+}
+
+.zd-proxy-group-latency[data-tone='good'] {
+  border-color: rgba(99, 230, 180, 0.16);
+  color: var(--zd-success);
+  background: rgba(99, 230, 180, 0.085);
+}
+
+.zd-proxy-group-latency[data-tone='medium'] {
+  border-color: rgba(255, 207, 112, 0.16);
+  color: var(--zd-warning);
+  background: rgba(255, 207, 112, 0.085);
+}
+
+.zd-proxy-group-latency[data-tone='high'] {
+  border-color: rgba(255, 116, 137, 0.16);
+  color: var(--zd-danger);
+  background: rgba(255, 116, 137, 0.085);
+}
+
+.zd-proxy-group:not(.is-expanded) .zd-proxy-group-latency {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.zd-proxy-group.is-expanded .zd-proxy-group-head {
+  min-height: auto;
+  flex: 0 0 auto;
+  flex-direction: row;
+  gap: 3px;
+  padding: 5px;
+}
+
+.zd-proxy-group.is-expanded .zd-proxy-group-toggle {
+  display: flex;
+  min-height: 72px;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 17px;
+}
+
+.zd-proxy-group.is-expanded .zd-proxy-group-icon {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  border-radius: 14px;
+}
+
+.zd-proxy-group.is-expanded .zd-proxy-group-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.zd-proxy-group.is-expanded .zd-proxy-group-title-row {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.zd-proxy-group.is-expanded .zd-proxy-group-name {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.zd-proxy-group.is-expanded .zd-proxy-group-current {
+  align-items: center;
+  margin-bottom: 0;
+  padding-right: 0;
+  padding-bottom: 0;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.zd-proxy-group.is-expanded .zd-proxy-group-current > span:last-child {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zd-proxy-group.is-expanded .zd-proxy-current-dot {
+  margin-top: 0;
+}
+
+.zd-proxy-group.is-expanded .zd-proxy-group-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  font-size: 9.5px;
+  line-height: 13px;
+  white-space: nowrap;
+}
+
+.zd-proxy-group.is-expanded .zd-proxy-group-speed {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.zd-proxy-group.is-expanded .zd-proxy-group-chain {
+  display: inline;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zd-proxy-group.is-expanded .zd-proxy-group-latency {
+  position: static;
+  width: auto;
+  min-width: 64px;
+  min-height: 44px;
+  align-self: center;
+  padding: 0 8px;
+  border-radius: 14px;
+}
+
+.zd-proxy-group-body {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 9px;
+  padding: 0 11px 12px;
+}
+
+.zd-proxy-group-actions {
+  display: flex;
+  flex: none;
+  gap: 7px;
+  padding-top: 9px;
+  border-top: 1px solid var(--zd-divider);
+}
+
+.zd-proxy-group-action {
+  min-height: 38px;
+  flex: 1;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid var(--zd-divider);
+  border-radius: 12px;
+  color: var(--zd-text-2);
+  background: rgba(137, 165, 255, 0.055);
+  box-shadow: none;
+  font-size: 10.5px;
+}
+
+.zd-proxy-group-action:active:not(:disabled) {
+  color: var(--zd-text);
+  background: rgba(137, 165, 255, 0.12);
+}
+
+.zd-proxy-group-action:disabled {
+  opacity: 0.45;
+}
+
+.zd-proxy-group-notice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 207, 112, 0.12);
+  border-radius: 12px;
+  color: var(--zd-warning);
+  background: rgba(255, 207, 112, 0.065);
+  font-size: 10px;
+  line-height: 15px;
+}
+
+.zd-proxy-group-empty {
+  display: grid;
+  min-height: 68px;
+  place-items: center;
+  padding: 12px;
+  border: 1px dashed var(--zd-border);
+  border-radius: 14px;
+  color: var(--zd-text-3);
+  background: var(--zd-inset);
+  font-size: 11px;
+  text-align: center;
+}
+
+.zd-proxy-group-empty p {
+  margin: 0;
+}
+
+@media (max-height: 520px) {
+  .zd-proxy-group-body {
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+}
+
+.zd-proxy-group-spinner {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  border: 2px solid rgba(184, 197, 228, 0.24);
+  border-top-color: currentColor;
+  border-radius: 999px;
+  animation: zd-proxy-group-spin 0.8s linear infinite;
+}
+
+.zd-proxy-expand-enter-active,
+.zd-proxy-expand-leave-active {
+  transition:
+    opacity 170ms ease,
+    transform 170ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.zd-proxy-expand-enter-from,
+.zd-proxy-expand-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+@keyframes zd-proxy-group-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 340px) {
+  .zd-proxy-group-head {
+    padding: 9px;
+  }
+
+  .zd-proxy-group-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+  }
+
+  .zd-proxy-group-toggle {
+    grid-template-columns: minmax(0, 1fr) 30px;
+    gap: 2px 5px;
+  }
+
+  .zd-proxy-group-name {
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .zd-proxy-group-current {
+    gap: 4px;
+    font-size: 10px;
+  }
+
+  .zd-proxy-current-dot {
+    width: 5px;
+    height: 5px;
+  }
+
+  .zd-proxy-group-meta,
+  .zd-proxy-group-type {
+    font-size: 8.5px;
+    line-height: 11px;
+  }
+
+  .zd-proxy-group-latency {
+    min-width: 54px;
+    min-height: 20px;
+    padding: 0 1px;
+    border-radius: 9px;
+    font-size: 10.5px;
+  }
+
+  .zd-proxy-group.is-expanded .zd-proxy-group-toggle {
+    gap: 7px;
+    padding-right: 4px;
+    padding-left: 4px;
+  }
+
+  .zd-proxy-group.is-expanded .zd-proxy-group-icon {
+    width: 37px;
+    height: 37px;
+  }
+
+  .zd-proxy-group.is-expanded .zd-proxy-group-latency {
+    min-width: 56px;
+    min-height: 44px;
+    padding: 0 5px;
+    border-radius: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zd-proxy-group,
+  .zd-proxy-expand-enter-active,
+  .zd-proxy-expand-leave-active {
+    transition: none;
+  }
+
+  .zd-proxy-group-spinner {
+    animation-duration: 0.01ms;
+  }
+}
+</style>

@@ -1,0 +1,94 @@
+name: Deploy to Server
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-server
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check and build
+        run: |
+          npm run type-check
+          npm run build
+
+      - name: Prepare SSH key
+        env:
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$SERVER_SSH_KEY"
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H 8.160.119.89 >> ~/.ssh/known_hosts
+
+      - name: Package, upload and replace
+        run: |
+          set -euo pipefail
+          STAMP=$(date -u +%Y%m%d-%H%M%S)
+          ARCHIVE="/tmp/zashboard-dist-$STAMP.tar.gz"
+          INDEX_HASH=$(sha256sum dist/index.html | awk '{print $1}')
+          tar -czf "$ARCHIVE" -C dist .
+          PKG_HASH=$(sha256sum "$ARCHIVE" | awk '{print $1}')
+          echo "STAMP=$STAMP INDEX_HASH=$INDEX_HASH PKG_HASH=$PKG_HASH"
+          scp -i ~/.ssh/id_rsa -o BatchMode=yes "$ARCHIVE" "root@8.160.119.89:/tmp/zashboard-dist-$STAMP.tar.gz"
+          ssh -i ~/.ssh/id_rsa -o BatchMode=yes root@8.160.119.89 bash -s -- "$STAMP" "$PKG_HASH" "$INDEX_HASH" <<'REMOTE'
+          set -euo pipefail
+          STAMP="$1"
+          PKG_HASH="$2"
+          INDEX_HASH="$3"
+          cd /tmp
+          echo "$PKG_HASH  /tmp/zashboard-dist-$STAMP.tar.gz" | sha256sum -c -
+          mkdir -p "/var/www/zashboard.next-$STAMP"
+          tar -xzf "/tmp/zashboard-dist-$STAMP.tar.gz" -C "/var/www/zashboard.next-$STAMP"
+          NEXT_HASH=$(sha256sum "/var/www/zashboard.next-$STAMP/index.html" | awk '{print $1}')
+          test "$NEXT_HASH" = "$INDEX_HASH"
+          mv /var/www/zashboard "/var/www/zashboard.prev-$STAMP"
+          if ! mv "/var/www/zashboard.next-$STAMP" /var/www/zashboard; then
+            mv "/var/www/zashboard.prev-$STAMP" /var/www/zashboard
+            exit 1
+          fi
+          test "$(systemctl is-active nginx)" = "active"
+          LIVE_HASH=$(curl -fsS http://127.0.0.1/ | sha256sum | awk '{print $1}')
+          test "$LIVE_HASH" = "$INDEX_HASH"
+          echo "REMOTE_FILES=$(find /var/www/zashboard -type f | wc -l)"
+          rm -f "/tmp/zashboard-dist-$STAMP.tar.gz"
+          rm -rf "/var/www/zashboard.prev-$STAMP"
+          echo "DEPLOY_OK $STAMP"
+          REMOTE
+          rm -f "$ARCHIVE"
+
+      - name: Verify public URL
+        run: |
+          set -euo pipefail
+          curl -fsS -o /tmp/zashboard-live-index.html http://8.160.119.89/
+          LIVE_HASH=$(sha256sum /tmp/zashboard-live-index.html | awk '{print $1}')
+          LOCAL_HASH=$(sha256sum dist/index.html | awk '{print $1}')
+          test "$LIVE_HASH" = "$LOCAL_HASH"
+          for path in / /registerSW.js /manifest.webmanifest /sw.js /pwa-192x192.png /favicon.svg; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://8.160.119.89$path")
+            echo "$code $path"
+            test "$code" = "200"
+          done
+          echo "VERIFY_OK"

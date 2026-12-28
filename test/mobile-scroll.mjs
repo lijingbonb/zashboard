@@ -1,0 +1,372 @@
+// npm run build 后运行 node test/mobile-scroll.mjs；--bench 测常规滚动，--bench-panel 测大组首次快滑。
+import assert from 'node:assert/strict'
+import { resolve } from 'node:path'
+import { parseArgs } from 'node:util'
+import { connectBrowser, sleep, waitFor } from './lib/cdp.mjs'
+import { launchChrome } from './lib/chrome.mjs'
+import { DIST_DIR } from './lib/harness.mjs'
+import { findFreePort } from './lib/ports.mjs'
+import { serveDirectory } from './lib/static-server.mjs'
+import { createMockServer } from './mock-server.mjs'
+
+const { values } = parseArgs({
+  options: {
+    bench: { type: 'boolean' },
+    'bench-panel': { type: 'boolean' },
+    dist: { type: 'string', default: DIST_DIR },
+  },
+})
+const panelBench = values['bench-panel']
+const rules = Array.from({ length: 600 }, (_, index) => ({
+  index,
+  type: index % 2 ? 'DomainSuffix' : 'Domain',
+  payload: `site-${index + 1}.${index % 4 === 0 ? 'long-domain.'.repeat(12) : ''}example.com`,
+  proxy: `Group-00${index % 6}`,
+  extra: { disabled: index % 5 === 0, hitCount: index + 1, missCount: index },
+}))
+const mock = await createMockServer({
+  nodes: panelBench ? 400 : 60,
+  rules,
+  logs: 1500,
+  logIntervalMs: 25,
+})
+const app = await serveDirectory(resolve(values.dist))
+const port = await findFreePort()
+const chrome = await launchChrome({ port })
+const browser = await connectBrowser(port)
+const viewport = { width: 390, height: 844, mobile: true }
+const scroller = '.zd-dashboard-scroll'
+
+const run = async () => {
+  const page = await browser.newPage({
+    ...viewport,
+    cpuThrottling: values.bench || panelBench ? 4 : 1,
+  })
+  const { evaluate, call } = page
+  await call('Emulation.setDeviceMetricsOverride', { ...viewport, deviceScaleFactor: 2 })
+  await call('Emulation.setTouchEmulationEnabled', { enabled: true })
+  await call('Page.addScriptToEvaluateOnNewDocument', {
+    source: `window.errors = []
+      addEventListener('error', event => errors.push(event.message))
+      addEventListener('unhandledrejection', event => errors.push(String(event.reason)))`,
+  })
+
+  const until = async (expression) => {
+    const elapsed = await waitFor(() => evaluate(`Boolean(${expression})`), { timeout: 45000 })
+    assert.notEqual(elapsed, null, `等待超时: ${expression}`)
+  }
+  const click = (selector) => evaluate(`document.querySelector('${selector}').click()`)
+  const scroll = async (fraction, selector = scroller) => {
+    await evaluate(`(() => {
+      const el = document.querySelector('${selector}')
+      el.scrollTop = (el.scrollHeight - el.clientHeight) * ${fraction}
+    })()`)
+    await sleep(350)
+  }
+  const open = async (route, selector) => {
+    await evaluate(`location.hash = '/mobile-${route}'`)
+    await until(`document.querySelector('${selector}')`)
+    await sleep(800)
+  }
+
+  const sampleScroll = (selector) =>
+    evaluate(`new Promise(resolve => {
+      const el = document.querySelector('${selector}')
+      const max = el.scrollHeight - el.clientHeight
+      if (max <= 0) throw Error('列表不可滚动: ${selector}')
+      const gaps = []
+      const firstPass = ${Boolean(panelBench)}
+      const step = firstPass ? 100 : 50
+      const count = firstPass ? Math.ceil(max / step) : 120
+      let last, blanks = 0, direction = 1
+      const observer = new IntersectionObserver(entries => {
+        blanks += entries.filter(e => e.intersectionRatio > 0).length
+      }, { root: el, threshold: 0.001 })
+      el.querySelectorAll('.zd-proxy-node-placeholder').forEach(e => observer.observe(e))
+      const tick = () => {
+        const now = performance.now()
+        if (last !== undefined) gaps.push(now - last)
+        last = now
+        if (gaps.length === count) {
+          observer.disconnect()
+          gaps.sort((a, b) => a - b)
+          resolve({
+            p95: gaps[Math.ceil(count * 0.95) - 1], max: gaps.at(-1),
+            slow: gaps.filter(ms => ms > 25).length, blanks,
+          })
+          return
+        }
+        if (el.scrollTop >= max) direction = -1
+        else if (el.scrollTop <= 0) direction = 1
+        el.scrollTop += step * direction
+        requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })`)
+
+  const report = (name, mounted, samples) => {
+    const median = (key) => samples.map((s) => s[key]).sort((a, b) => a - b)[1]
+    console.log(name, {
+      mounted,
+      p95Ms: +median('p95').toFixed(1),
+      maxMs: +median('max').toFixed(1),
+      over25Ms: median('slow'),
+    })
+    assert.ok(
+      samples.every((s) => s.blanks === 0),
+      `${name} 滚动中出现空白占位`,
+    )
+  }
+  const benchmark = async (name, row, selector = scroller) => {
+    if (!values.bench) return
+    await sleep(800)
+    const mounted = await evaluate(`document.querySelectorAll('${row}').length`)
+    const samples = []
+    for (let i = 0; i < 3; i++) {
+      await scroll(0, selector)
+      samples.push(await sampleScroll(selector))
+    }
+    report(name, mounted, samples)
+    await scroll(0, selector)
+  }
+
+  // 从未配置后端开始，确保登录后仍回到带查询参数的移动路由。
+  const target = '#/mobile-proxies?from=scroll'
+  await page.goto(`${app.url}/?hostname=127.0.0.1&port=${mock.port}&disableUpgradeCore=1${target}`)
+  await until(
+    `location.hash === '${target}' && document.querySelectorAll('.zd-proxy-group').length === 150`,
+  )
+  await sleep(800)
+  const nodes = '.zd-proxy-node-list'
+  const openPanel = async () => {
+    const opening = await evaluate(`new Promise(resolve => {
+      const start = performance.now()
+      const observer = new MutationObserver(() => {
+        const panel = document.querySelector('.panel-reveal-panel:not(.invisible)')
+        if (!panel) return
+        clearTimeout(timeout)
+        observer.disconnect()
+        resolve({
+          readyMs: Math.round(performance.now() - start),
+          mounted: panel.querySelectorAll('.zd-proxy-node').length,
+        })
+      })
+      observer.observe(document.querySelector('.zd-proxies-list'), {
+        childList: true, subtree: true, attributeFilter: ['class'],
+      })
+      const timeout = setTimeout(() => { observer.disconnect(); resolve(null) }, 5000)
+      document.querySelector('.zd-proxy-group-toggle').click()
+    })`)
+    assert.ok(opening, '策略组展开超时')
+    assert.ok(opening.mounted > 0 && opening.mounted < 60, '应该先显示首屏，而非一次挂载整组')
+    if (values.bench || panelBench) console.log('策略组展开', opening)
+    await until(
+      `document.querySelector('.panel-reveal-panel:not(.panel-reveal-moving) .zd-proxy-node')`,
+    )
+    return opening.mounted
+  }
+  const closePanel = async () => {
+    await click('.is-expanded .zd-proxy-group-toggle')
+    await until(`!document.querySelector('.panel-reveal-panel')`)
+  }
+  const checkEnd = async (height) => {
+    await until(`(() => {
+      const list = document.querySelector('${nodes}')
+      const last = Array.from(list.querySelectorAll('.zd-proxy-node')).at(-1)
+      return last?.querySelector('.zd-proxy-node-name').textContent === 'REJECT' &&
+        Math.abs(last.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom) <= 1
+    })()`)
+    assert.equal(
+      await evaluate(`document.querySelector('${nodes}').scrollHeight`),
+      height,
+      '补渲染后滚动范围变化',
+    )
+    assert.equal(await evaluate(`document.querySelector('${scroller}').scrollTop`), 0)
+  }
+
+  if (panelBench) {
+    // 每次重新展开，否则后两次滚过的是已挂载的卡片，中位数会掩盖首次快滑的长帧。
+    const samples = []
+    let mounted
+    for (let i = 0; i < 3; i++) {
+      mounted = await openPanel()
+      const height = await evaluate(`document.querySelector('${nodes}').scrollHeight`)
+      samples.push(await sampleScroll(nodes))
+      await checkEnd(height)
+      assert.equal(await evaluate(`document.querySelectorAll('.zd-proxy-node').length`), 402)
+      await closePanel()
+    }
+    report('大组首次快滑', mounted, samples)
+    assert.deepEqual(await evaluate('window.errors'), [])
+    return
+  }
+
+  await benchmark('代理', '.zd-proxy-group')
+  await openPanel()
+  const height = await evaluate(`document.querySelector('${nodes}').scrollHeight`)
+  await benchmark('节点浮层', '.zd-proxy-node', nodes)
+  // 留出最后一小段用触摸滚完，检查到达边界时页面不会跟着滚动。
+  await scroll(0.98, nodes)
+  const { x, y } = await evaluate(`(() => {
+    const el = document.querySelector('${nodes}')
+    const r = el.getBoundingClientRect()
+    if (!el.scrollTop || el.scrollHeight - el.clientHeight <= el.scrollTop) throw Error('节点列表无法滚动')
+    return { x: r.left + r.width / 2, y: r.bottom - 25 }
+  })()`)
+  for (let i = 0; i <= 10; i++) {
+    await call('Input.dispatchTouchEvent', {
+      type: i === 0 ? 'touchStart' : 'touchMove',
+      touchPoints: [{ x, y: y - i * 20 }],
+    })
+    await sleep(20)
+  }
+  await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await sleep(350)
+  await checkEnd(height)
+  await closePanel()
+
+  await open('connections', '.zd-connection-card')
+  for (let i = 0; i < 3; i++) await click('.zd-connection-load-more')
+  await until(
+    `document.querySelector('.zd-connection-load-more').textContent.includes('还有 204 条')`,
+  )
+  const connectionLayout = await evaluateJson(`(() => {
+    const summary = document.querySelector('.zd-connections-summary')
+    const card = document.querySelector('.zd-connection-card')
+    const close = document.querySelector('.zd-connection-close')
+    return JSON.stringify({
+      summaryHeight: summary?.getBoundingClientRect().height ?? 0,
+      cardHeight: card?.getBoundingClientRect().height ?? 0,
+      closeWidth: close?.getBoundingClientRect().width ?? 0,
+      closeHeight: close?.getBoundingClientRect().height ?? 0,
+      hasSectionLabel: Boolean(document.querySelector('.zd-mobile-section-label')),
+    })
+  })()`)
+  assert.ok(connectionLayout.summaryHeight > 0 && connectionLayout.summaryHeight <= 100)
+  assert.ok(connectionLayout.cardHeight >= 78 && connectionLayout.cardHeight <= 84)
+  assert.ok(connectionLayout.closeWidth >= 44 && connectionLayout.closeHeight >= 44)
+  assert.equal(connectionLayout.hasSectionLabel, false)
+  assert.ok(
+    await evaluate(
+      `document.querySelector('.zd-connections-summary').textContent.includes('实时') && document.querySelector('.zd-connections-summary').textContent.includes('本次累计')`,
+    ),
+  )
+  const noProcessLayout = await evaluateJson(`(() => {
+    const meta = document.querySelector('.zd-connection-meta')
+    const rule = meta?.firstElementChild
+    const process = meta?.querySelector('.zd-connection-process')
+    if (!meta || !rule || !process) return JSON.stringify({ valid: false })
+    process.remove()
+    const result = {
+      valid: true,
+      isOnlyChild: rule.matches(':first-child:last-child'),
+      ruleWidth: rule.getBoundingClientRect().width,
+      metaWidth: meta.getBoundingClientRect().width,
+      maxWidth: getComputedStyle(rule).maxWidth,
+    }
+    meta.append(process)
+    return JSON.stringify(result)
+  })()`)
+  assert.equal(noProcessLayout.valid, true)
+  assert.equal(noProcessLayout.isOnlyChild, true)
+  assert.equal(noProcessLayout.maxWidth, 'none')
+  assert.ok(noProcessLayout.ruleWidth >= noProcessLayout.metaWidth - 1)
+
+  await evaluate(`(() => {
+    const input = document.querySelector('.zd-mobile-search-input')
+    input.value = 'example-95.com'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })()`)
+  await until(
+    `document.querySelector('.zd-connection-list').textContent.includes('example-95.com')`,
+  )
+  await click('.zd-mobile-search-clear')
+  await until(`document.querySelector('.zd-connection-load-more')`)
+  await click('.zd-mobile-chip:nth-child(3)')
+  await until(`document.querySelector('.zd-mobile-empty')`)
+  await click('.zd-mobile-chip:first-child')
+  await until(`document.querySelector('.zd-connection-card')`)
+  for (let i = 0; i < 3; i++) await click('.zd-connection-load-more')
+  await until(
+    `document.querySelector('.zd-connection-load-more').textContent.includes('还有 204 条')`,
+  )
+  await benchmark('连接', '.zd-connection-card')
+  await click('.zd-connection-main')
+  await until(`document.querySelector('.zd-connection-detail')`)
+  const detailLayout = await evaluateJson(`(() => {
+    const sheet = document.querySelector('.zd-mobile-sheet')
+    const body = document.querySelector('.zd-mobile-sheet-body')
+    return JSON.stringify({
+      sheetWidth: sheet?.getBoundingClientRect().width ?? 0,
+      bodyOverflow: body ? body.scrollWidth > body.clientWidth + 1 : true,
+    })
+  })()`)
+  assert.ok(detailLayout.sheetWidth > 0 && detailLayout.sheetWidth <= 390)
+  assert.equal(detailLayout.bodyOverflow, false)
+  await click('.zd-mobile-sheet-header button')
+  await until(`!document.querySelector('.zd-connection-detail')`)
+  await evaluate(`document.querySelector('.zd-connection-close').focus({ preventScroll: true })`)
+  const currentAction = () =>
+    evaluate(`document.querySelector('.zd-connection-close:focus')?.getAttribute('aria-label')`)
+  const focused = await currentAction()
+  assert.ok(focused)
+  await scroll(0.5)
+  const afterScroll = await currentAction()
+  assert.ok(!afterScroll || afterScroll === focused, '焦点转移到了另一条连接的关闭按钮')
+  await scroll(1)
+  await until(
+    `document.querySelector('.zd-connection-list').textContent.includes('example-95.com')`,
+  )
+
+  await open('rules', '.zd-rule-card')
+  await benchmark('规则', '.zd-rule-card')
+  await scroll(0.5)
+  assert.ok(
+    await evaluate(`[...document.querySelectorAll('.zd-rule-card')].some(el => {
+      const r = el.getBoundingClientRect()
+      return r.top <= innerHeight / 2 && r.bottom + 10 >= innerHeight / 2
+    })`),
+    '规则列表中段露白',
+  )
+  await scroll(1)
+  await until(`document.querySelector('.zd-rules-list').textContent.includes('#600')`)
+
+  const logs = '.zd-log-viewport'
+  await open('logs', logs)
+  await until(
+    `document.querySelector('.zd-mobile-section-label small').textContent.includes('1000 / 1000')`,
+  )
+  await benchmark('日志', '.zd-log-row', logs)
+  await scroll(0.5, logs)
+  const anchor = () =>
+    evaluate(`(() => {
+      const list = document.querySelector('${logs}')
+      const top = list.getBoundingClientRect().top
+      const rows = [...list.querySelectorAll('.zd-log-row')]
+      const row = rows.find(el => el.getBoundingClientRect().bottom > top)
+      return {
+        seq: row.querySelector('.zd-log-seq').textContent,
+        offset: row.getBoundingClientRect().top - top,
+        scroll: list.scrollTop,
+      }
+    })()`)
+  const before = await anchor()
+  await sleep(1650)
+  const after = await anchor()
+  assert.ok(after.scroll > before.scroll, '没有观察到日志插入')
+  assert.equal(after.seq, before.seq, '阅读的日志变了')
+  assert.ok(Math.abs(after.offset - before.offset) <= 1, '日志锚点漂移')
+  await click('.zd-log-jump')
+  await until(`document.querySelector('${logs}').scrollTop === 0`)
+  assert.deepEqual(await evaluate('window.errors'), [])
+  console.log('移动滚动回归通过')
+}
+
+try {
+  await run()
+} finally {
+  browser.close()
+  await chrome.close()
+  await app.close()
+  await mock.close()
+}

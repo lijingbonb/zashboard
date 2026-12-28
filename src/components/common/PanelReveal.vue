@@ -15,15 +15,18 @@
       @click.stop="open = !open"
     >
       <div
+        v-if="!frameless"
         class="pointer-events-none absolute inset-0 origin-top-left rounded-[inherit] shadow-xs"
         ref="shadowRef"
       />
       <RoundedClip>
         <div
+          v-if="!frameless"
           class="base-container overlay-glass pointer-events-none absolute inset-0 rounded-none shadow-none"
         />
         <div
-          class="panel-reveal-content relative flex min-h-0 flex-1 flex-col gap-2 p-2"
+          class="panel-reveal-content relative flex min-h-0 flex-1 flex-col gap-2"
+          :class="!frameless && 'p-2'"
           ref="contentRef"
         >
           <div
@@ -65,6 +68,8 @@ const open = defineModel<boolean>('open', { required: true })
 const props = defineProps<{
   source?: HTMLElement
   getPanelStyle: (source: DOMRect) => CSSProperties
+  frameless?: boolean
+  stableLayout?: boolean
 }>()
 const emit = defineEmits<{ 'active-change': [active: boolean] }>()
 
@@ -246,6 +251,8 @@ const prepare = async (source: HTMLElement) => {
   for (let i = 0; i < 12; i++) {
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
     if (token !== operation) return
+    // A pre-sized grid is ready after its first layout. Virtual lists can still need several passes.
+    if (props.stableLayout) break
     const size = `${panelRef.value!.offsetHeight}:${contentRef.value!.scrollHeight}`
     stable = size === previousSize ? stable + 1 : 0
     previousSize = size

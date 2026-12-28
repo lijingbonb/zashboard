@@ -13,3 +13,6 @@
 
 @import './styles/utilities/appearance.css';
 @import './styles/utilities/motion.css';
+@import './styles/mobile-theme.css';
+@import './styles/mobile-dashboard.css';
+@import './styles/mobile-app.css';

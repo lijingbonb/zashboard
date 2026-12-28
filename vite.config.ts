@@ -4,7 +4,9 @@ import { execSync } from 'child_process'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import { version } from './package.json'
+import packageJson from './package.json' with { type: 'json' }
+
+const { version } = packageJson
 
 const getGitCommitId = (): string => {
   try {

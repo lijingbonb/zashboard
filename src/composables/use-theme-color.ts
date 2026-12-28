@@ -48,7 +48,10 @@ export const useThemeColor = (app: Ref<HTMLElement | undefined>) => {
     const dim = (channel: number) => Math.round(channel * scale)
     const color = rgb ? `rgb(${dim(rgb.r)}, ${dim(rgb.g)}, ${dim(rgb.b)})` : themeColor
 
-    document.documentElement.style.setProperty('--status-bar-tint', color)
+    // A root variable would invalidate inherited styles across the page on every animation frame.
+    app.value
+      .querySelector<HTMLElement>('.status-bar-tint')
+      ?.style.setProperty('--status-bar-tint', color)
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)
   }
 

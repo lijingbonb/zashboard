@@ -87,12 +87,15 @@ const setHistory = (proxyName: string, delay: number, groupName?: string) => {
 const TIP_KEY = 'testLatencyOneByOneWithTip'
 const limiter = pLimit(5)
 
+type LatencyTestOptions = { showProgressToast?: boolean }
+
 const testLatencyOneByOneWithTip = async (
-  tipName: string,
   nodes: string[],
-  url = speedtestUrlWithDefault.value,
+  { showProgressToast = true }: LatencyTestOptions,
   groupName?: string,
 ) => {
+  const tipName = groupName ?? i18n.global.t('all')
+  const url = getTestUrl(groupName)
   const total = nodes.length
   let testDone = 0
   let testFailed = 0
@@ -112,18 +115,20 @@ const testLatencyOneByOneWithTip = async (
           testFailed++
           setHistory(name, NOT_CONNECTED, groupName)
         } finally {
-          testDone++
-          showNotification({
-            content: 'testFinishedTip',
-            key: TIP_KEY + tipName,
-            params: {
-              name: getNameForNotification(tipName, url),
-              total: total.toString(),
-              number: testDone.toString(),
-            },
-            type: 'alert-info',
-            timeout: 0,
-          })
+          if (showProgressToast) {
+            testDone++
+            showNotification({
+              content: 'testFinishedTip',
+              key: TIP_KEY + tipName,
+              params: {
+                name: getNameForNotification(tipName, url),
+                total: total.toString(),
+                number: testDone.toString(),
+              },
+              type: 'alert-info',
+              timeout: 0,
+            })
+          }
         }
       }),
     ),
@@ -145,12 +150,14 @@ const testLatencyOneByOneWithTip = async (
   })
 }
 
-export const proxyGroupLatencyTest = async (proxyGroupName: string) => {
+export const proxyGroupLatencyTest = async (
+  proxyGroupName: string,
+  options: LatencyTestOptions = {},
+) => {
   if (!can('latencyTest')) return
 
   const proxyNode = proxyMap.value[proxyGroupName]
   const all = (proxyNode.all ?? []).filter(isLatencyTestable)
-  const url = getTestUrl(proxyGroupName)
 
   if (
     speedtestMode.value === SPEEDTEST_MODE.DASHBOARD &&
@@ -164,9 +171,10 @@ export const proxyGroupLatencyTest = async (proxyGroupName: string) => {
         .proxies.clearFixed(proxyGroupName)
         .catch(() => {})
     }
-    return testLatencyOneByOneWithTip(proxyGroupName, all, url, proxyGroupName)
+    return testLatencyOneByOneWithTip(all, options, proxyGroupName)
   }
 
+  const url = getTestUrl(proxyGroupName)
   const timeout = Math.max(5000, speedtestTimeout.value)
 
   if (IPv6test.value) {
@@ -214,7 +222,7 @@ export const proxyGroupLatencyTest = async (proxyGroupName: string) => {
   })
 }
 
-export const allProxiesLatencyTest = async () => {
+export const allProxiesLatencyTest = async (options: LatencyTestOptions = {}) => {
   if (!can('latencyTest')) return
 
   if (independentLatencyTest.value || !can('nodeLatencyTest')) {
@@ -223,7 +231,7 @@ export const allProxiesLatencyTest = async () => {
     return await Promise.all(
       proxyGroupList.value.map((proxyGroupName) =>
         limit(async () => {
-          await proxyGroupLatencyTest(proxyGroupName)
+          await proxyGroupLatencyTest(proxyGroupName, options)
         }),
       ),
     )
@@ -233,5 +241,5 @@ export const allProxiesLatencyTest = async () => {
     (proxy) => !isProxyGroup(proxy) && isLatencyTestable(proxy),
   )
 
-  return testLatencyOneByOneWithTip(i18n.global.t('all'), proxyNode)
+  return testLatencyOneByOneWithTip(proxyNode, options)
 }

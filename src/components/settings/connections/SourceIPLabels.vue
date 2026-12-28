@@ -89,6 +89,7 @@
 </template>
 
 <script setup lang="ts">
+import Draggable from '@/components/common/Draggable'
 import SettingItem from '@/components/settings/SettingItem.vue'
 import { sourceIPLabelList } from '@/store/settings'
 import type { SourceIPLabel } from '@/types'
@@ -102,7 +103,6 @@ import {
 import { useSessionStorage } from '@vueuse/core'
 import { v4 as uuid } from 'uuid'
 import { computed, ref, watch } from 'vue'
-import Draggable from 'vuedraggable'
 import DialogWrapper from '../../common/DialogWrapper.vue'
 import SourceIPInput from './SourceIPInput.vue'
 

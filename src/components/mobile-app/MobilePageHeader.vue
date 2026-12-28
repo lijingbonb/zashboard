@@ -1,0 +1,73 @@
+<script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import { ChevronLeft } from '@lucide/vue'
+import type { Component } from 'vue'
+import { useRouter } from 'vue-router'
+
+const props = defineProps<{
+  title: string
+  subtitle?: string
+  eyebrow?: string
+  icon?: Component
+  backTo?: string
+}>()
+
+const router = useRouter()
+
+const goBack = () => {
+  if (props.backTo) {
+    router.push(props.backTo)
+    return
+  }
+  router.back()
+}
+</script>
+
+<template>
+  <header class="zd-mobile-page-header">
+    <div class="zd-mobile-page-heading">
+      <Button
+        v-if="backTo"
+        variant="ghost"
+        size="icon"
+        class="zd-mobile-back-button"
+        aria-label="返回"
+        @click="goBack"
+      >
+        <ChevronLeft class="size-5" />
+      </Button>
+      <div
+        v-else-if="icon"
+        class="zd-brand-mark zd-mobile-page-mark"
+        aria-hidden="true"
+      >
+        <component
+          :is="icon"
+          class="size-[19px]"
+        />
+      </div>
+
+      <div class="min-w-0">
+        <p class="zd-mobile-page-eyebrow">
+          {{ eyebrow || 'Mobile Console' }}
+        </p>
+        <h1 class="zd-mobile-page-title">
+          {{ title }}
+        </h1>
+        <p
+          v-if="subtitle"
+          class="zd-mobile-page-subtitle"
+        >
+          {{ subtitle }}
+        </p>
+      </div>
+    </div>
+
+    <div
+      v-if="$slots.actions"
+      class="zd-mobile-page-actions"
+    >
+      <slot name="actions" />
+    </div>
+  </header>
+</template>

@@ -75,6 +75,7 @@
 </template>
 
 <script setup lang="ts">
+import Draggable from '@/components/common/Draggable'
 import { isMiddleScreen } from '@/helper/utils'
 import {
   activeFolderId,
@@ -93,7 +94,6 @@ import {
   XMarkIcon,
 } from '@heroicons/vue/24/outline'
 import { computed, ref, watch } from 'vue'
-import Draggable from 'vuedraggable'
 import FolderEditor from './FolderEditor.vue'
 import { displayFolderName } from './folder-name'
 

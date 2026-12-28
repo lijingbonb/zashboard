@@ -1,5 +1,6 @@
 @plugin 'daisyui/theme' {
   name: 'light-monet';
+  themecontroller: false;
   --color-primary: var(--primary, oklch(49.12% 0.3096 275.75));
   --color-primary-content: var(--onPrimary, #d4dbff);
   --color-secondary: var(--secondary, oklch(69.71% 0.329 342.55));
@@ -24,6 +25,7 @@
 
 @plugin 'daisyui/theme' {
   name: 'dark-monet';
+  themecontroller: false;
   --color-primary: var(--primary, oklch(65.69% 0.196 275.75));
   --color-primary-content: var(--onPrimary, #050617);
   --color-secondary: var(--secondary, oklch(74.8% 0.26 342.55));
@@ -49,6 +51,7 @@
 
 @plugin 'daisyui/theme' {
   name: 'light';
+  themecontroller: false;
   --color-primary: #454a51;
   --color-primary-content: #ffffff;
   --color-secondary: #6e6e73;
@@ -81,6 +84,7 @@
 
 @plugin 'daisyui/theme' {
   name: 'dark';
+  themecontroller: false;
   --color-primary: #f5f5f7;
   --color-primary-content: #1d1d1f;
   --color-secondary: #a1a1a6;
@@ -114,6 +118,7 @@
 
 @plugin 'daisyui/theme' {
   name: 'light-neutral';
+  themecontroller: false;
   --color-primary: #44403c;
   --color-primary-content: #faf9f7;
   --color-secondary: #78716c;
@@ -146,6 +151,7 @@
 
 @plugin 'daisyui/theme' {
   name: 'dark-neutral';
+  themecontroller: false;
   --color-primary: #c1bcb6;
   --color-primary-content: #1c1c1e;
   --color-secondary: #9f9b95;
@@ -179,6 +185,7 @@
 
 @plugin 'daisyui/theme' {
   name: 'dark-daisyui5';
+  themecontroller: false;
   color-scheme: dark;
   --color-base-100: oklch(25.33% 0.016 252.42);
   --color-base-200: oklch(23.26% 0.014 253.1);

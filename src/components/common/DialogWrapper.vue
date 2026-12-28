@@ -190,7 +190,8 @@ function onTouchStart(event: TouchEvent) {
   if (
     !isOpen.value ||
     !window.matchMedia(MOBILE_MEDIA_QUERY).matches ||
-    event.touches.length !== 1
+    event.touches.length !== 1 ||
+    (event.target instanceof Element && event.target.closest('.sortable-chosen'))
   ) {
     swipeState.value = 'rejected'
     return

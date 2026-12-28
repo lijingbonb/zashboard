@@ -1,0 +1,329 @@
+.mobile-dashboard {
+  position: relative;
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--zd-text);
+  background: var(--zd-canvas) var(--zd-bg);
+  isolation: isolate;
+}
+
+.mobile-dashboard *,
+.mobile-dashboard *::before,
+.mobile-dashboard *::after {
+  box-sizing: border-box;
+}
+
+.mobile-dashboard button {
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.zd-dashboard-scroll {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.zd-dashboard-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.zd-dashboard-shell {
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px
+    calc(108px + env(safe-area-inset-bottom, 0px));
+}
+
+.zd-dashboard-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.zd-reveal {
+  min-width: 0;
+}
+
+/* The canvas is already a soft gradient. Tint it directly instead of sampling
+   a new blurred backdrop for every card and button as the page scrolls. */
+.zd-dashboard-scroll .backdrop-blur-xl {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.mobile-dashboard .zd-glass {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--zd-border);
+  background: var(--zd-glass);
+  box-shadow: var(--zd-shadow);
+}
+
+.mobile-dashboard .zd-card::before {
+  position: absolute;
+  top: 0;
+  right: 12%;
+  left: 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  content: '';
+  pointer-events: none;
+}
+
+.mobile-dashboard .zd-brand-mark {
+  color: var(--zd-on-primary);
+  background: var(--zd-primary);
+  box-shadow:
+    0 9px 26px rgba(107, 140, 255, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+.mobile-dashboard .zd-status-pill {
+  gap: 7px;
+  border: 1px solid var(--zd-border);
+  color: var(--zd-text-2);
+  background: var(--zd-glass-strong);
+  box-shadow: var(--zd-shadow-sm);
+}
+
+.mobile-dashboard .zd-status-dot {
+  flex-shrink: 0;
+  background: var(--zd-text-3);
+}
+
+.mobile-dashboard .zd-status-pill[data-status='connected'] {
+  color: var(--zd-success);
+  border-color: color-mix(in srgb, currentColor 22%, transparent);
+  background: color-mix(in srgb, currentColor 8%, var(--zd-solid));
+}
+
+.mobile-dashboard .zd-status-pill[data-status='connected'] .zd-status-dot {
+  background: var(--zd-success);
+  box-shadow:
+    0 0 0 4px rgba(99, 230, 180, 0.1),
+    0 0 12px rgba(99, 230, 180, 0.75);
+}
+
+.mobile-dashboard .zd-status-pill[data-status='probing'] {
+  color: var(--zd-selected-text);
+  border-color: var(--zd-selected-border);
+  background: var(--zd-selected);
+}
+
+.mobile-dashboard .zd-status-pill[data-status='probing'] .zd-status-dot {
+  background: var(--zd-blue);
+  box-shadow: 0 0 12px rgba(107, 140, 255, 0.75);
+  animation: zd-breathe 1.5s ease-in-out infinite;
+}
+
+.mobile-dashboard .zd-status-pill[data-status='failed'] {
+  color: var(--zd-danger);
+  border-color: color-mix(in srgb, currentColor 24%, transparent);
+  background: color-mix(in srgb, currentColor 8%, var(--zd-solid));
+}
+
+.mobile-dashboard .zd-status-pill[data-status='failed'] .zd-status-dot {
+  background: var(--zd-danger);
+  box-shadow: 0 0 0 4px rgba(255, 116, 137, 0.1);
+}
+
+.mobile-dashboard .zd-core-logo {
+  border: 1px solid rgba(166, 188, 255, 0.16);
+  background:
+    radial-gradient(circle at 25% 18%, rgba(102, 224, 255, 0.18), transparent 52%),
+    rgba(137, 165, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.mobile-dashboard .zd-mini-badge {
+  border: 1px solid var(--zd-border);
+  color: var(--zd-text-2);
+  background: var(--zd-muted);
+}
+
+.mobile-dashboard .zd-live-dot.is-live {
+  background: var(--zd-cyan);
+  box-shadow:
+    0 0 0 4px rgba(102, 224, 255, 0.08),
+    0 0 12px rgba(102, 224, 255, 0.7);
+  animation: zd-breathe 2s ease-in-out infinite;
+}
+
+.mobile-dashboard .zd-live-dot.is-idle {
+  background: var(--zd-text-3);
+}
+
+.mobile-dashboard .zd-speed-icon {
+  background: rgba(102, 224, 255, 0.1);
+}
+
+.mobile-dashboard .grid > div:nth-child(2) .zd-speed-icon {
+  background: rgba(161, 132, 255, 0.12);
+}
+
+.mobile-dashboard .zd-speed-number {
+  font-size: clamp(1.45rem, 7vw, 1.85rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobile-dashboard .zd-traffic-chart {
+  min-width: 0;
+  touch-action: pan-y;
+}
+
+.mobile-dashboard .zd-metric-button {
+  background: transparent;
+  box-shadow: none;
+}
+
+.mobile-dashboard .zd-metric-button:active {
+  background: rgba(137, 165, 255, 0.07);
+}
+
+.mobile-dashboard .zd-proxy-card {
+  font-weight: inherit;
+}
+
+.mobile-dashboard .zd-proxy-card:active {
+  transform: scale(0.985);
+}
+
+.mobile-dashboard .zd-proxy-icon {
+  border: 1px solid var(--zd-border);
+  background: var(--zd-selected);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.mobile-dashboard .zd-latency-pill[data-tone='good'] {
+  color: var(--zd-success);
+  background: rgba(99, 230, 180, 0.1);
+}
+
+.mobile-dashboard .zd-latency-pill[data-tone='medium'] {
+  color: var(--zd-warning);
+  background: rgba(255, 207, 112, 0.1);
+}
+
+.mobile-dashboard .zd-latency-pill[data-tone='high'] {
+  color: var(--zd-danger);
+  background: rgba(255, 116, 137, 0.1);
+}
+
+.mobile-dashboard .zd-latency-pill[data-tone='none'] {
+  color: var(--zd-text-3);
+  background: rgba(184, 197, 228, 0.07);
+}
+
+.mobile-dashboard .zd-quick-action {
+  color: var(--zd-text-2);
+  background: transparent;
+  box-shadow: none;
+  transition:
+    color 160ms ease,
+    background 160ms ease,
+    transform 140ms ease;
+}
+
+.mobile-dashboard .zd-quick-action:active {
+  background: rgba(137, 165, 255, 0.07);
+  transform: scale(0.96);
+}
+
+.mobile-dashboard .zd-quick-action:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+
+.mobile-dashboard .zd-quick-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid rgba(166, 188, 255, 0.1);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.mobile-dashboard .zd-quick-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.mobile-dashboard .zd-quick-icon[data-tone='cyan'] {
+  color: var(--zd-cyan);
+  background: rgba(102, 224, 255, 0.1);
+}
+
+.mobile-dashboard .zd-quick-icon[data-tone='violet'] {
+  color: var(--zd-violet);
+  background: rgba(161, 132, 255, 0.11);
+}
+
+.mobile-dashboard .zd-quick-icon[data-tone='blue'] {
+  color: var(--zd-blue);
+  background: rgba(107, 140, 255, 0.12);
+}
+
+.mobile-dashboard .zd-quick-icon[data-tone='green'] {
+  color: var(--zd-success);
+  background: rgba(99, 230, 180, 0.1);
+}
+
+.mobile-dashboard .zd-spin {
+  animation: zd-spin 0.9s linear infinite;
+}
+
+@keyframes zd-breathe {
+  0%,
+  100% {
+    opacity: 0.62;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes zd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 340px) {
+  .zd-dashboard-shell {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .mobile-dashboard .zd-speed-number {
+    font-size: 1.36rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-dashboard *,
+  .mobile-dashboard *::before,
+  .mobile-dashboard *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -2,7 +2,7 @@
 import './assembly/session'
 import './store/conn-history'
 import { computed, onMounted, ref, type Ref, watch } from 'vue'
-import { RouterView } from 'vue-router'
+import { RouterView, useRoute } from 'vue-router'
 import BackendConnectionError from './components/common/BackendConnectionError.vue'
 import BackendSwitchToast from './components/common/BackendSwitchToast.vue'
 import BackendManager from './components/settings/backend/BackendManager.vue'
@@ -28,6 +28,7 @@ import {
 } from './helper/auto-import-settings'
 import { backgroundImage } from './helper/indexeddb'
 import { initNotification } from './helper/notification'
+import { themeColorScheme } from './helper/theme'
 import { getBackendFromUrl } from './helper/utils'
 import { emoji, font, theme } from './store/settings'
 import { backendList, setActiveBackend } from './store/setup'
@@ -35,6 +36,7 @@ import type { Backend } from './types'
 
 const app = ref<HTMLElement>()
 const toast = ref<HTMLElement>()
+const route = useRoute()
 
 initNotification(toast as Ref<HTMLElement>)
 
@@ -63,7 +65,7 @@ const fontClassName = computed(() => {
 
 const { setThemeColor } = useThemeColor(app)
 
-useOverscrollLock()
+useOverscrollLock(() => route.meta.mobile === true)
 
 watch(
   theme,
@@ -125,6 +127,7 @@ useKeyboard()
   <div
     ref="app"
     id="app-content"
+    :data-mobile-scheme="route.meta.mobile === true ? themeColorScheme : undefined"
     :class="[
       'bg-base-100 flex w-screen overflow-hidden',
       fontClassName,
@@ -136,7 +139,22 @@ useKeyboard()
       aria-hidden="true"
       class="status-bar-tint"
     />
-    <RouterView />
+    <RouterView v-slot="{ Component, route }">
+      <Transition
+        v-if="route.meta.mobile === true"
+        name="zd-mobile-page"
+        mode="out-in"
+      >
+        <component
+          :is="Component"
+          :key="route.path"
+        />
+      </Transition>
+      <component
+        :is="Component"
+        v-else
+      />
+    </RouterView>
     <BackendSwitchToast />
     <BackendConnectionError />
     <BackendManager />
