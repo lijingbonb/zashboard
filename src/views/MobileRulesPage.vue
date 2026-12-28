@@ -410,8 +410,8 @@ onMounted(() => {
           class="zd-rules-list"
           :items="filteredRuleEntries"
           :item-key="entryKey"
-          :estimate-size="hasRuleState ? 204 : 152"
-          :gap="10"
+          :estimate-size="62"
+          :gap="8"
         >
           <MobileRuleCard
             :rule="entry.rule"
@@ -484,8 +484,8 @@ onMounted(() => {
           class="zd-rules-list"
           :items="filteredProviderEntries"
           :item-key="entryKey"
-          :estimate-size="144"
-          :gap="10"
+          :estimate-size="62"
+          :gap="8"
         >
           <MobileRuleProviderCard
             :provider="entry.provider"

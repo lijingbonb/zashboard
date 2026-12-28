@@ -155,6 +155,7 @@ const totalLabel = computed(() => compactBytes(total.value))
   min-width: 0;
   flex: 1;
   flex-direction: column;
+  font-weight: 600;
 }
 
 .zd-connection-title-row {
@@ -178,7 +179,7 @@ const totalLabel = computed(() => compactBytes(total.value))
   color: var(--zd-text);
   font-size: 12.5px;
   line-height: 17px;
-  font-weight: 610;
+  font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

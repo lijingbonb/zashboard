@@ -114,6 +114,7 @@ const seqLabel = computed(() => `#${String(props.log.seq).padStart(3, '0')}`)
   color: var(--zd-text-3);
   font-size: 10.5px;
   line-height: 15px;
+  font-weight: 600;
 }
 
 .zd-log-payload {
@@ -122,6 +123,7 @@ const seqLabel = computed(() => `#${String(props.log.seq).padStart(3, '0')}`)
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
   font-size: 11.5px;
   line-height: 17px;
+  font-weight: 600;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
