@@ -1,57 +1,43 @@
 # HANDOFF
 
-> 2026-12-28 连接页压缩收尾完成。总览为 76px、单卡为 80px、关闭热区为 44 × 44px；规则列已明确保留 60% 宽度，用户核对的 390px 预览中长文本、流量和 350px 详情弹层均无横向溢出。代理页本轮未改动。
+> 2026-12-28：移动规则页、规则集和日志页收尾完成。已按用户要求使用现有静态预览，完成项目检查与页面滚动模拟。最终截图入口见第 4 节。
 
 ## 1. 当前总目标与验收标准
 
-移动连接页在 390px 下提高首屏信息密度，同时保留连接数据、搜索、TCP/UDP/QUIC 筛选、加载更多、整卡详情、关闭连接和详情内关闭；总览与单卡不溢出，虚拟列表无空白、重叠或跳动。
+390px 下规则与规则集的控件卡、列表卡左边缘均为 x=16，chips 在卡内左右各内缩 14px，页面无横向溢出；日志使用页面滚动，控件卡约 160px，单行卡 56–58px、间隔 8px，长正文自然撑高，读旧日志时插入新记录不漂移，点击回到最新和手动滚回顶部都能恢复跟随。
 
 ## 2. 已完成改动清单
 
-- `src/components/mobile-connections/MobileConnectionsSummary.vue`
-  - 移除大装饰图标、34px 数字、两块速度子卡和流量比例条。
-  - 改为紧凑指标条：活跃连接数一列，下载/上传两列，实时与本次累计各一行。
-  - 保留实时下载、实时上传、本次累计下载和本次累计上传。
-- `src/components/mobile-connections/MobileConnectionCard.vue`
-  - 卡片设为 80px 最小高度，头像从 38px 缩为 28px，上下内边距收紧。
-  - 保留 host、协议、链路、规则、进程、实时下载、实时上传和累计流量。
-  - 按 host+协议、链路、规则+进程、流量四行排版；长文本省略，流量使用固定下载/上传列和可省略累计列。
-  - 规则列 `flex-basis/max-width: 60%`；有进程时进程列最多占 `calc(40% - 6px)`，无进程时规则列恢复占满。
-  - 关闭按钮仍为 44 × 44px，独立于整卡主按钮并保留 pending 禁用态。
-- `src/views/MobileConnectionsPage.vue`
-  - 删除 chips 下方重复的“活跃会话”标题及计数。
-  - 搜索框与筛选 chips 间距收紧，列表前间距收紧。
-  - `MobileVirtualList` 从 `estimate-size=115/gap=10` 同步为 `estimate-size=80/gap=8`。
-  - 搜索、筛选、加载更多、详情、关闭权限和失败处理逻辑未改动。
-- `test/mobile-scroll.mjs`
-  - 连接页断言改为检查加载到 96 条时仍显示“还有 204 条”。
-  - 增加总览/卡片/关闭热区的 390px 尺寸断言，确认重复 section label 已删除。
-  - 增加搜索输入与清空、UDP 空状态、恢复全部、详情弹层宽度和横向溢出断言。
-  - 增加无进程分支断言：移除 process `span` 后，规则元素命中 `:first-child:last-child`、`max-width` 恢复为 `none` 且宽度占满 meta 行。
-- `/tmp/opencode/mobile-connections-preview.html` 和 `/tmp/opencode/mobile-connections.tsbuildinfo`：已清理。
+- `src/views/MobileRulesPage.vue`：保留 `.zd-rules-controls` 内的 scoped chips 覆盖，横向 margin/padding 为 0，由控件卡提供 14px 内边距。规则与规则集共用。
+- `src/views/MobileLogsPage.vue`：`controlsRef.closest()` 定位本页 `.zd-dashboard-scroll`；`handleScroll` 和 `getLogListOffset` 使用同一页面容器，离开列表顶部 8px 后关闭跟随并显示跳转按钮。`scrollToLatest` 在阅读旧日志时对齐列表顶部；在顶部筛选时保留控件位置。`MobileVirtualList` 直接使用页面滚动，`estimate-size=57`、`gap=8`、`keep-position=!followLatest`。控件卡 padding 为 `7px 10px`。
+- `src/components/mobile-logs/MobileLogRow.vue`：独立卡片 padding 为 `7px 10px 8px`，头部及局部级别标签最小高度 20px，正文间距 3px、行高 17px，保留 `pre-wrap` 和 `overflow-wrap: anywhere`。单行盒模型 `7 + 20 + 3 + 17 + 8 + 2 = 57px`。
+- `test/mock-server.mjs`：`createMockServer` 支持可选的 `ruleProviders`，默认空对象，供 `/providers/rules` 返回。
+- `test/mobile-scroll.mjs`：取出 CDP 的 `evaluateJson`，提供真实的规则集样本，按“规则视图切换”定位 tab，检查两视图各组 chips 的左右内缩、卡片对齐和横向溢出。日志覆盖 20px 头部与标签、57±1px 单行、8px 间距、长 DEBUG 正文换行、页面滚动、虚拟化、插入锚点、点击回到列表顶部（误差 ≤1px）、手动回到页顶后开关恢复且下一批序号增长。
+- `/tmp/opencode/mobile-rules-logs-390.html`：在上一版静态预览上同步新尺寸，限制宽度 390px，加入三个可直接截图的 hash 入口。已清理旧预览文件名、临时验证脚本和 `rules-logs.tsbuildinfo`。
 
 ## 3. 已运行验证与真实结果
 
 - `node test/fixture.mjs`：通过，36 组 / 72 节点 / 80 连接 / 180 日志。
-- `node --check test/mobile-scroll.mjs`：通过；包含无进程规则列验证。
-- `node node_modules/vue-tsc/bin/vue-tsc.js --noEmit -p tsconfig.app.json --tsBuildInfoFile /tmp/opencode/mobile-connections.tsbuildinfo`：通过；生成的 tsbuildinfo 已删除。
-- `node node_modules/prettier/bin/prettier.cjs --check src/components/mobile-connections/MobileConnectionsSummary.vue src/components/mobile-connections/MobileConnectionCard.vue src/views/MobileConnectionsPage.vue test/mobile-scroll.mjs`：通过。
-- 前一轮 `eslint` 和 `node --check test/mobile-scroll.mjs`：通过。
-- 用户已核对 390px 预览：总览 76px、单卡 80px、关闭热区 44 × 44px，长域名/规则/流量无横向溢出，详情弹层 350px 正常。该预览已在收尾时删除。
-- `node node_modules/vite/bin/vite.js build`：仍受环境阻断，原样摘要为 `Error: Cannot find native binding`，缺少 `@rolldown/binding-linux-x64-gnu`，随后尝试 `@rolldown/binding-wasm32-wasi` 也失败。未安装依赖、未修改锁文件或 `package.json`。
-- 新源码对应的 `node test/mobile-scroll.mjs` 未运行：当前无法生成新构建产物，且前序环境报告 `spawn google-chrome-stable ENOENT` / `spawn chromium ENOENT`。没有用旧 `dist` 作为本轮源码验收结果。
+- `node node_modules/vue-tsc/bin/vue-tsc.js --noEmit -p tsconfig.app.json --tsBuildInfoFile /tmp/opencode/rules-logs.tsbuildinfo`：通过。
+- `node node_modules/prettier/bin/prettier.cjs --check src/views/MobileRulesPage.vue src/views/MobileLogsPage.vue src/components/mobile-logs/MobileLogRow.vue test/mobile-scroll.mjs test/mock-server.mjs`：通过。
+- `node node_modules/eslint/bin/eslint.js src/views/MobileRulesPage.vue src/views/MobileLogsPage.vue src/components/mobile-logs/MobileLogRow.vue test/mobile-scroll.mjs test/mock-server.mjs`：通过。
+- `node --check test/mobile-scroll.mjs`、`node --check test/mock-server.mjs`：均通过。另用本地 HTTP/WebSocket 检查了规则集响应与 INFO/DEBUG 日志分级，均通过。
+- `node /tmp/opencode/check-page-logs.cjs`（临时脚本已清理）：使用 Vue 自定义渲染器加载实际 `MobileLogsPage`、`MobileVirtualList`、`MobileLogRow` 和 `assembly/logs.ts`，模拟 390×844 页面、254px 列表偏移、长短行及后端批次。初始 950 条，依次插入 20、30、17、21 条，总数为 970、1000、1000、1000，页面滚动量分别增加 1300、1950、1105、1365px；首条可见始终是 `#572`，偏移始终为 `-39px`。跳到列表首行、手动回到页顶后继续跟随、搜索与空态、暂停/继续、切换级别、清空和下载动作均通过模拟验证。
+- 上一版 390px 静态预览由用户实测：规则与规则集左边缘为 x=16，日志页无横向溢出；旧控件卡 167px、旧单行 66px。最终版已用 PostCSS 对照源码和预览的关键样式，盒模型推算控件卡 159px、单行 57px，三个预览入口切换脚本均通过。新尺寸尚无浏览器实测，未执行完整 CDP 回归。
 
 ## 4. 未完成事项与下一步第一条指令
 
-1. 若需要完整浏览器回归，构建环境恢复后运行：`node node_modules/vite/bin/vite.js build`。
-2. 构建成功且已有浏览器可用后运行：`node test/mobile-scroll.mjs`；重点确认规则/进程长文本在真实字体下仍保持规则至少 60%。
-3. 若实际渲染与 CSS 计算有差异，仅调整连接页局部样式或 `estimate-size/gap`，然后重复类型检查和移动滚动回归。
+本轮指定检查已完成。复测时用 390×844 视口打开下列静态预览，直接入口会隐藏预览切换栏；去掉 hash 可手动切换三页。
+
+- 日志：`file:///tmp/opencode/mobile-rules-logs-390.html#logs`（前两条为短行，第三条为长域名）
+- 规则：`file:///tmp/opencode/mobile-rules-logs-390.html#rules`
+- 规则集：`file:///tmp/opencode/mobile-rules-logs-390.html#providers`
+
+如后续需要在已有完整构建及浏览器环境验收真实应用，使用最新源码构建后再运行 `node test/mobile-scroll.mjs`。静态预览只用于核对布局。
 
 ## 5. 关键约束与已排雷结论
 
-- 仅改移动连接页和直接相关的移动滚动验证；代理页及其历史验收改动禁止改动。
-- 不删关键连接信息；搜索、类型筛选、加载更多、整卡详情、关闭连接、权限判断、关闭中禁用、失败处理、空状态和详情内关闭必须保留。
-- 关闭按钮保持至少 44 × 44px，点击不能触发整卡详情；规则列保留至少 60% 的可用宽度。
-- 不操作 pnpm、依赖、锁文件、`package.json`，不安装 Chromium、Playwright 或其他依赖；不重建或使用旧 `dist` 证明新源码通过。
-- 连接页不再渲染 `.zd-mobile-section-label`；日志页仍使用自己的同名标题，滚动脚本中的日志断言不能删除。
-- 共享 `MobileVirtualList.vue`、共享移动样式和代理页没有改动；连接页通过局部 80/8 参数同步虚拟列表与卡片实际尺寸。
+- 遵守用户要求：不再查找浏览器、不扫描根目录、不安装依赖，不改代理页、连接页、PNPM、锁文件或 `package.json`。已对照 Git 索引确认 `src/`、`test/` 中的差异仅为上述五个源码和测试文件。
+- 保持全局 `.zd-mobile-chip-scroll` 的页面级负边距及全局 `.zd-mobile-pill` 的 24px 最小高度；日志标签用局部样式覆盖。共享 `MobileVirtualList.vue` 无需改动。
+- 点击“回到最新”对齐 `.zd-logs-list`，不能用页面 `scrollTop === 0` 判断。手动滚回页面最上方是另一条验证路径。不要恢复固定高度的内层日志滚动器。
+- 前序 Vite 构建缺少 Linux Rolldown 绑定（`Error: Cannot find native binding`）；本轮按要求使用静态预览和模拟验证，未将旧 `dist/` 当作最终产物。

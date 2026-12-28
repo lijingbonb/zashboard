@@ -17,9 +17,10 @@ const { values } = parseArgs({
   },
 })
 const panelBench = values['bench-panel']
+const ruleTypes = ['Domain', 'DomainSuffix', 'DomainKeyword', 'DomainRegex']
 const rules = Array.from({ length: 600 }, (_, index) => ({
   index,
-  type: index % 2 ? 'DomainSuffix' : 'Domain',
+  type: ruleTypes[index % ruleTypes.length],
   payload: `site-${index + 1}.${index % 4 === 0 ? 'long-domain.'.repeat(12) : ''}example.com`,
   proxy: `Group-00${index % 6}`,
   extra: { disabled: index % 5 === 0, hitCount: index + 1, missCount: index },
@@ -27,6 +28,23 @@ const rules = Array.from({ length: 600 }, (_, index) => ({
 const mock = await createMockServer({
   nodes: panelBench ? 400 : 60,
   rules,
+  ruleProviders: {
+    example: {
+      name: 'example',
+      type: 'Rule',
+      behavior: 'Domain',
+      format: 'yaml',
+      vehicleType: 'HTTP',
+      ruleCount: 600,
+      updatedAt: new Date().toISOString(),
+    },
+  },
+  fixture: {
+    logTemplates: [
+      { type: 'info', payload: '[TCP] dial example.com --> DIRECT' },
+      { type: 'debug', payload: `long-payload: ${'example'.repeat(32)}` },
+    ],
+  },
   logs: 1500,
   logIntervalMs: 25,
 })
@@ -42,7 +60,7 @@ const run = async () => {
     ...viewport,
     cpuThrottling: values.bench || panelBench ? 4 : 1,
   })
-  const { evaluate, call } = page
+  const { evaluate, evaluateJson, call } = page
   await call('Emulation.setDeviceMetricsOverride', { ...viewport, deviceScaleFactor: 2 })
   await call('Emulation.setTouchEmulationEnabled', { enabled: true })
   await call('Page.addScriptToEvaluateOnNewDocument', {
@@ -319,6 +337,43 @@ const run = async () => {
   )
 
   await open('rules', '.zd-rule-card')
+  const pageWidth = `Math.max(document.documentElement.scrollWidth, document.body.scrollWidth,
+    document.querySelector('${scroller}').scrollWidth)`
+  const checkRulesLayout = async (cardSelector, groupCount) => {
+    const layout = await evaluate(`(() => {
+      const controls = document.querySelector('.zd-rules-controls')
+      const rect = controls.getBoundingClientRect()
+      const groups = [...controls.querySelectorAll('.zd-mobile-chip-scroll')]
+      return {
+        controlsLeft: rect.left,
+        cardLeft: document.querySelector('${cardSelector}').getBoundingClientRect().left,
+        pageWidth: ${pageWidth},
+        groups: groups.map(group => {
+          const style = getComputedStyle(group)
+          return {
+            left: group.firstElementChild.getBoundingClientRect().left - rect.left - controls.clientLeft,
+            right: rect.right - group.getBoundingClientRect().right - controls.clientLeft,
+            spacing: [style.marginLeft, style.marginRight, style.paddingLeft, style.paddingRight],
+          }
+        }),
+      }
+    })()`)
+    assert.ok(Math.abs(layout.controlsLeft - 16) <= 1)
+    assert.ok(Math.abs(layout.cardLeft - layout.controlsLeft) <= 1)
+    assert.ok(layout.pageWidth <= viewport.width + 1)
+    assert.equal(layout.groups.length, groupCount)
+    for (const group of layout.groups) {
+      assert.ok(Math.abs(group.left - 14) <= 1 && Math.abs(group.right - 14) <= 1)
+      assert.deepEqual(group.spacing, ['0px', '0px', '0px', '0px'])
+    }
+  }
+  const viewTabs = '.zd-rules-controls [aria-label="规则视图切换"]'
+  await checkRulesLayout('.zd-rule-card', 3)
+  await click(`${viewTabs} [role="tab"]:nth-child(2)`)
+  await until(`document.querySelector('.zd-provider-card')`)
+  await checkRulesLayout('.zd-provider-card', 1)
+  await click(`${viewTabs} [role="tab"]:first-child`)
+  await until(`document.querySelector('.zd-rule-card')`)
   await benchmark('规则', '.zd-rule-card')
   await scroll(0.5)
   assert.ok(
@@ -331,23 +386,53 @@ const run = async () => {
   await scroll(1)
   await until(`document.querySelector('.zd-rules-list').textContent.includes('#600')`)
 
-  const logs = '.zd-log-viewport'
-  await open('logs', logs)
-  await until(
-    `document.querySelector('.zd-mobile-section-label small').textContent.includes('1000 / 1000')`,
-  )
-  await benchmark('日志', '.zd-log-row', logs)
-  await scroll(0.5, logs)
+  await open('logs', '.zd-log-row')
+  const logsLayout = await evaluate(`(() => {
+    const page = document.querySelector('${scroller}')
+    const controls = document.querySelector('.zd-logs-controls')
+    const list = document.querySelector('.zd-logs-list')
+    const rows = list.querySelectorAll('.zd-log-row')
+    const first = rows[0].getBoundingClientRect()
+    return {
+      controlsHeight: controls.getBoundingClientRect().height,
+      rowHeight: first.height,
+      headHeight: rows[0].querySelector('.zd-log-row-head').getBoundingClientRect().height,
+      pillHeight: rows[0].querySelector('.zd-mobile-pill').getBoundingClientRect().height,
+      gap: rows[1].getBoundingClientRect().top - first.bottom,
+      mounted: rows.length,
+      total: Number(controls.querySelector('.zd-logs-count').textContent.split('/')[1]),
+      pageOverflowY: getComputedStyle(page).overflowY,
+      listOverflowY: getComputedStyle(list).overflowY,
+      hasInnerViewport: Boolean(document.querySelector('.zd-log-viewport, .zd-log-viewport-card')),
+      pageWidth: ${pageWidth},
+    }
+  })()`)
+  assert.ok(logsLayout.controlsHeight > 0 && logsLayout.controlsHeight <= 160)
+  assert.ok(Math.abs(logsLayout.rowHeight - 57) <= 1, `单行日志高度: ${logsLayout.rowHeight}px`)
+  assert.equal(logsLayout.headHeight, 20)
+  assert.equal(logsLayout.pillHeight, 20)
+  assert.ok(Math.abs(logsLayout.gap - 8) <= 1)
+  assert.ok(logsLayout.mounted < logsLayout.total, '日志列表未虚拟化')
+  assert.equal(logsLayout.pageOverflowY, 'auto')
+  assert.equal(logsLayout.listOverflowY, 'visible')
+  assert.equal(logsLayout.hasInnerViewport, false)
+  assert.ok(logsLayout.pageWidth <= viewport.width + 1)
+  const following = `document.querySelector('.zd-logs-follow [role="switch"]').getAttribute('aria-checked') === 'true'`
+  const jumpVisible = `document.querySelector('.zd-log-jump') !== null`
+  assert.ok(await evaluate(following))
+  await benchmark('日志', '.zd-log-row')
+  await scroll(0.5)
+  await until(`!(${following}) && ${jumpVisible}`)
   const anchor = () =>
     evaluate(`(() => {
-      const list = document.querySelector('${logs}')
-      const top = list.getBoundingClientRect().top
-      const rows = [...list.querySelectorAll('.zd-log-row')]
+      const page = document.querySelector('${scroller}')
+      const top = page.getBoundingClientRect().top
+      const rows = [...document.querySelectorAll('.zd-log-row')]
       const row = rows.find(el => el.getBoundingClientRect().bottom > top)
       return {
         seq: row.querySelector('.zd-log-seq').textContent,
         offset: row.getBoundingClientRect().top - top,
-        scroll: list.scrollTop,
+        scroll: page.scrollTop,
       }
     })()`)
   const before = await anchor()
@@ -357,7 +442,36 @@ const run = async () => {
   assert.equal(after.seq, before.seq, '阅读的日志变了')
   assert.ok(Math.abs(after.offset - before.offset) <= 1, '日志锚点漂移')
   await click('.zd-log-jump')
-  await until(`document.querySelector('${logs}').scrollTop === 0`)
+  await until(`${following} && !(${jumpVisible}) && (() => {
+    const page = document.querySelector('${scroller}')
+    const list = document.querySelector('.zd-logs-list')
+    return list.querySelector('[data-index="0"]') &&
+      Math.abs(list.getBoundingClientRect().top - page.getBoundingClientRect().top) <= 1
+  })()`)
+
+  // 手动滚回页顶也应恢复跟随；等下一批日志，确认未继续锚定旧行。
+  await scroll(0.5)
+  await until(`!(${following}) && ${jumpVisible}`)
+  await scroll(0)
+  await until(`${following} && !(${jumpVisible})`)
+  const latestSeq = `Number(document.querySelector('.zd-logs-list [data-index="0"] .zd-log-seq').textContent.slice(1))`
+  const previousSeq = await evaluate(latestSeq)
+  await until(`${latestSeq} > ${previousSeq}`)
+  assert.ok(await evaluate(`document.querySelector('${scroller}').scrollTop <= 1 && ${following}`))
+
+  await evaluate(`Array.from(document.querySelectorAll('.zd-logs-level [role="tab"]'))
+    .find(tab => tab.textContent.trim() === 'DEBUG').click()`)
+  await until(`document.querySelector('.zd-logs-list')?.textContent.includes('long-payload:')`)
+  assert.ok(
+    await evaluate(`(() => {
+      const payload = [...document.querySelectorAll('.zd-log-payload')]
+        .find(el => el.textContent.includes('long-payload:'))
+      return payload.clientHeight > 17 && payload.scrollHeight <= payload.clientHeight &&
+        payload.scrollWidth <= payload.clientWidth && payload.closest('.zd-log-row').clientHeight > 58 &&
+        ${pageWidth} <= ${viewport.width + 1}
+    })()`),
+    '长日志应完整换行并撑高卡片',
+  )
   assert.deepEqual(await evaluate('window.errors'), [])
   console.log('移动滚动回归通过')
 }

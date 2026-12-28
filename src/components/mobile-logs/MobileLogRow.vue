@@ -64,12 +64,13 @@ const seqLabel = computed(() => `#${String(props.log.seq).padStart(3, '0')}`)
 
 <style scoped>
 .zd-log-row {
-  padding: 11px 14px 12px;
-  border-top: 1px solid var(--zd-divider);
-}
-
-[data-index='0'] > .zd-log-row {
-  border-top-color: transparent;
+  min-width: 0;
+  padding: 7px 10px 8px;
+  overflow: hidden;
+  border: 1px solid var(--zd-divider);
+  border-radius: 14px;
+  background: var(--zd-glass);
+  box-shadow: var(--zd-shadow-sm);
 }
 
 .zd-log-row[data-tone='high'] {
@@ -83,6 +84,7 @@ const seqLabel = computed(() => `#${String(props.log.seq).padStart(3, '0')}`)
 .zd-log-row-head {
   display: flex;
   min-width: 0;
+  min-height: 20px;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -93,6 +95,11 @@ const seqLabel = computed(() => `#${String(props.log.seq).padStart(3, '0')}`)
   min-width: 0;
   align-items: center;
   gap: 7px;
+}
+
+.zd-log-row-tags .zd-mobile-pill {
+  min-height: 20px;
+  padding-inline: 6px;
 }
 
 .zd-log-seq {
@@ -110,7 +117,7 @@ const seqLabel = computed(() => `#${String(props.log.seq).padStart(3, '0')}`)
 }
 
 .zd-log-payload {
-  margin: 6px 0 0;
+  margin: 3px 0 0;
   color: var(--zd-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
   font-size: 11.5px;

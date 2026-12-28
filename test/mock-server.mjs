@@ -338,6 +338,7 @@ export const createMockServer = async ({
   nodes,
   connections,
   rules = [],
+  ruleProviders = {},
   providers: providerCount,
   logs,
   fixture,
@@ -458,7 +459,7 @@ export const createMockServer = async ({
       return json(res, { proxies })
     }
     if (pathname === '/providers/proxies') return json(res, { providers })
-    if (pathname === '/providers/rules') return json(res, { providers: {} })
+    if (pathname === '/providers/rules') return json(res, { providers: ruleProviders })
     if (pathname === '/rules') return json(res, { rules })
 
     // 单节点测速会更新内核里的 history,随后页面重新 GET /proxies 才能看到排序变化。

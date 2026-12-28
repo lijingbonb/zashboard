@@ -539,6 +539,11 @@ onMounted(() => {
   padding: 14px;
 }
 
+.zd-rules-controls :deep(.zd-mobile-chip-scroll) {
+  margin-inline: 0;
+  padding-inline: 0;
+}
+
 .zd-rules-filter-group {
   display: flex;
   min-width: 0;

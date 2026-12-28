@@ -16,7 +16,7 @@ import { LOG_LEVEL } from '@/constant'
 import type { LogWithSeq } from '@/types'
 import { ArrowUpToLine, Download, Logs, Pause, Play, SearchX, Trash2 } from '@lucide/vue'
 import dayjs from 'dayjs'
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 
 const FOLLOW_THRESHOLD = 8
 const logKey = (log: LogWithSeq) => log.seq
@@ -30,7 +30,8 @@ const LEVEL_LABELS: Record<string, string> = {
 }
 
 const query = ref('')
-const listRef = ref<HTMLElement | null>(null)
+const controlsRef = ref<HTMLElement>()
+let page: HTMLElement | null = null
 const followLatest = ref(true)
 const showJumpToLatest = ref(false)
 
@@ -54,27 +55,29 @@ const filteredLogs = computed(() => {
   })
 })
 
+const getLogListOffset = () => {
+  const list = page?.querySelector<HTMLElement>('.zd-logs-list')
+  if (!page || !list) return 0
+  return list.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop
+}
+
 const scrollToLatest = () => {
+  // 搜索和切换级别时，首条日志已在视野内就保留控件的位置。
+  if (page && showJumpToLatest.value) page.scrollTop = getLogListOffset()
   followLatest.value = true
   showJumpToLatest.value = false
-  if (listRef.value) listRef.value.scrollTop = 0
 }
 
 const handleScroll = () => {
-  const element = listRef.value
-  if (!element) return
-  const atLatest = element.scrollTop <= FOLLOW_THRESHOLD
+  if (!page) return
+  const atLatest = page.scrollTop <= getLogListOffset() + FOLLOW_THRESHOLD
   followLatest.value = atLatest
   showJumpToLatest.value = !atLatest
 }
 
 const setFollowLatest = (value: boolean) => {
-  followLatest.value = value
-  if (value) {
-    scrollToLatest()
-    return
-  }
-  showJumpToLatest.value = (listRef.value?.scrollTop ?? 0) > FOLLOW_THRESHOLD
+  if (value) scrollToLatest()
+  else followLatest.value = false
 }
 
 const changeLevel = (level: string) => {
@@ -116,6 +119,16 @@ const downloadLogs = () => {
   window.setTimeout(() => URL.revokeObjectURL(url), 0)
 }
 
+onMounted(() => {
+  page = controlsRef.value?.closest<HTMLElement>('.zd-dashboard-scroll') ?? null
+  page?.addEventListener('scroll', handleScroll, { passive: true })
+  handleScroll()
+})
+
+onUnmounted(() => {
+  page?.removeEventListener('scroll', handleScroll)
+})
+
 watch(query, scrollToLatest)
 </script>
 
@@ -143,13 +156,17 @@ watch(query, scrollToLatest)
     </MobileReveal>
 
     <MobileReveal :index="1">
-      <section class="zd-mobile-card zd-logs-controls">
-        <div class="zd-logs-controls-head">
-          <div class="min-w-0">
-            <p class="zd-mobile-card-kicker">Stream Controls</p>
-            <h2 class="zd-mobile-card-title">筛选与操作</h2>
+      <section
+        ref="controlsRef"
+        class="zd-mobile-card zd-logs-controls"
+      >
+        <div class="zd-logs-topline">
+          <div class="zd-logs-summary">
+            <strong class="zd-mobile-numeric zd-logs-count">
+              {{ filteredLogs.length }} / {{ logs.length }}
+            </strong>
+            <span>最新在顶部</span>
           </div>
-
           <div class="zd-logs-follow">
             <span>自动跟随最新</span>
             <MobileSwitch
@@ -167,7 +184,6 @@ watch(query, scrollToLatest)
         />
 
         <div class="zd-logs-level">
-          <span class="zd-logs-filter-label">最低日志级别</span>
           <MobileFilterChips
             :model-value="logLevel"
             :options="levelOptions"
@@ -215,48 +231,23 @@ watch(query, scrollToLatest)
       </section>
     </MobileReveal>
 
-    <div class="zd-mobile-section-label">
-      <span>实时日志</span>
-      <small>{{ filteredLogs.length }} / {{ logs.length }} · 最新在顶部</small>
-    </div>
-
     <MobileReveal
       :index="2"
       class="zd-logs-results"
     >
-      <section
+      <MobileVirtualList
         v-if="filteredLogs.length"
-        class="zd-mobile-card zd-log-viewport-card"
+        v-slot="{ item }"
+        class="zd-logs-list"
+        :items="filteredLogs"
+        :item-key="logKey"
+        :estimate-size="57"
+        :gap="8"
+        :keep-position="!followLatest"
+        aria-label="实时日志列表，最新日志在顶部"
       >
-        <div
-          ref="listRef"
-          class="zd-log-viewport"
-          tabindex="0"
-          aria-label="实时日志列表，最新日志在顶部"
-          @scroll.passive="handleScroll"
-        >
-          <MobileVirtualList
-            v-slot="{ item }"
-            :items="filteredLogs"
-            :item-key="logKey"
-            :estimate-size="88"
-            :scroll-element="listRef"
-            :keep-position="!followLatest"
-          >
-            <MobileLogRow :log="item" />
-          </MobileVirtualList>
-        </div>
-
-        <button
-          v-if="showJumpToLatest"
-          type="button"
-          class="zd-log-jump zd-mobile-button-primary"
-          @click="scrollToLatest"
-        >
-          <ArrowUpToLine class="size-3.5" />
-          回到最新
-        </button>
-      </section>
+        <MobileLogRow :log="item" />
+      </MobileVirtualList>
 
       <section
         v-else
@@ -280,6 +271,16 @@ watch(query, scrollToLatest)
         </MobileEmptyState>
       </section>
     </MobileReveal>
+
+    <button
+      v-if="filteredLogs.length && showJumpToLatest"
+      type="button"
+      class="zd-log-jump zd-mobile-button-primary"
+      @click="scrollToLatest"
+    >
+      <ArrowUpToLine class="size-3.5" />
+      回到最新
+    </button>
   </MobileAppPage>
 </template>
 
@@ -287,97 +288,109 @@ watch(query, scrollToLatest)
 .zd-logs-controls {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 14px;
+  gap: 3px;
+  padding: 7px 10px;
 }
 
-.zd-logs-controls-head {
+.zd-logs-controls :deep(.zd-mobile-search) {
+  min-height: 40px;
+  border-radius: 14px;
+}
+
+.zd-logs-controls :deep(.zd-mobile-chip-scroll) {
+  margin-inline: 0;
+  padding: 0;
+}
+
+.zd-logs-controls :deep(.zd-mobile-chip) {
+  min-height: 34px;
+  padding-inline: 10px;
+}
+
+.zd-logs-topline {
   display: flex;
   min-width: 0;
-  align-items: flex-start;
+  min-height: 26px;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
+}
+
+.zd-logs-summary {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--zd-text-3);
+  font-size: 10px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.zd-logs-count {
+  color: var(--zd-text-2);
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .zd-logs-follow {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 8px;
-  padding: 4px 5px 4px 10px;
+  gap: 5px;
+  padding: 1px 4px 1px 8px;
   border: 1px solid var(--zd-border);
-  border-radius: 15px;
+  border-radius: 13px;
   color: var(--zd-text-2);
   background: var(--zd-muted);
-  font-size: 10.5px;
-  line-height: 16px;
+  font-size: 10px;
+  line-height: 14px;
   white-space: nowrap;
+}
+
+.zd-logs-follow :deep(.zd-mobile-switch) {
+  width: 40px;
+  height: 24px;
+  padding: 2px;
+}
+
+.zd-logs-follow :deep(.zd-mobile-switch-thumb) {
+  width: 18px;
+  height: 18px;
+}
+
+.zd-logs-follow :deep(.zd-mobile-switch[data-state='checked'] .zd-mobile-switch-thumb) {
+  transform: translateX(16px);
 }
 
 .zd-logs-level {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 6px;
-}
-
-.zd-logs-filter-label {
-  padding-left: 2px;
-  color: var(--zd-text-3);
-  font-size: 10px;
-  line-height: 14px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  gap: 0;
 }
 
 .zd-logs-actions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px;
 }
 
 .zd-log-action {
-  min-height: 40px;
-  padding: 0 8px;
-  border-radius: 14px;
-  font-size: 11.5px;
+  min-height: 32px;
+  padding: 0 4px;
+  border-radius: 12px;
+  font-size: 10.5px;
 }
 
 .zd-logs-results {
   min-width: 0;
 }
 
-.zd-log-viewport-card {
-  position: relative;
-  overflow: hidden;
-}
-
-.zd-log-viewport {
-  height: clamp(300px, 52dvh, 560px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-color: var(--zd-border-strong) transparent;
-  scrollbar-width: thin;
-}
-
-.zd-log-viewport::-webkit-scrollbar {
-  width: 5px;
-}
-
-.zd-log-viewport::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: var(--zd-border-strong);
-}
-
-.zd-log-viewport:focus-visible {
-  outline: 2px solid var(--zd-cyan);
-  outline-offset: -2px;
-}
-
 .zd-log-jump {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
+  position: fixed;
+  right: max(16px, calc((100vw - 460px) / 2 + 16px));
+  bottom: calc(86px + env(safe-area-inset-bottom, 0px));
   z-index: 2;
   display: inline-flex;
   min-height: 36px;
@@ -393,17 +406,6 @@ watch(query, scrollToLatest)
 
 .zd-log-jump:active {
   transform: scale(0.97);
-}
-
-@media (max-width: 340px) {
-  .zd-logs-controls-head {
-    flex-direction: column;
-  }
-
-  .zd-logs-follow {
-    align-self: stretch;
-    justify-content: space-between;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
