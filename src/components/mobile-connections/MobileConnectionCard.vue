@@ -9,7 +9,6 @@ import {
   ArrowDownIcon,
   ArrowDownTrayIcon,
   ArrowRightCircleIcon,
-  ArrowUpIcon,
   ArrowUpTrayIcon,
   XMarkIcon,
 } from '@heroicons/vue/24/outline'
@@ -35,7 +34,8 @@ const displayOptions = computed(() => ({
 const valueOf = (key: KEY) => getConnectionDisplayValue(props.connection, key, displayOptions.value)
 const host = computed(() => valueOf(KEY.Host) || valueOf(KEY.Destination) || '未知目标')
 const network = computed(() => valueOf(KEY.Type) || 'TCP')
-const chains = computed(() => (valueOf(KEY.Chains) || 'DIRECT').split(' → '))
+const chainLabel = computed(() => valueOf(KEY.Chains) || 'DIRECT')
+const chains = computed(() => chainLabel.value.split(' → '))
 </script>
 
 <template>
@@ -79,17 +79,10 @@ const chains = computed(() => (valueOf(KEY.Chains) || 'DIRECT').split(' → '))
         class="zd-connection-route"
         :class="{ 'has-close': canClose }"
       >
-        <span class="zd-connection-traffic zd-connection-speeds">
-          <span class="is-download">
-            <ArrowDownIcon />
-            {{ valueOf(KEY.DlSpeed) }}
-          </span>
-          <span class="is-upload">
-            <ArrowUpIcon />
-            {{ valueOf(KEY.UlSpeed) }}
-          </span>
-        </span>
-        <span class="zd-connection-chain">
+        <span
+          class="zd-connection-chain"
+          :title="chainLabel"
+        >
           <template
             v-for="(name, index) in chains"
             :key="index"
@@ -106,6 +99,12 @@ const chains = computed(() => (valueOf(KEY.Chains) || 'DIRECT').split(' → '))
             />
             <span>{{ name }}</span>
           </template>
+        </span>
+        <span class="zd-connection-traffic zd-connection-speeds">
+          <span class="is-download">
+            <ArrowDownIcon />
+            {{ valueOf(KEY.DlSpeed) }}
+          </span>
         </span>
       </span>
     </button>
@@ -159,14 +158,16 @@ const chains = computed(() => (valueOf(KEY.Chains) || 'DIRECT').split(' → '))
   text-align: left;
 }
 
-.zd-connection-row {
+.zd-connection-row,
+.zd-connection-route {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
 .zd-connection-host,
-.zd-connection-network {
+.zd-connection-network,
+.zd-connection-chain {
   min-width: 0;
   flex: 1;
   overflow: hidden;
@@ -223,18 +224,18 @@ const chains = computed(() => (valueOf(KEY.Chains) || 'DIRECT').split(' → '))
 
 .zd-connection-route {
   font-size: 12px;
-  overflow-wrap: anywhere;
 }
 
-/* 速率只占策略链首行的右侧，长链续行可用整行宽度。 */
+.zd-connection-route.has-close {
+  padding-right: 33px;
+}
+
+.zd-connection-chain {
+  position: relative;
+}
+
 .zd-connection-speeds {
-  float: right;
-  gap: 6px;
-  margin-left: 6px;
-}
-
-.zd-connection-route.has-close .zd-connection-speeds {
-  margin-right: 33px;
+  flex: none;
 }
 
 .zd-connection-speeds svg {
@@ -256,7 +257,7 @@ const chains = computed(() => (valueOf(KEY.Chains) || 'DIRECT').split(' → '))
   margin-inline: 2px;
 }
 
-/* 44px 热区内的圆形按钮对齐第三行，长链换行时保持原位。 */
+/* 44px 热区内的圆形按钮对齐第三行。 */
 .zd-connection-close {
   position: absolute;
   top: 34px;

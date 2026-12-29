@@ -2,18 +2,24 @@
 
 ## 1. 当前总目标与验收标准
 
-**当前任务：仅将移动端连接列表横条按 `/tmp/opencode/reference-connection.png` 的三行模板重排，顶栏不用抄。业务代码未开始修改。** 还原横条的图标、颜色、文字粗细和信息位置，保持紧凑，长内容不溢出。保留现有顶部栏、汇总卡、搜索和筛选。完成后用真实浏览器在 390px、320px 下核对并停下汇报。
+**连接列表三行横条已完成，用户已核对 390px 和 320px 的最终长链预览并验收通过。当前状态：等待新任务。**
 
-**已验收基线：** 代理页展开节点卡压缩（68px → 52px）和上一版连接卡内部布局重排均已完成并验收。用户确认连接页提交 `bfa7f22` 已推送到 `main`。以下历史验收记录对应这一基线，不代表新三行模板已实现。
+仅参考 `/tmp/opencode/reference-connection.png` 的列表横条结构、图标、颜色和字重。普通横条与长链横条实测均为 **80px** 高，策略链单行省略，实时下载和圆形关闭按钮固定在右侧，无横向溢出。保留原有顶部栏、汇总卡、搜索和筛选。
 
 ## 2. 已完成改动清单
 
-**本次三行模板：仅核对现状，项目内只更新了 `HANDOFF.md`。**
+**本轮最终版：`src/components/mobile-connections/MobileConnectionCard.vue`**
 
-- 已确认参考图 `/tmp/opencode/reference-connection.png` 可读取，尺寸 1080×2400。项目外仅创建了 `/tmp/opencode/portable.cjs`、`/tmp/opencode/pixels.cjs` 和 `/tmp/opencode/browser-fonts.conf`，脚本未运行，未恢复浏览器或预览环境。
-- 目标组件 `src/components/mobile-connections/MobileConnectionCard.vue` 目前仍是上一版四行布局：主机名与右上角地球图标、网络标签；完整策略链；规则与进程名；下载和上传速率、上下行合计及累计下载。`.zd-connection-main::after` 是展开箭头，`.zd-connection-close` 是独立的 44×44px 关闭按钮，支持 `canClose` 和 `pending`。
-- `src/views/MobileConnectionsPage.vue` 负责顶部栏、汇总、搜索、筛选、虚拟列表及详情和关闭事件。`src/components/connections/ConnectionCard.tsx` 已有相似的三行字段及图标可供对照：累计量使用托盘上下箭头，实时速率使用普通上下箭头，关闭使用 `XMarkIcon`。最终视觉以参考图横条为准。
-- 已核对 `src/assembly/connections.ts`：`getConnectionDisplayValue` 的 `KEY.ConnectTime` 通过 `fromNow(accessor.start(connection))` 显示相对时间；`KEY.Chains` 沿用 `mode: 'table'`、`showFullProxyChain: true` 和 `proxyChainDirection`。`src/helper/index.ts` 的 `getConnectionDownload`、`getConnectionUpload` 分别返回累计下载、上传，`connection.downloadSpeed`、`connection.uploadSpeed` 才是实时速率。Clash 和 dae 的 `networkType` 均返回以 `|` 分隔的类型与协议。
+1. 第一行：左侧主机名过长省略，右侧 `KEY.ConnectTime` 显示相对时间。主机名字重 750，其余文字 700。
+2. 第二行：左侧网络类型与协议，右侧为累计下载 `KEY.Download`、累计上传 `KEY.Upload`，分别用绿色下行、蓝色上行托盘箭头。
+3. 第三行：`.zd-connection-route` 使用单行弹性布局。左侧 `.zd-connection-chain` 保留 `ProxyIcon`、名称及 `ArrowRightCircleIcon` 的顺序，超长显示省略号。`chainLabel` 保留完整链路，空链显示 `DIRECT`，可点开详情查看全文。右侧 `.zd-connection-speeds` 仅显示绿色下箭头和实时下载 `KEY.DlSpeed`；最右是圆形 `XMarkIcon`，独立关闭按钮 `.zd-connection-close` 为 44×44px，保留 `canClose`、`pending` 和防重复点击行为。
+
+**当前文件状态**
+
+- 本轮项目内改动为上述组件和 `HANDOFF.md`；本次交接收尾仅更新 `HANDOFF.md`。未修改 `src/views/MobileConnectionsPage.vue`、其他页面、共享样式、虚拟列表、测试文件、pnpm、锁文件或项目依赖。预览脚本和截图位于项目外的 `/tmp/opencode/`。
+- 本轮未执行暂存、提交或推送。`.git/HEAD` 指向 `main`，交接时本地 `refs/heads/main` 为 `8c9e404`。环境执行 `git status --short --branch` 报 `git: command not found`，无法核实整个工作树及暂存区状态。`bfa7f22` 是用户此前确认已推送的上一版连接页提交。
+
+**以下为前序历史记录，旧连接卡布局已由本轮三行版取代。**
 
 **代理页：展开节点卡（已验收）**
 
@@ -37,7 +43,26 @@
 
 ## 3. 已运行验证与真实结果
 
-**本次仅核对参考图、源码和环境。** 未改业务代码，未运行编译、类型检查、ESLint、Prettier 或三行模板预览。当前环境未找到系统 Chromium，上一轮临时浏览器和连接预览脚本已不在 `/tmp/opencode/`。按用户要求在此交接，不继续恢复环境。
+**本轮连接页最终版：真实浏览器预览和针对性检查均通过。** `/tmp/opencode/preview-connection.cjs` 使用项目 Vue 编译器、实际连接页组件和模拟数据生成独立预览。`/tmp/opencode/verify-connection.mjs` 通过项目 CDP 工具驱动 Headless Chromium 158.0.8127.0，启用移动端触摸模拟，DPR 2。以下尺寸均为 CSS 像素。
+
+| 视口      | 普通横条 | 长链横条 | 列表间距 | 横向溢出 / 控件重叠 |
+| --------- | -------- | -------- | -------- | ------------------- |
+| 390 × 844 | 358 × 80 | 358 × 80 | 8px      | 无 / 无             |
+| 320 × 640 | 296 × 80 | 296 × 80 | 8px      | 无 / 无             |
+
+- 两个视口各 6 条样例均为三行，每行 20px。长链样例在 390px 下内容宽 680px、可用 226px，在 320px 下内容宽 645px、可用 173px，均单行省略，分隔箭头未换行。各样例下载速率右边缘与关闭图标位置一致。汇总卡到搜索框仍为 6px。
+- 已验证长主机名省略、空链、链路正反向、图标、累计上下行和实时下载数值、完整链路详情、独立关闭及等待态、无关闭权限、深色模式、搜索和筛选。
+- 用户验收的最终长链截图：`/tmp/opencode/connection-compact-list-390.png`、`/tmp/opencode/connection-compact-list-320.png`。含顶部栏的整页截图：`/tmp/opencode/connection-compact-390.png`、`/tmp/opencode/connection-compact-320.png`。不带 `compact` 的截图属于中间版本。
+
+**本轮通过的命令**（在 `/workspace` 执行）：
+
+```sh
+node /tmp/opencode/verify-connection.mjs
+node node_modules/vue-tsc/bin/vue-tsc.js --noEmit -p tsconfig.app.json --tsBuildInfoFile /tmp/opencode/mobile-connection.tsbuildinfo
+node node_modules/eslint/bin/eslint.js src/components/mobile-connections/MobileConnectionCard.vue
+node node_modules/prettier/bin/prettier.cjs --check src/components/mobile-connections/MobileConnectionCard.vue
+node node_modules/prettier/bin/prettier.cjs --check HANDOFF.md
+```
 
 **以下为历史验证结果。**
 
@@ -69,16 +94,11 @@
 
 ## 4. 未完成事项与下一步第一条指令
 
-**下一步第一条指令：读取 `/tmp/opencode/reference-connection.png`，只参考连接列表横条，在 `src/components/mobile-connections/MobileConnectionCard.vue` 内按下列三行重排。不要照搬截图顶部工具栏。**
-
-1. 第一行：左侧主机名，右侧时间。第二行：左侧网络类型，右侧分别显示累计下载和累计上传。第三行：左侧策略链，右侧显示实时下载和上传速率，关闭按钮在最右。
-2. 按参考图核对图标、颜色、文字粗细和间距。长主机名、长策略链和大流量数值不能挤压右侧控件或造成横向溢出。保留详情打开、独立关闭和等待状态。若新环境中参考图缺失，先请用户重新提供原图。
-3. 完成后在 390×844、320×640 下用真实浏览器预览，与参考图对照横条，核对长内容、空链、流量数值和按钮命中；运行针对性检查后停下汇报。
+**等待新任务。** 本轮已验收，无待办。新会话先读取此文件，等待用户给出新的具体指令；不重复改动或复测已验收的 UI。
 
 ## 5. 关键约束与已排雷结论
 
 - 仅按用户要求修改目标组件。**不改无关页面、pnpm、锁文件、`package.json`、项目依赖**；不擅自清理用户文件、提交或推送。前序页面已通过，不重做；共享样式、`MobileVirtualList.vue`、连接页汇总与搜索间距保持原状。
-- 连接列表当前 `estimate-size=80`、`gap=8`，卡片 `min-height: 80px`，独立关闭按钮 44×44px；估高不是实测高度。长链可换行，按相同样例对照外框，不要用固定高度裁掉链路。`src/assembly/connections.ts` 的 `getVisibleChains` 在 `mode: 'card'` 下会压成首尾两段；`src/helper/index.ts` 的 `getChainsStringFromConnection` 用空串拼接，不能代替已通过的完整显示逻辑。
+- 连接列表 `estimate-size=80`、`gap=8`。最终验收以**策略链单行省略、第三行仅实时下载**为准，旧版长链换行和中间版实时上传均已取消。`displayOptions` 使用 `mode: 'table'`、`showFullProxyChain: true` 和 `proxyChainDirection`；`mode: 'card'` 会丢失中间节点。仅在列表中做视觉省略，保留完整数据。
 - 节点卡片高度由批次网格控制，不能只改卡片内边距。规则页局部覆盖 chips 的负边距，保留全局样式；日志不要恢复内层固定高度滚动器。
-- 环境曾缺 Linux Rolldown 原生绑定，Vite 报 `Cannot find native binding`。不要为此重装依赖或改锁文件。`dist/` 原有构建不能代表最新源码。前序 `dist/mobile-lists-390.html` 在本轮环境已不存在；临时脚本和预览跨环境可能失效，先核对是否存在。
-- 历史预览曾使用 `/tmp/opencode/preview-browser/` 的便携 Chromium。直接 `--dump-dom` 曾超时，改用 `test/lib/chrome.mjs`、`test/lib/cdp.mjs`、`test/lib/ports.mjs` 实测成功。不要研究 apt 或扫描根目录。遵守 `AGENTS.md` 的隐私和交接要求。
+- 本轮 Vite 因缺 Linux Rolldown 原生绑定报 `Cannot find native binding`，故用 Vue 源码独立预览和 `/tmp/opencode/preview-browser/` 的便携 Chromium 验证，未运行整站构建或全套 `test/mobile-scroll.mjs`。该测试仍含旧规则、进程和合计字段断言。不要为此重装依赖或改锁文件；原有 `dist/` 不能代表最新源码，临时脚本和预览跨环境可能失效。
