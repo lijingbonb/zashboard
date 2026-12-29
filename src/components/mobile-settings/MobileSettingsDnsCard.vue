@@ -32,25 +32,12 @@ const fakeIpAction = computed(() =>
   backendActions.value.find((action) => action.key === k.flushFakeIP),
 )
 
-const capabilityLabels = computed(() => {
-  const labels: string[] = []
-  if (can('dnsQuery')) labels.push('查询')
-  if (can('dnsCache')) labels.push('缓存')
-  if (can('dnsLog')) labels.push('日志')
-  if (can('dnsRules')) labels.push('规则')
-  return labels
-})
-
 const hasDnsCapability = computed(
   () =>
     queryAvailable.value ||
     extendedDnsAvailable.value ||
     Boolean(flushAction.value) ||
     Boolean(fakeIpAction.value),
-)
-
-const subtitle = computed(() =>
-  hasDnsCapability.value ? '按当前后端能力查询解析与清理缓存' : '当前后端没有声明可用的 DNS 能力',
 )
 
 const emptyTitle = computed(() => (activeBackend.value ? 'DNS 诊断不可用' : '尚未配置后端'))
@@ -110,54 +97,26 @@ watch(confirmOpen, (isOpen) => {
 <template>
   <section class="zd-mobile-card zd-mobile-card-pad zd-mobile-settings-dns-card">
     <header class="zd-mobile-card-header">
-      <div class="zd-mobile-card-heading">
-        <p class="zd-mobile-card-kicker">DNS &amp; Cache</p>
-        <h2 class="zd-mobile-card-title">DNS 与缓存</h2>
-        <p class="zd-mobile-card-subtitle">
-          {{ subtitle }}
-        </p>
-      </div>
-      <span
-        v-if="hasDnsCapability"
-        class="zd-mobile-pill"
-        data-tone="info"
-      >
-        按能力显示
-      </span>
+      <h2 class="zd-mobile-card-title">DNS 与缓存</h2>
     </header>
 
     <template v-if="hasDnsCapability">
-      <div
-        v-if="capabilityLabels.length"
-        class="zd-mobile-settings-dns-capabilities"
-      >
-        <span
-          v-for="label in capabilityLabels"
-          :key="label"
-          class="zd-mobile-pill"
-        >
-          {{ label }}
-        </span>
-      </div>
-
       <div class="zd-mobile-settings-dns-list">
         <button
           v-if="queryAvailable"
           type="button"
-          class="zd-mobile-settings-dns-link"
+          class="zd-mobile-settings-row zd-mobile-settings-dns-link"
           @click="queryOpen = true"
         >
           <span class="zd-mobile-row-icon">
             <Search
-              class="size-[17px]"
+              class="size-4"
               aria-hidden="true"
             />
           </span>
-          <span class="zd-mobile-settings-dns-link-content">
-            <span class="zd-mobile-settings-dns-link-title">DNS 查询</span>
-            <span class="zd-mobile-settings-dns-link-description">
-              向当前后端查询 A / AAAA / HTTPS 记录
-            </span>
+          <span class="zd-mobile-row-content">
+            <span class="zd-mobile-row-title">DNS 查询</span>
+            <span class="zd-mobile-row-description">查询 A / AAAA / HTTPS 记录</span>
           </span>
           <ArrowRight
             class="zd-mobile-settings-dns-link-arrow size-4"
@@ -167,26 +126,24 @@ watch(confirmOpen, (isOpen) => {
 
         <div
           v-if="flushAction"
-          class="zd-mobile-settings-dns-action"
+          class="zd-mobile-settings-row zd-mobile-settings-dns-action"
         >
           <span class="zd-mobile-row-icon">
             <component
               :is="flushAction.icon"
-              class="size-[17px]"
+              class="size-4"
               aria-hidden="true"
             />
           </span>
-          <div class="zd-mobile-settings-dns-link-content">
-            <p class="zd-mobile-settings-dns-link-title">
-              {{ t(flushAction.label) }}
-            </p>
-            <p class="zd-mobile-settings-dns-link-description">清空当前后端的 DNS 缓存</p>
+          <div class="zd-mobile-row-content">
+            <p class="zd-mobile-row-title">{{ t(flushAction.label) }}</p>
+            <p class="zd-mobile-row-description">下次解析将重新请求上游 DNS</p>
           </div>
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            class="zd-mobile-settings-dns-action-button zd-mobile-button-soft"
+            class="zd-mobile-settings-action-button zd-mobile-button-soft"
             :disabled="flushAction.running"
             @click="requestAction(flushAction)"
           >
@@ -201,26 +158,24 @@ watch(confirmOpen, (isOpen) => {
 
         <div
           v-if="fakeIpAction"
-          class="zd-mobile-settings-dns-action"
+          class="zd-mobile-settings-row zd-mobile-settings-dns-action"
         >
           <span class="zd-mobile-row-icon">
             <component
               :is="fakeIpAction.icon"
-              class="size-[17px]"
+              class="size-4"
               aria-hidden="true"
             />
           </span>
-          <div class="zd-mobile-settings-dns-link-content">
-            <p class="zd-mobile-settings-dns-link-title">
-              {{ t(fakeIpAction.label) }}
-            </p>
-            <p class="zd-mobile-settings-dns-link-description">清空当前后端的 FakeIP 映射</p>
+          <div class="zd-mobile-row-content">
+            <p class="zd-mobile-row-title">{{ t(fakeIpAction.label) }}</p>
+            <p class="zd-mobile-row-description">清空映射可能影响现有连接</p>
           </div>
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            class="zd-mobile-settings-dns-action-button zd-mobile-button-soft"
+            class="zd-mobile-settings-action-button zd-mobile-button-soft"
             :disabled="fakeIpAction.running"
             @click="requestAction(fakeIpAction)"
           >
@@ -236,18 +191,18 @@ watch(confirmOpen, (isOpen) => {
         <button
           v-if="extendedDnsAvailable"
           type="button"
-          class="zd-mobile-settings-dns-link"
+          class="zd-mobile-settings-row zd-mobile-settings-dns-link"
           @click="openExtendedDns"
         >
           <span class="zd-mobile-row-icon">
             <Database
-              class="size-[17px]"
+              class="size-4"
               aria-hidden="true"
             />
           </span>
-          <span class="zd-mobile-settings-dns-link-content">
-            <span class="zd-mobile-settings-dns-link-title">DAE DNS 详情</span>
-            <span class="zd-mobile-settings-dns-link-description"> 查看缓存、日志和规则 </span>
+          <span class="zd-mobile-row-content">
+            <span class="zd-mobile-row-title">DAE DNS 详情</span>
+            <span class="zd-mobile-row-description">查看缓存、日志和规则</span>
           </span>
           <ArrowRight
             class="zd-mobile-settings-dns-link-arrow size-4"
@@ -285,80 +240,8 @@ watch(confirmOpen, (isOpen) => {
     var(--zd-glass-strong);
 }
 
-.zd-mobile-settings-dns-capabilities {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 13px;
-}
-
-.zd-mobile-settings-dns-list {
-  display: flex;
-  flex-direction: column;
-  margin-top: 12px;
-  overflow: hidden;
-  border: 1px solid var(--zd-divider);
-  border-radius: 17px;
-  background: var(--zd-inset);
-}
-
-.zd-mobile-settings-dns-link,
-.zd-mobile-settings-dns-action {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  padding: 10px 11px;
-  border: 0;
-  border-top: 1px solid var(--zd-divider);
-  color: inherit;
-  background: transparent;
-  text-align: left;
-}
-
-.zd-mobile-settings-dns-link:first-child,
-.zd-mobile-settings-dns-action:first-child {
-  border-top: 0;
-}
-
-.zd-mobile-settings-dns-link:active {
-  background: rgba(137, 165, 255, 0.07);
-}
-
-.zd-mobile-settings-dns-link-content {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.zd-mobile-settings-dns-link-title {
-  margin: 0;
-  color: var(--zd-text);
-  font-size: 12.5px;
-  line-height: 18px;
-  font-weight: 580;
-}
-
-.zd-mobile-settings-dns-link-description {
-  margin: 0;
-  color: var(--zd-text-3);
-  font-size: 10.5px;
-  line-height: 15px;
-}
-
 .zd-mobile-settings-dns-link-arrow {
   flex: 0 0 auto;
   color: var(--zd-text-3);
-}
-
-.zd-mobile-settings-dns-action-button {
-  min-width: 58px;
-  height: 34px;
-  padding: 0 10px;
-  border-radius: 11px;
-  font-size: 10.5px;
 }
 </style>

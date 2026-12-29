@@ -28,9 +28,10 @@ const connectionStatus = computed<DashboardConnectionStatus>(() => {
 })
 
 const statusLabel = computed(() => {
+  const probe = backendProbe.value
   switch (connectionStatus.value) {
     case 'connected':
-      return '已连接'
+      return probe ? `已连接 · ${Math.max(0, Math.round(probe.latency))} ms` : '已连接'
     case 'probing':
       return '连接中'
     case 'failed':
@@ -57,41 +58,25 @@ const backendName = computed(() =>
   activeBackend.value ? getLabelFromBackend(activeBackend.value) : '',
 )
 
-const backendTypeLabel = computed(() => {
-  if (!activeBackend.value) return ''
-  return activeBackend.value.type === 'dae' ? 'DAE' : 'Clash API'
-})
-
-const versionText = computed(() => {
-  if (connectionStatus.value !== 'connected') return ''
-  return typeof version.value === 'string' ? version.value.trim() : ''
-})
-
 const modeLabel = computed(() => {
   const mode = (configs.value?.mode ?? '').trim().toLowerCase()
-  if (!mode) return ''
-  if (mode === 'rule') return '规则'
-  if (mode === 'global') return '全局'
-  if (mode === 'direct') return '直连'
+  if (mode === 'rule') return '规则模式'
+  if (mode === 'global') return '全局模式'
+  if (mode === 'direct') return '直连模式'
   return mode
 })
 
-const latencyLabel = computed(() => {
-  if (connectionStatus.value === 'connected' && backendProbe.value) {
-    return `${Math.max(0, Math.round(backendProbe.value.latency))} ms`
+const backendSummary = computed(() => {
+  const backend = activeBackend.value
+  if (!backend) return ''
+  const host = getHostFromBackend(backend)
+  const parts = [backend.type === 'dae' ? 'DAE' : 'Clash API']
+  if (host !== backendName.value) parts.unshift(host)
+  if (connectionStatus.value === 'connected') {
+    if (typeof version.value === 'string' && version.value.trim()) parts.push(version.value.trim())
+    if (modeLabel.value) parts.push(modeLabel.value)
   }
-  if (connectionStatus.value === 'probing') return '探测中'
-  if (connectionStatus.value === 'failed') return '不可用'
-  return '等待配置'
-})
-
-const subtitle = computed(() => {
-  if (!activeBackend.value) {
-    return backendList.value.length
-      ? `已保存 ${backendList.value.length} 个后端，选择一个或添加新的后端。`
-      : '添加后端后即可连接并管理核心。'
-  }
-  return `已保存 ${backendList.value.length} 个后端 · 切换会重建实时会话`
+  return parts.join(' · ')
 })
 
 const pendingBackendName = computed(() =>
@@ -138,11 +123,8 @@ const confirmSwitch = () => {
   <section class="zd-mobile-card zd-mobile-card-pad zd-mobile-settings-backend-card">
     <header class="zd-mobile-card-header">
       <div class="zd-mobile-card-heading">
-        <p class="zd-mobile-card-kicker">Backend</p>
         <h2 class="zd-mobile-card-title">后端配置</h2>
-        <p class="zd-mobile-card-subtitle">
-          {{ subtitle }}
-        </p>
+        <span class="zd-mobile-settings-hint">已保存 {{ backendList.length }} 个后端</span>
       </div>
       <span
         class="zd-mobile-pill"
@@ -161,46 +143,13 @@ const confirmSwitch = () => {
           />
         </span>
         <div class="min-w-0 flex-1">
-          <div class="zd-mobile-settings-backend-title-row">
-            <p class="zd-mobile-settings-backend-name">
-              {{ backendName }}
-            </p>
-            <span class="zd-mobile-pill">
-              {{ backendTypeLabel }}
-            </span>
-          </div>
-          <p class="zd-mobile-settings-backend-subtitle">
-            {{
-              versionText || (connectionStatus === 'probing' ? '正在识别核心版本' : '等待核心响应')
-            }}
+          <p
+            class="zd-mobile-settings-backend-name"
+            :title="backendName"
+          >
+            {{ backendName }}
           </p>
-        </div>
-      </div>
-
-      <div class="zd-mobile-detail-list zd-mobile-settings-backend-details">
-        <div class="zd-mobile-detail-row">
-          <span class="zd-mobile-detail-label">后端地址</span>
-          <span class="zd-mobile-detail-value">
-            {{ getHostFromBackend(activeBackend) }}
-          </span>
-        </div>
-        <div class="zd-mobile-detail-row">
-          <span class="zd-mobile-detail-label">核心版本</span>
-          <span class="zd-mobile-detail-value">
-            {{ versionText || '未读取' }}
-          </span>
-        </div>
-        <div class="zd-mobile-detail-row">
-          <span class="zd-mobile-detail-label">运行模式</span>
-          <span class="zd-mobile-detail-value">
-            {{ modeLabel || '等待配置' }}
-          </span>
-        </div>
-        <div class="zd-mobile-detail-row">
-          <span class="zd-mobile-detail-label">接口响应</span>
-          <span class="zd-mobile-detail-value zd-mobile-numeric">
-            {{ latencyLabel }}
-          </span>
+          <p class="zd-mobile-settings-backend-subtitle">{{ backendSummary }}</p>
         </div>
       </div>
 
@@ -305,23 +254,27 @@ const confirmSwitch = () => {
     var(--zd-glass-strong);
 }
 
+.zd-mobile-card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+
 .zd-mobile-settings-backend-hero {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 11px;
-  margin-top: 14px;
-  padding: 12px;
-  border: 1px solid var(--zd-divider);
-  border-radius: 17px;
-  background: var(--zd-muted);
+  gap: 8px;
+  margin-top: 4px;
+  padding: 2px 0;
 }
 
-.zd-mobile-settings-backend-title-row {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 7px;
+.zd-mobile-settings-backend-hero .zd-mobile-row-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--zd-selected);
 }
 
 .zd-mobile-settings-backend-name {
@@ -329,47 +282,58 @@ const confirmSwitch = () => {
   margin: 0;
   color: var(--zd-text);
   font-size: 14px;
-  line-height: 20px;
-  font-weight: 620;
+  line-height: 19px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .zd-mobile-settings-backend-subtitle {
-  overflow: hidden;
-  margin: 2px 0 0;
-  color: var(--zd-text-3);
-  font-size: 11px;
+  margin: 1px 0 0;
+  color: var(--zd-text-2);
+  font-size: 11.5px;
   line-height: 16px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.zd-mobile-settings-backend-details {
-  margin-top: 10px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
 }
 
 .zd-mobile-settings-backend-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
+  gap: 6px;
+  margin: 7px 0 2px;
 }
 
 .zd-mobile-settings-card-button {
-  min-width: 104px;
-  min-height: 42px;
-  flex: 1 1 104px;
-  padding: 0 12px;
-  border-radius: 14px;
+  min-width: 0;
+  height: 36px;
+  flex: 1;
+  gap: 5px;
+  padding: 0 4px;
+  border-radius: 11px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 650;
+}
+
+.zd-mobile-settings-card-button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.zd-mobile-button-soft svg {
+  color: var(--zd-cyan);
 }
 
 .zd-mobile-settings-empty-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
+}
+
+@media (max-width: 340px) {
+  .zd-mobile-settings-card-button {
+    font-size: 11.5px;
+  }
 }
 </style>

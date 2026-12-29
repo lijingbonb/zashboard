@@ -139,13 +139,6 @@ const coreStatusLabel = computed(() => {
   return '连接中'
 })
 
-const subtitle = computed(() => {
-  if (!activeBackend.value) return '添加后端后管理核心运行参数与操作'
-  return configPatchAvailable.value
-    ? '运行模式、TUN、监听与核心操作'
-    : '按当前后端能力提供核心操作与专用入口'
-})
-
 const coreActions = computed(() =>
   backendActions.value.filter(
     (action) => action.key !== k.flushDNSCache && action.key !== k.flushFakeIP,
@@ -429,13 +422,7 @@ const handleAction = (action: BackendAction) => {
 <template>
   <section class="zd-mobile-card zd-mobile-card-pad zd-mobile-settings-core-card">
     <header class="zd-mobile-card-header">
-      <div class="zd-mobile-card-heading">
-        <p class="zd-mobile-card-kicker">Core Controls</p>
-        <h2 class="zd-mobile-card-title">核心配置</h2>
-        <p class="zd-mobile-card-subtitle">
-          {{ subtitle }}
-        </p>
-      </div>
+      <h2 class="zd-mobile-card-title">核心配置</h2>
       <span
         class="zd-mobile-pill"
         :data-tone="connected ? 'good' : activeBackend ? 'info' : undefined"
@@ -468,18 +455,20 @@ const handleAction = (action: BackendAction) => {
       </div>
 
       <template v-if="configPatchAvailable && connected">
-        <section class="zd-mobile-settings-group">
-          <div class="zd-mobile-settings-group-heading">
-            <span>运行模式</span>
-            <small>当前 · {{ modeLabel(currentMode) }}</small>
-          </div>
-          <div class="zd-mobile-settings-chip-row">
+        <section class="zd-mobile-settings-mode-row">
+          <span class="zd-mobile-settings-group-heading">运行模式</span>
+          <div
+            class="zd-mobile-settings-chip-row"
+            role="group"
+            aria-label="运行模式"
+          >
             <button
               v-for="mode in modeOptions"
               :key="mode"
               type="button"
               class="zd-mobile-settings-chip"
               :class="{ 'is-active': mode === currentMode }"
+              :aria-pressed="mode === currentMode"
               :disabled="configBusy || mode === currentMode"
               @click="requestMode(mode)"
             >
@@ -488,21 +477,12 @@ const handleAction = (action: BackendAction) => {
           </div>
         </section>
 
-        <section class="zd-mobile-settings-group">
-          <div class="zd-mobile-settings-group-heading">
-            <span>网络监听</span>
-            <small v-if="tunDisabled">TUN 控制已禁用</small>
-          </div>
-
+        <section aria-label="网络监听">
           <div class="zd-mobile-settings-switch-row">
             <div class="min-w-0 flex-1">
               <p class="zd-mobile-settings-switch-title">TUN 模式</p>
               <p class="zd-mobile-settings-switch-description">
-                {{
-                  tunDisabled
-                    ? '当前后端已禁用 TUN 控制。'
-                    : '通过虚拟网卡接管流量，可能影响系统网络。'
-                }}
+                {{ tunDisabled ? '当前后端已禁用 TUN 控制' : '通过虚拟网卡接管系统流量' }}
               </p>
             </div>
             <MobileSwitch
@@ -518,13 +498,18 @@ const handleAction = (action: BackendAction) => {
             class="zd-mobile-settings-stack-row"
           >
             <div class="zd-mobile-settings-switch-title">TUN 栈</div>
-            <div class="zd-mobile-settings-chip-row">
+            <div
+              class="zd-mobile-settings-chip-row"
+              role="group"
+              aria-label="TUN 栈"
+            >
               <button
                 v-for="stack in stackOptions"
                 :key="stack"
                 type="button"
                 class="zd-mobile-settings-chip is-compact"
                 :class="{ 'is-active': stack === currentStack }"
+                :aria-pressed="stack === currentStack"
                 :disabled="configBusy || stack === currentStack"
                 @click="requestTunStack(stack)"
               >
@@ -536,9 +521,7 @@ const handleAction = (action: BackendAction) => {
           <div class="zd-mobile-settings-switch-row">
             <div class="min-w-0 flex-1">
               <p class="zd-mobile-settings-switch-title">允许局域网访问</p>
-              <p class="zd-mobile-settings-switch-description">
-                允许同一局域网中的设备访问监听端口。
-              </p>
+              <p class="zd-mobile-settings-switch-description">允许同一局域网的设备访问监听端口</p>
             </div>
             <MobileSwitch
               :model-value="Boolean(configs?.['allow-lan'])"
@@ -616,12 +599,12 @@ const handleAction = (action: BackendAction) => {
           <div
             v-for="action in coreActions"
             :key="action.key"
-            class="zd-mobile-row zd-mobile-settings-action-row"
+            class="zd-mobile-settings-row zd-mobile-settings-action-row"
           >
             <span class="zd-mobile-row-icon">
               <component
                 :is="action.icon"
-                class="size-[17px]"
+                class="size-4"
                 aria-hidden="true"
               />
             </span>
@@ -665,19 +648,19 @@ const handleAction = (action: BackendAction) => {
             v-for="link in capabilityLinks"
             :key="link.key"
             type="button"
-            class="zd-mobile-settings-link-row"
+            class="zd-mobile-settings-row zd-mobile-settings-link-row"
             @click="link.run"
           >
             <span class="zd-mobile-row-icon">
               <component
                 :is="link.icon"
-                class="size-[17px]"
+                class="size-4"
                 aria-hidden="true"
               />
             </span>
-            <span class="zd-mobile-settings-link-content">
-              <span class="zd-mobile-settings-link-title">{{ link.title }}</span>
-              <span class="zd-mobile-settings-link-description">{{ link.description }}</span>
+            <span class="zd-mobile-row-content">
+              <span class="zd-mobile-row-title">{{ link.title }}</span>
+              <span class="zd-mobile-row-description">{{ link.description }}</span>
             </span>
             <ArrowRight
               class="zd-mobile-settings-link-arrow size-4"
@@ -717,10 +700,10 @@ const handleAction = (action: BackendAction) => {
   display: flex;
   align-items: flex-start;
   gap: 9px;
-  margin-top: 13px;
-  padding: 11px 12px;
+  margin: 6px 0;
+  padding: 7px 8px;
   border: 1px solid rgba(102, 224, 255, 0.14);
-  border-radius: 15px;
+  border-radius: 11px;
   color: var(--zd-cyan);
   background: rgba(102, 224, 255, 0.07);
 }
@@ -751,44 +734,65 @@ const handleAction = (action: BackendAction) => {
 }
 
 .zd-mobile-settings-group {
-  margin-top: 15px;
-  padding-top: 14px;
   border-top: 1px solid var(--zd-divider);
 }
 
 .zd-mobile-settings-group-heading {
   display: flex;
-  align-items: baseline;
+  min-height: 33px;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 9px;
   color: var(--zd-text);
-  font-size: 12px;
-  line-height: 17px;
-  font-weight: 620;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 700;
 }
 
 .zd-mobile-settings-group-heading small {
   color: var(--zd-text-3);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
+}
+
+.zd-mobile-settings-mode-row,
+.zd-mobile-settings-stack-row {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 0;
+}
+
+.zd-mobile-settings-stack-row {
+  border-top: 1px solid var(--zd-divider);
 }
 
 .zd-mobile-settings-chip-row {
   display: flex;
+  width: min(68%, 225px);
   flex-wrap: wrap;
-  gap: 7px;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--zd-divider);
+  border-radius: 12px;
+  background: var(--zd-inset);
 }
 
 .zd-mobile-settings-chip {
-  min-height: 36px;
-  padding: 0 13px;
-  border: 1px solid var(--zd-border);
-  border-radius: 12px;
+  min-height: 30px;
+  max-width: 100%;
+  flex: 1 0 auto;
+  padding: 0 3px;
+  border: 1px solid transparent;
+  border-radius: 9px;
   color: var(--zd-text-2);
-  background: rgba(137, 165, 255, 0.055);
-  font-size: 11.5px;
-  font-weight: 570;
+  background: transparent;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 620;
+  overflow-wrap: anywhere;
   transition:
     color 160ms ease,
     border-color 160ms ease,
@@ -797,76 +801,47 @@ const handleAction = (action: BackendAction) => {
 }
 
 .zd-mobile-settings-chip.is-compact {
-  min-height: 32px;
-  padding: 0 10px;
-  border-radius: 10px;
-  font-size: 10.5px;
-}
-
-.zd-mobile-settings-chip.is-active {
-  border-color: var(--zd-selected-border);
-  color: var(--zd-selected-text);
-  background: var(--zd-selected);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  font-size: 11px;
 }
 
 .zd-mobile-settings-chip:active:not(:disabled) {
   transform: scale(0.97);
 }
 
-.zd-mobile-settings-chip:disabled {
+.zd-mobile-settings-chip:disabled:not(.is-active) {
   cursor: default;
   opacity: 0.55;
-}
-
-.zd-mobile-settings-chip.is-active:disabled {
-  opacity: 0.9;
 }
 
 .zd-mobile-settings-switch-row {
   display: flex;
   min-width: 0;
+  min-height: 48px;
   align-items: center;
-  gap: 12px;
-  padding: 10px 0;
+  gap: 8px;
+  padding: 5px 0;
   border-top: 1px solid var(--zd-divider);
-}
-
-.zd-mobile-settings-switch-row:first-of-type {
-  border-top: 0;
-  padding-top: 2px;
 }
 
 .zd-mobile-settings-switch-title {
   margin: 0;
   color: var(--zd-text);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 18px;
-  font-weight: 580;
+  font-weight: 660;
 }
 
 .zd-mobile-settings-switch-description {
-  margin: 2px 0 0;
+  margin: 1px 0 0;
   color: var(--zd-text-3);
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 16px;
-}
-
-.zd-mobile-settings-stack-row {
-  padding: 11px 0 12px;
-  border-top: 1px solid var(--zd-divider);
-}
-
-.zd-mobile-settings-stack-row .zd-mobile-settings-chip-row {
-  margin-top: 8px;
+  font-weight: 520;
 }
 
 .zd-mobile-settings-ports-block {
-  margin-top: 4px;
-  padding: 11px;
-  border: 1px solid var(--zd-divider);
-  border-radius: 16px;
-  background: rgba(137, 165, 255, 0.05);
+  padding: 4px 0 8px;
+  border-top: 1px solid var(--zd-divider);
 }
 
 .zd-mobile-settings-ports-heading {
@@ -875,119 +850,56 @@ const handleAction = (action: BackendAction) => {
   justify-content: space-between;
   gap: 10px;
   color: var(--zd-text);
-  font-size: 12px;
-  line-height: 17px;
-  font-weight: 580;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 670;
 }
 
 .zd-mobile-settings-inline-button {
   height: 32px;
-  padding: 0 10px;
+  padding: 0 6px;
+  border: 0;
   border-radius: 10px;
-  font-size: 10.5px;
+  color: var(--zd-cyan);
+  background: transparent;
+  box-shadow: none;
+  font-size: 11.5px;
+  font-weight: 650;
 }
 
 .zd-mobile-settings-port-chips {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  margin-top: 9px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-top: 3px;
+  padding: 5px 0;
+  border: 1px solid var(--zd-divider);
+  border-radius: 11px;
+  background: var(--zd-inset);
 }
 
 .zd-mobile-settings-port-chip {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 1px;
-  padding: 7px 8px;
-  border: 1px solid var(--zd-divider);
-  border-radius: 11px;
-  background: var(--zd-inset);
+  align-items: center;
+}
+
+.zd-mobile-settings-port-chip + .zd-mobile-settings-port-chip {
+  border-left: 1px solid var(--zd-divider);
 }
 
 .zd-mobile-settings-port-chip small {
   color: var(--zd-text-3);
-  font-size: 9px;
-  line-height: 13px;
+  font-size: 10.5px;
+  line-height: 14px;
+  font-weight: 550;
 }
 
 .zd-mobile-settings-port-chip strong {
-  overflow: hidden;
-  color: var(--zd-text-2);
-  font-size: 11px;
-  line-height: 15px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.zd-mobile-settings-action-list,
-.zd-mobile-settings-link-list {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--zd-divider);
-  border-radius: 17px;
-  background: var(--zd-inset);
-}
-
-.zd-mobile-settings-action-row {
-  padding: 10px 11px;
-}
-
-.zd-mobile-settings-action-row .zd-mobile-row-description {
-  white-space: normal;
-}
-
-.zd-mobile-settings-action-button {
-  min-width: 58px;
-  height: 34px;
-  padding: 0 10px;
-  border-radius: 11px;
-  font-size: 10.5px;
-}
-
-.zd-mobile-settings-link-row {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  padding: 10px 11px;
-  border: 0;
-  border-top: 1px solid var(--zd-divider);
-  color: inherit;
-  background: transparent;
-  text-align: left;
-}
-
-.zd-mobile-settings-link-row:first-child {
-  border-top: 0;
-}
-
-.zd-mobile-settings-link-row:active {
-  background: rgba(137, 165, 255, 0.07);
-}
-
-.zd-mobile-settings-link-content {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.zd-mobile-settings-link-title {
   color: var(--zd-text);
   font-size: 12.5px;
-  line-height: 18px;
-  font-weight: 580;
-}
-
-.zd-mobile-settings-link-description {
-  color: var(--zd-text-3);
-  font-size: 10.5px;
-  line-height: 15px;
+  line-height: 17px;
+  font-weight: 700;
 }
 
 .zd-mobile-settings-link-arrow {
@@ -995,9 +907,18 @@ const handleAction = (action: BackendAction) => {
   color: var(--zd-text-3);
 }
 
-@media (max-width: 360px) {
-  .zd-mobile-settings-port-chips {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 340px) {
+  .zd-mobile-settings-chip-row {
+    width: 72%;
+  }
+
+  .zd-mobile-settings-chip.is-compact {
+    padding-inline: 2px;
+    font-size: 10.5px;
+  }
+
+  .zd-mobile-settings-port-chip strong {
+    font-size: 12px;
   }
 }
 </style>

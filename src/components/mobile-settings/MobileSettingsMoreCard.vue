@@ -22,7 +22,7 @@ const categories = [
   {
     key: SETTINGS_MENU_KEY.general,
     title: '通用设置',
-    description: '语言、数据同步、移动端交互与自定义 CSS',
+    description: '语言、同步、移动端交互与自定义 CSS',
     icon: SlidersHorizontal,
   },
   {
@@ -68,11 +68,7 @@ const handleReset = () => {
 <template>
   <section class="zd-mobile-card zd-mobile-card-pad zd-mobile-settings-more-card">
     <header class="zd-mobile-card-header">
-      <div class="zd-mobile-card-heading">
-        <p class="zd-mobile-card-kicker">Full Settings</p>
-        <h2 class="zd-mobile-card-title">完整设置</h2>
-        <p class="zd-mobile-card-subtitle">原有分类入口与面板数据管理</p>
-      </div>
+      <h2 class="zd-mobile-card-title">更多设置</h2>
     </header>
 
     <div class="zd-mobile-settings-category-list">
@@ -80,13 +76,13 @@ const handleReset = () => {
         v-for="category in categories"
         :key="category.key"
         type="button"
-        class="zd-mobile-settings-category-row"
+        class="zd-mobile-settings-row zd-mobile-settings-category-row"
         @click="openSection(category.key)"
       >
         <span class="zd-mobile-row-icon">
           <component
             :is="category.icon"
-            class="size-[17px]"
+            class="size-4"
             aria-hidden="true"
           />
         </span>
@@ -104,18 +100,18 @@ const handleReset = () => {
     <div class="zd-mobile-settings-data-list">
       <button
         type="button"
-        class="zd-mobile-settings-data-row"
+        class="zd-mobile-settings-row zd-mobile-settings-data-row"
         @click="handleExport"
       >
         <span class="zd-mobile-row-icon is-cyan">
           <Download
-            class="size-[17px]"
+            class="size-4"
             aria-hidden="true"
           />
         </span>
         <span class="zd-mobile-row-content">
           <span class="zd-mobile-row-title">导出面板设置</span>
-          <span class="zd-mobile-row-description"> 下载当前 config/ 下的本地设置文件 </span>
+          <span class="zd-mobile-row-description">下载本地面板配置文件</span>
         </span>
         <ChevronRight
           class="zd-mobile-settings-more-chevron size-4"
@@ -125,18 +121,18 @@ const handleReset = () => {
 
       <button
         type="button"
-        class="zd-mobile-settings-data-row is-danger"
+        class="zd-mobile-settings-row zd-mobile-settings-data-row is-danger"
         @click="resetOpen = true"
       >
         <span class="zd-mobile-row-icon is-danger">
           <RotateCcw
-            class="size-[17px]"
+            class="size-4"
             aria-hidden="true"
           />
         </span>
         <span class="zd-mobile-row-content">
           <span class="zd-mobile-row-title">恢复默认设置</span>
-          <span class="zd-mobile-row-description"> 清空 config/ 面板设置并刷新页面 </span>
+          <span class="zd-mobile-row-description">清空面板设置并刷新，后端列表将保留</span>
         </span>
         <ChevronRight
           class="zd-mobile-settings-more-chevron size-4"
@@ -144,8 +140,6 @@ const handleReset = () => {
         />
       </button>
     </div>
-
-    <p class="zd-mobile-settings-more-note">以上分类继续使用原有设置项，数据与行为保持不变。</p>
 
     <MobileSettingsConfirmSheet
       v-model:open="resetOpen"
@@ -165,54 +159,13 @@ const handleReset = () => {
     var(--zd-glass-strong);
 }
 
-.zd-mobile-settings-category-list,
 .zd-mobile-settings-data-list {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--zd-divider);
-  border-radius: 17px;
-  background: var(--zd-inset);
+  margin-top: 4px;
+  border-top: 1px solid var(--zd-border);
 }
 
-.zd-mobile-settings-category-list {
-  margin-top: 14px;
-}
-
-.zd-mobile-settings-data-list {
-  margin-top: 10px;
-}
-
-.zd-mobile-settings-category-row,
-.zd-mobile-settings-data-row {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  padding: 10px 11px;
-  border: 0;
-  border-top: 1px solid var(--zd-divider);
-  color: inherit;
-  background: transparent;
-  text-align: left;
-}
-
-.zd-mobile-settings-category-row:first-child,
 .zd-mobile-settings-data-row:first-child {
   border-top: 0;
-}
-
-.zd-mobile-settings-category-row:active,
-.zd-mobile-settings-data-row:active {
-  background: rgba(137, 165, 255, 0.07);
-}
-
-.zd-mobile-settings-category-row .zd-mobile-row-icon,
-.zd-mobile-settings-data-row .zd-mobile-row-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
 }
 
 .zd-mobile-settings-data-row .zd-mobile-row-icon.is-cyan {
@@ -232,12 +185,5 @@ const handleReset = () => {
 .zd-mobile-settings-more-chevron {
   flex: 0 0 auto;
   color: var(--zd-text-3);
-}
-
-.zd-mobile-settings-more-note {
-  margin: 11px 2px 0;
-  color: var(--zd-text-3);
-  font-size: 10.5px;
-  line-height: 16px;
 }
 </style>

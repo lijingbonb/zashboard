@@ -114,14 +114,8 @@ const setEmoji = (value: EMOJIS) => {
 <template>
   <section class="zd-mobile-card zd-mobile-card-pad zd-mobile-settings-appearance-card">
     <header class="zd-mobile-card-header">
-      <div class="zd-mobile-card-heading">
-        <p class="zd-mobile-card-kicker">Appearance</p>
-        <h2 class="zd-mobile-card-title">主题与外观</h2>
-        <p class="zd-mobile-card-subtitle">手机与桌面共用主题设置</p>
-      </div>
-      <span class="zd-mobile-pill">
-        {{ themeLabel(theme) }}
-      </span>
+      <h2 class="zd-mobile-card-title">主题与外观</h2>
+      <span class="zd-mobile-settings-hint">与桌面共用</span>
     </header>
 
     <div
@@ -148,12 +142,12 @@ const setEmoji = (value: EMOJIS) => {
     <div class="zd-mobile-settings-appearance-list">
       <button
         type="button"
-        class="zd-mobile-settings-appearance-row is-button"
+        class="zd-mobile-settings-row zd-mobile-settings-appearance-row"
         @click="themeSheetOpen = true"
       >
         <span class="zd-mobile-row-icon">
           <Palette
-            class="size-[17px]"
+            class="size-4"
             aria-hidden="true"
           />
         </span>
@@ -169,12 +163,12 @@ const setEmoji = (value: EMOJIS) => {
 
       <button
         type="button"
-        class="zd-mobile-settings-appearance-row is-button"
+        class="zd-mobile-settings-row zd-mobile-settings-appearance-row"
         @click="fontSheetOpen = true"
       >
         <span class="zd-mobile-row-icon">
           <Type
-            class="size-[17px]"
+            class="size-4"
             aria-hidden="true"
           />
         </span>
@@ -190,12 +184,12 @@ const setEmoji = (value: EMOJIS) => {
 
       <button
         type="button"
-        class="zd-mobile-settings-appearance-row is-button"
+        class="zd-mobile-settings-row zd-mobile-settings-appearance-row"
         @click="emojiSheetOpen = true"
       >
         <span class="zd-mobile-row-icon">
           <Smile
-            class="size-[17px]"
+            class="size-4"
             aria-hidden="true"
           />
         </span>
@@ -340,68 +334,47 @@ const setEmoji = (value: EMOJIS) => {
 .zd-appearance-modes {
   display: grid;
   grid-template-columns: 1fr 1fr 1.3fr;
-  gap: 4px;
-  margin-top: 13px;
-  padding: 4px;
+  gap: 2px;
+  margin: 6px 0 7px;
+  padding: 2px;
   border: 1px solid var(--zd-border);
-  border-radius: 15px;
+  border-radius: 12px;
   background: var(--zd-inset);
 }
 
 .zd-appearance-modes button {
   display: flex;
-  min-height: 40px;
+  min-height: 34px;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   border: 1px solid transparent;
-  border-radius: 11px;
+  border-radius: 10px;
   color: var(--zd-text-2);
   font-size: 12px;
-  font-weight: 550;
+  font-weight: 610;
 }
 
-.zd-appearance-modes button[aria-pressed='true'] {
-  border-color: var(--zd-selected-border);
-  color: var(--zd-selected-text);
-  background: var(--zd-selected);
-  box-shadow: var(--zd-shadow-sm);
+.zd-mobile-settings-appearance-list .zd-mobile-settings-appearance-row {
+  min-height: 44px;
 }
 
-.zd-mobile-settings-appearance-list {
-  margin-top: 12px;
-  overflow: hidden;
-  border: 1px solid var(--zd-divider);
-  border-radius: 17px;
-  background: var(--zd-inset);
-}
-
-.zd-mobile-settings-appearance-row {
-  display: flex;
-  min-width: 0;
+.zd-mobile-settings-appearance-row .zd-mobile-row-content {
+  flex-direction: row;
   align-items: center;
-  gap: 11px;
-  width: 100%;
-  padding: 10px 11px;
-  border: 0;
-  border-top: 1px solid var(--zd-divider);
-  color: inherit;
-  background: transparent;
-  text-align: left;
+  justify-content: space-between;
+  gap: 8px;
 }
 
-.zd-mobile-settings-appearance-row:first-child {
-  border-top: 0;
+.zd-mobile-settings-appearance-row .zd-mobile-row-title {
+  flex: none;
 }
 
-.zd-mobile-settings-appearance-row.is-button:active {
-  background: rgba(137, 165, 255, 0.07);
-}
-
-.zd-mobile-settings-appearance-row .zd-mobile-row-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
+.zd-mobile-settings-appearance-row .zd-mobile-row-description {
+  color: var(--zd-text-2);
+  font-size: 12px;
+  font-weight: 580;
+  text-align: right;
 }
 
 .zd-mobile-settings-appearance-chevron {
