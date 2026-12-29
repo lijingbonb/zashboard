@@ -5,13 +5,7 @@ import ProxyIcon from '@/components/proxies/ProxyIcon.vue'
 import { CONNECTIONS_TABLE_ACCESSOR_KEY as KEY } from '@/constant'
 import { proxyChainDirection } from '@/store/settings'
 import type { Connection } from '@/types'
-import {
-  ArrowDownIcon,
-  ArrowDownTrayIcon,
-  ArrowRightCircleIcon,
-  ArrowUpTrayIcon,
-  XMarkIcon,
-} from '@heroicons/vue/24/outline'
+import { ArrowRightCircleIcon, XMarkIcon } from '@heroicons/vue/24/outline'
 import { computed } from 'vue'
 
 const props = defineProps<{
@@ -43,6 +37,7 @@ const chains = computed(() => chainLabel.value.split(' → '))
     <button
       type="button"
       class="zd-connection-main"
+      :class="{ 'has-close': canClose }"
       :aria-label="`查看 ${host} 的连接详情`"
       @click="$emit('open')"
     >
@@ -56,56 +51,33 @@ const chains = computed(() => chainLabel.value.split(' → '))
         <span class="zd-connection-time">{{ valueOf(KEY.ConnectTime) }}</span>
       </span>
 
-      <span class="zd-connection-row">
-        <span
-          class="zd-connection-network"
-          :title="network"
-        >
-          {{ network }}
-        </span>
-        <span class="zd-connection-traffic">
-          <span class="is-download">
-            <ArrowDownTrayIcon />
-            {{ valueOf(KEY.Download) }}
-          </span>
-          <span class="is-upload">
-            <ArrowUpTrayIcon />
-            {{ valueOf(KEY.Upload) }}
-          </span>
-        </span>
+      <span
+        class="zd-connection-network"
+        :title="network"
+      >
+        {{ network }}
       </span>
 
       <span
-        class="zd-connection-route"
-        :class="{ 'has-close': canClose }"
+        class="zd-connection-chain"
+        :title="chainLabel"
       >
-        <span
-          class="zd-connection-chain"
-          :title="chainLabel"
+        <template
+          v-for="(name, index) in chains"
+          :key="index"
         >
-          <template
-            v-for="(name, index) in chains"
-            :key="index"
-          >
-            <template v-if="index">
-              <span class="sr-only">{{ ' → ' }}</span>
-              <ArrowRightCircleIcon class="zd-connection-arrow" />
-            </template>
-            <ProxyIcon
-              v-if="proxyMap[name]?.icon"
-              class="zd-connection-icon"
-              :icon="proxyMap[name].icon"
-              aria-hidden="true"
-            />
-            <span>{{ name }}</span>
+          <template v-if="index">
+            <span class="sr-only">{{ ' → ' }}</span>
+            <ArrowRightCircleIcon class="zd-connection-arrow" />
           </template>
-        </span>
-        <span class="zd-connection-traffic zd-connection-speeds">
-          <span class="is-download">
-            <ArrowDownIcon />
-            {{ valueOf(KEY.DlSpeed) }}
-          </span>
-        </span>
+          <ProxyIcon
+            v-if="proxyMap[name]?.icon"
+            class="zd-connection-icon"
+            :icon="proxyMap[name].icon"
+            aria-hidden="true"
+          />
+          <span>{{ name }}</span>
+        </template>
       </span>
     </button>
 
@@ -147,7 +119,7 @@ const chains = computed(() => chainLabel.value.split(' → '))
   display: grid;
   width: 100%;
   grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
+  gap: 1px;
   padding: 5px 11px;
   border: 0;
   color: color-mix(in srgb, var(--connection-text) 65%, transparent);
@@ -158,8 +130,7 @@ const chains = computed(() => chainLabel.value.split(' → '))
   text-align: left;
 }
 
-.zd-connection-row,
-.zd-connection-route {
+.zd-connection-row {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -169,13 +140,13 @@ const chains = computed(() => chainLabel.value.split(' → '))
 .zd-connection-network,
 .zd-connection-chain {
   min-width: 0;
-  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .zd-connection-host {
+  flex: 1;
   color: var(--connection-text);
   font-size: 14px;
   font-weight: 750;
@@ -185,63 +156,14 @@ const chains = computed(() => chainLabel.value.split(' → '))
   white-space: nowrap;
 }
 
-.zd-connection-traffic {
-  display: flex;
-  max-width: 75%;
-  gap: 8px;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.zd-connection-traffic > span {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 3px;
-  overflow: hidden;
-}
-
-.zd-connection-traffic svg {
-  width: 14px;
-  height: 14px;
-  flex: none;
-}
-
-.is-download svg {
-  color: var(--color-success, var(--zd-success));
-}
-
-.is-upload svg {
-  color: var(--color-info, var(--zd-cyan));
-}
-
-/* 累计流量仍属详情按钮，避免点到它时误关连接。 */
-.zd-connection-row .zd-connection-traffic {
-  position: relative;
-  z-index: 1;
-}
-
-.zd-connection-route {
-  font-size: 12px;
-}
-
-.zd-connection-route.has-close {
-  padding-right: 33px;
+.has-close .zd-connection-network,
+.has-close .zd-connection-chain {
+  margin-right: 36px;
 }
 
 .zd-connection-chain {
   position: relative;
-}
-
-.zd-connection-speeds {
-  flex: none;
-}
-
-.zd-connection-speeds svg {
-  width: 12px;
-  height: 12px;
-  stroke-width: 2;
+  font-size: 12px;
 }
 
 .zd-connection-icon,
@@ -257,16 +179,16 @@ const chains = computed(() => chainLabel.value.split(' → '))
   margin-inline: 2px;
 }
 
-/* 44px 热区内的圆形按钮对齐第三行。 */
+/* 热区从时间下方开始，叉号靠上，给底栏留出空间。 */
 .zd-connection-close {
   position: absolute;
-  top: 34px;
+  top: 25px;
   right: 0;
   display: grid;
   width: 44px;
   height: 44px;
-  place-items: center;
-  padding-top: 14px;
+  place-items: start center;
+  padding-top: 4px;
   color: var(--connection-text);
 }
 
@@ -283,6 +205,26 @@ const chains = computed(() => chainLabel.value.split(' → '))
   width: 16px;
   height: 16px;
   stroke-width: 2;
+}
+
+/* 底栏高 64px、距底 10px。图标（上边距 4px + 直径 24px）完全露出后才允许点击。 */
+@supports (animation-timeline: view()) and (animation-range: entry 28px) {
+  .zd-mobile-card.zd-connection-card {
+    /* 保留圆角裁切，让视图时间线跟随列表滚动。 */
+    overflow: clip;
+  }
+
+  .zd-connection-close {
+    animation: zd-connection-close-entry step-end backwards;
+    animation-timeline: view(block 0 calc(74px + env(safe-area-inset-bottom, 0px)));
+    animation-range: entry 0% entry 28px;
+  }
+
+  @keyframes zd-connection-close-entry {
+    from {
+      visibility: hidden;
+    }
+  }
 }
 
 .zd-connection-close:disabled {
@@ -315,12 +257,7 @@ const chains = computed(() => chainLabel.value.split(' → '))
     font-size: 12px;
   }
 
-  .zd-connection-traffic {
-    gap: 6px;
-    font-size: 11px;
-  }
-
-  .zd-connection-route {
+  .zd-connection-chain {
     font-size: 11.5px;
   }
 }
