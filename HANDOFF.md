@@ -2,9 +2,18 @@
 
 ## 1. 当前总目标与验收标准
 
-**代理页展开节点卡压缩（68px → 52px）和连接卡内部布局重排均已完成并验收通过。** 在 390px、320px 两种宽度下，代理节点保持两列、间距 6px，连接卡外框尺寸、完整策略链和展开箭头保持不变，页面无横向溢出。连接页提交 `bfa7f22` 已推送到 `main`。
+**当前任务：仅将移动端连接列表横条按 `/tmp/opencode/reference-connection.png` 的三行模板重排，顶栏不用抄。业务代码未开始修改。** 还原横条的图标、颜色、文字粗细和信息位置，保持紧凑，长内容不溢出。保留现有顶部栏、汇总卡、搜索和筛选。完成后用真实浏览器在 390px、320px 下核对并停下汇报。
+
+**已验收基线：** 代理页展开节点卡压缩（68px → 52px）和上一版连接卡内部布局重排均已完成并验收。用户确认连接页提交 `bfa7f22` 已推送到 `main`。以下历史验收记录对应这一基线，不代表新三行模板已实现。
 
 ## 2. 已完成改动清单
+
+**本次三行模板：仅核对现状，项目内只更新了 `HANDOFF.md`。**
+
+- 已确认参考图 `/tmp/opencode/reference-connection.png` 可读取，尺寸 1080×2400。项目外仅创建了 `/tmp/opencode/portable.cjs`、`/tmp/opencode/pixels.cjs` 和 `/tmp/opencode/browser-fonts.conf`，脚本未运行，未恢复浏览器或预览环境。
+- 目标组件 `src/components/mobile-connections/MobileConnectionCard.vue` 目前仍是上一版四行布局：主机名与右上角地球图标、网络标签；完整策略链；规则与进程名；下载和上传速率、上下行合计及累计下载。`.zd-connection-main::after` 是展开箭头，`.zd-connection-close` 是独立的 44×44px 关闭按钮，支持 `canClose` 和 `pending`。
+- `src/views/MobileConnectionsPage.vue` 负责顶部栏、汇总、搜索、筛选、虚拟列表及详情和关闭事件。`src/components/connections/ConnectionCard.tsx` 已有相似的三行字段及图标可供对照：累计量使用托盘上下箭头，实时速率使用普通上下箭头，关闭使用 `XMarkIcon`。最终视觉以参考图横条为准。
+- 已核对 `src/assembly/connections.ts`：`getConnectionDisplayValue` 的 `KEY.ConnectTime` 通过 `fromNow(accessor.start(connection))` 显示相对时间；`KEY.Chains` 沿用 `mode: 'table'`、`showFullProxyChain: true` 和 `proxyChainDirection`。`src/helper/index.ts` 的 `getConnectionDownload`、`getConnectionUpload` 分别返回累计下载、上传，`connection.downloadSpeed`、`connection.uploadSpeed` 才是实时速率。Clash 和 dae 的 `networkType` 均返回以 `|` 分隔的类型与协议。
 
 **代理页：展开节点卡（已验收）**
 
@@ -12,7 +21,7 @@
 - `src/components/mobile-proxies/MobileProxyNodeBatch.vue`：`.zd-proxy-node-batch` 的 `grid-auto-rows` 从 68px 改成 52px，实际节点和 `.zd-proxy-node-placeholder` 共用行高。`MobileProxyNodeGrid.vue` 的两列分批加载逻辑及 6px 间距沿用原实现。
 - 本轮独立预览 `dist/proxy-nodes-preview.html`（默认展开，`?width=320` 切换窄屏，`#closed` 从折叠态开始）；实测截图 `dist/proxy-nodes-390.png`、`dist/proxy-nodes-320.png`。
 
-**连接页：卡片内部布局（已验收，提交 `bfa7f22`）**
+**连接页：上一版卡片内部布局（已验收，提交 `bfa7f22`）**
 
 - `src/components/mobile-connections/MobileConnectionCard.vue`：主机名、策略链和规则左对齐，12px 图标与网络类型合并到右上角。进程名略向右移，字重从 600 提至 700。展开箭头和独立关闭按钮的位置保持不变。
 - 右下角的 `downloadLabel` 显示 `getConnectionDownload(connection)` 返回的累计下载量；底行左侧保留下载速率、上传速率和上下行合计。
@@ -27,6 +36,10 @@
 - `test/mock-server.mjs` 支持 `ruleProviders`；`test/mobile-scroll.mjs` 增加间距、DNS 完整链路、日志字重和 320/390px 规则筛选卡高度上限（170/120px）、对齐与溢出断言。
 
 ## 3. 已运行验证与真实结果
+
+**本次仅核对参考图、源码和环境。** 未改业务代码，未运行编译、类型检查、ESLint、Prettier 或三行模板预览。当前环境未找到系统 Chromium，上一轮临时浏览器和连接预览脚本已不在 `/tmp/opencode/`。按用户要求在此交接，不继续恢复环境。
+
+**以下为历史验证结果。**
 
 代理页和连接页均使用实际 Vue 源码与模拟数据生成独立预览，通过项目 CDP 工具在 **Headless Chromium 158.0.8127.0** 下实测，启用移动端触摸模拟，DPR 2。以下尺寸均为 CSS 像素。
 
@@ -56,7 +69,11 @@
 
 ## 4. 未完成事项与下一步第一条指令
 
-当前无未完成事项。**下一步：等待新任务。**
+**下一步第一条指令：读取 `/tmp/opencode/reference-connection.png`，只参考连接列表横条，在 `src/components/mobile-connections/MobileConnectionCard.vue` 内按下列三行重排。不要照搬截图顶部工具栏。**
+
+1. 第一行：左侧主机名，右侧时间。第二行：左侧网络类型，右侧分别显示累计下载和累计上传。第三行：左侧策略链，右侧显示实时下载和上传速率，关闭按钮在最右。
+2. 按参考图核对图标、颜色、文字粗细和间距。长主机名、长策略链和大流量数值不能挤压右侧控件或造成横向溢出。保留详情打开、独立关闭和等待状态。若新环境中参考图缺失，先请用户重新提供原图。
+3. 完成后在 390×844、320×640 下用真实浏览器预览，与参考图对照横条，核对长内容、空链、流量数值和按钮命中；运行针对性检查后停下汇报。
 
 ## 5. 关键约束与已排雷结论
 
@@ -64,4 +81,4 @@
 - 连接列表当前 `estimate-size=80`、`gap=8`，卡片 `min-height: 80px`，独立关闭按钮 44×44px；估高不是实测高度。长链可换行，按相同样例对照外框，不要用固定高度裁掉链路。`src/assembly/connections.ts` 的 `getVisibleChains` 在 `mode: 'card'` 下会压成首尾两段；`src/helper/index.ts` 的 `getChainsStringFromConnection` 用空串拼接，不能代替已通过的完整显示逻辑。
 - 节点卡片高度由批次网格控制，不能只改卡片内边距。规则页局部覆盖 chips 的负边距，保留全局样式；日志不要恢复内层固定高度滚动器。
 - 环境曾缺 Linux Rolldown 原生绑定，Vite 报 `Cannot find native binding`。不要为此重装依赖或改锁文件。`dist/` 原有构建不能代表最新源码。前序 `dist/mobile-lists-390.html` 在本轮环境已不存在；临时脚本和预览跨环境可能失效，先核对是否存在。
-- 本轮使用 `/tmp/opencode/preview-browser/` 的便携 Chromium、`/tmp/opencode/browser-fonts.conf`、`/tmp/opencode/preview-nodes.cjs` 和 `verify-nodes.mjs`；无系统安装，无项目依赖改动。直接 `--dump-dom` 曾超时，改用 `test/lib/chrome.mjs`、`test/lib/cdp.mjs`、`test/lib/ports.mjs` 实测成功。不要研究 apt 或扫描根目录。遵守 `AGENTS.md` 的隐私和交接要求。
+- 历史预览曾使用 `/tmp/opencode/preview-browser/` 的便携 Chromium。直接 `--dump-dom` 曾超时，改用 `test/lib/chrome.mjs`、`test/lib/cdp.mjs`、`test/lib/ports.mjs` 实测成功。不要研究 apt 或扫描根目录。遵守 `AGENTS.md` 的隐私和交接要求。

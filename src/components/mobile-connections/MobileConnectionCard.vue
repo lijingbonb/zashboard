@@ -1,19 +1,18 @@
 <script setup lang="ts">
 import { getConnectionDisplayValue } from '@/assembly/connections'
-import { compactBytes } from '@/components/mobile-dashboard/format'
+import { proxyMap } from '@/assembly/proxies'
+import ProxyIcon from '@/components/proxies/ProxyIcon.vue'
 import { CONNECTIONS_TABLE_ACCESSOR_KEY as KEY } from '@/constant'
-import {
-  getConnectionDownload,
-  getConnectionRule,
-  getConnectionUpload,
-  getDestinationFromConnection,
-  getHostFromConnection,
-  getNetworkTypeFromConnection,
-  getProcessFromConnection,
-} from '@/helper'
 import { proxyChainDirection } from '@/store/settings'
 import type { Connection } from '@/types'
-import { Globe2, X } from '@lucide/vue'
+import {
+  ArrowDownIcon,
+  ArrowDownTrayIcon,
+  ArrowRightCircleIcon,
+  ArrowUpIcon,
+  ArrowUpTrayIcon,
+  XMarkIcon,
+} from '@heroicons/vue/24/outline'
 import { computed } from 'vue'
 
 const props = defineProps<{
@@ -27,31 +26,16 @@ defineEmits<{
   close: []
 }>()
 
-const host = computed(
-  () =>
-    getHostFromConnection(props.connection) ||
-    getDestinationFromConnection(props.connection) ||
-    '未知目标',
-)
-const rule = computed(() => getConnectionRule(props.connection) || '未匹配规则')
-const chains = computed(
-  () =>
-    getConnectionDisplayValue(props.connection, KEY.Chains, {
-      // 与详情页一致，保留所有策略组；card 模式只显示首尾。
-      mode: 'table',
-      proxyChainDirection: proxyChainDirection.value,
-      showFullProxyChain: true,
-    }) || 'DIRECT',
-)
-const network = computed(() => getNetworkTypeFromConnection(props.connection) || 'TCP')
-const process = computed(() => getProcessFromConnection(props.connection))
-const downloadSpeedLabel = computed(() => compactBytes(props.connection.downloadSpeed))
-const uploadSpeedLabel = computed(() => compactBytes(props.connection.uploadSpeed))
-const download = computed(() => getConnectionDownload(props.connection))
-const downloadLabel = computed(() => compactBytes(download.value))
-const totalLabel = computed(() =>
-  compactBytes(download.value + getConnectionUpload(props.connection)),
-)
+const displayOptions = computed(() => ({
+  // 与详情页一致，保留所有策略组；card 模式只显示首尾。
+  mode: 'table' as const,
+  proxyChainDirection: proxyChainDirection.value,
+  showFullProxyChain: true,
+}))
+const valueOf = (key: KEY) => getConnectionDisplayValue(props.connection, key, displayOptions.value)
+const host = computed(() => valueOf(KEY.Host) || valueOf(KEY.Destination) || '未知目标')
+const network = computed(() => valueOf(KEY.Type) || 'TCP')
+const chains = computed(() => (valueOf(KEY.Chains) || 'DIRECT').split(' → '))
 </script>
 
 <template>
@@ -62,35 +46,66 @@ const totalLabel = computed(() =>
       :aria-label="`查看 ${host} 的连接详情`"
       @click="$emit('open')"
     >
-      <span class="zd-connection-content">
-        <span class="zd-connection-title-row">
-          <strong class="zd-connection-host">{{ host }}</strong>
-          <span class="zd-mobile-pill">
-            <Globe2
-              class="zd-connection-avatar size-3"
-              aria-hidden="true"
-            />
-            {{ network }}
+      <span class="zd-connection-row">
+        <strong
+          class="zd-connection-host"
+          :title="host"
+        >
+          {{ host }}
+        </strong>
+        <span class="zd-connection-time">{{ valueOf(KEY.ConnectTime) }}</span>
+      </span>
+
+      <span class="zd-connection-row">
+        <span
+          class="zd-connection-network"
+          :title="network"
+        >
+          {{ network }}
+        </span>
+        <span class="zd-connection-traffic">
+          <span class="is-download">
+            <ArrowDownTrayIcon />
+            {{ valueOf(KEY.Download) }}
+          </span>
+          <span class="is-upload">
+            <ArrowUpTrayIcon />
+            {{ valueOf(KEY.Upload) }}
+          </span>
+        </span>
+      </span>
+
+      <span
+        class="zd-connection-route"
+        :class="{ 'has-close': canClose }"
+      >
+        <span class="zd-connection-traffic zd-connection-speeds">
+          <span class="is-download">
+            <ArrowDownIcon />
+            {{ valueOf(KEY.DlSpeed) }}
+          </span>
+          <span class="is-upload">
+            <ArrowUpIcon />
+            {{ valueOf(KEY.UlSpeed) }}
           </span>
         </span>
         <span class="zd-connection-chain">
-          {{ chains }}
-        </span>
-        <span class="zd-connection-meta">
-          <span>{{ rule }}</span>
-          <span
-            v-if="process && process !== '-'"
-            class="zd-connection-process"
+          <template
+            v-for="(name, index) in chains"
+            :key="index"
           >
-            {{ process }}
-          </span>
-        </span>
-
-        <span class="zd-connection-traffic">
-          <span class="is-download">↓ {{ downloadSpeedLabel }}/s</span>
-          <span class="is-upload">↑ {{ uploadSpeedLabel }}/s</span>
-          <span class="zd-connection-total">共 {{ totalLabel }}</span>
-          <span class="zd-connection-download">下载 {{ downloadLabel }}</span>
+            <template v-if="index">
+              <span class="sr-only">{{ ' → ' }}</span>
+              <ArrowRightCircleIcon class="zd-connection-arrow" />
+            </template>
+            <ProxyIcon
+              v-if="proxyMap[name]?.icon"
+              class="zd-connection-icon"
+              :icon="proxyMap[name].icon"
+              aria-hidden="true"
+            />
+            <span>{{ name }}</span>
+          </template>
         </span>
       </span>
     </button>
@@ -103,25 +118,22 @@ const totalLabel = computed(() =>
       :aria-label="`关闭 ${host} 的连接`"
       @click.stop="$emit('close')"
     >
-      <span
-        v-if="pending"
-        class="zd-connection-spinner"
-        aria-hidden="true"
-      />
-      <X
-        v-else
-        class="size-[17px]"
-      />
+      <span class="zd-connection-close-icon">
+        <span
+          v-if="pending"
+          class="zd-connection-spinner"
+          aria-hidden="true"
+        />
+        <XMarkIcon v-else />
+      </span>
     </button>
   </article>
 </template>
 
 <style scoped>
 .zd-connection-card {
-  display: flex;
-  min-height: 80px;
-  min-width: 0;
-  align-items: stretch;
+  --connection-text: var(--color-base-content, var(--zd-text));
+
   border-radius: 17px;
   transition:
     border-color 160ms ease,
@@ -133,170 +145,150 @@ const totalLabel = computed(() =>
 }
 
 .zd-connection-main {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  align-items: flex-start;
-  gap: 7px;
-  padding: 23px 4px 23px 10px;
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 5px 11px;
   border: 0;
-  color: inherit;
+  color: color-mix(in srgb, var(--connection-text) 65%, transparent);
   background: transparent;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 700;
   text-align: left;
 }
 
-.zd-connection-avatar {
-  color: var(--zd-cyan);
+.zd-connection-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.zd-connection-content {
-  display: flex;
+.zd-connection-host,
+.zd-connection-network {
   min-width: 0;
   flex: 1;
-  flex-direction: column;
-  gap: 4px;
-  font-weight: 600;
-}
-
-/* 首尾两行沿卡片边缘排布，避开中间的箭头和 44px 关闭热区。 */
-.zd-connection-title-row,
-.zd-connection-traffic {
-  position: absolute;
-  inset-inline: 10px;
-}
-
-.zd-connection-title-row {
-  top: 3px;
-  display: flex;
-  min-width: 0;
-  align-items: flex-start;
-  gap: 5px;
-}
-
-.zd-connection-title-row .zd-mobile-pill {
-  min-height: 14px;
-  gap: 3px;
-  padding: 0 6px;
-  font-size: 9.5px;
-  line-height: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .zd-connection-host {
-  min-width: 0;
-  flex: 1;
-  overflow: hidden;
-  color: var(--zd-text);
-  font-size: 12.5px;
-  line-height: 17px;
-  font-weight: 650;
-  text-overflow: ellipsis;
+  color: var(--connection-text);
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.zd-connection-time {
   white-space: nowrap;
-}
-
-.zd-connection-chain {
-  display: block;
-  /* 保留原图标和间距占用的宽度，使长链换行及卡片高度不变。 */
-  margin-right: 35px;
-  color: var(--zd-text-2);
-  font-size: 10.5px;
-  line-height: 14px;
-  overflow-wrap: anywhere;
-}
-
-.zd-connection-meta {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 6px;
-  color: var(--zd-text-3);
-  font-size: 10px;
-  line-height: 13px;
-}
-
-.zd-connection-meta > span {
-  min-width: 0;
-  flex: 1 1 auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.zd-connection-meta > span:first-child:not(:last-child) {
-  flex: 0 0 68%;
-}
-
-.zd-connection-process {
-  padding-left: 6px;
-  border-left: 1px solid var(--zd-divider);
-  color: var(--zd-text);
-  font-weight: 700;
 }
 
 .zd-connection-traffic {
-  bottom: 4px;
-  display: grid;
-  min-width: 0;
-  grid-template-columns: max-content max-content minmax(0, 1fr) max-content;
-  align-items: center;
-  gap: 6px;
-  font-size: 9.5px;
-  line-height: 13px;
+  display: flex;
+  max-width: 75%;
+  gap: 8px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
-}
-
-.zd-connection-traffic > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.zd-connection-traffic .is-download {
-  color: var(--zd-cyan);
+.zd-connection-traffic > span {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 3px;
+  overflow: hidden;
 }
 
-.zd-connection-traffic .is-upload {
-  color: var(--zd-violet);
+.zd-connection-traffic svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
 }
 
-.zd-connection-traffic .zd-connection-total {
-  color: var(--zd-text-3);
+.is-download svg {
+  color: var(--color-success, var(--zd-success));
 }
 
-.zd-connection-download {
-  color: var(--zd-text-2);
+.is-upload svg {
+  color: var(--color-info, var(--zd-cyan));
 }
 
-.zd-connection-main::after {
-  width: 7px;
-  height: 7px;
-  flex: 0 0 auto;
-  align-self: center;
-  margin-inline: 3px 4px;
-  border-top: 1.5px solid var(--zd-text-3);
-  border-right: 1.5px solid var(--zd-text-3);
-  content: '';
-  transform: rotate(45deg);
-}
-
-.zd-connection-close {
+/* 累计流量仍属详情按钮，避免点到它时误关连接。 */
+.zd-connection-row .zd-connection-traffic {
   position: relative;
+  z-index: 1;
+}
+
+.zd-connection-route {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* 速率只占策略链首行的右侧，长链续行可用整行宽度。 */
+.zd-connection-speeds {
+  float: right;
+  gap: 6px;
+  margin-left: 6px;
+}
+
+.zd-connection-route.has-close .zd-connection-speeds {
+  margin-right: 33px;
+}
+
+.zd-connection-speeds svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2;
+}
+
+.zd-connection-icon,
+.zd-connection-arrow {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.zd-connection-arrow {
+  width: 14px;
+  height: 14px;
+  margin-inline: 2px;
+}
+
+/* 44px 热区内的圆形按钮对齐第三行，长链换行时保持原位。 */
+.zd-connection-close {
+  position: absolute;
+  top: 34px;
+  right: 0;
   display: grid;
   width: 44px;
   height: 44px;
-  flex: 0 0 auto;
-  align-self: center;
   place-items: center;
-  margin-right: 3px;
-  border-radius: 13px;
-  color: var(--zd-text-3);
+  padding-top: 14px;
+  color: var(--connection-text);
+}
+
+.zd-connection-close-icon {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-base-200, var(--zd-muted));
+}
+
+.zd-connection-close-icon svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
 }
 
 .zd-connection-close:disabled {
   opacity: 0.5;
 }
 
-.zd-connection-close:hover:not(:disabled) {
+.zd-connection-close:hover:not(:disabled) .zd-connection-close-icon {
   color: var(--zd-danger);
   background: rgba(255, 116, 137, 0.08);
 }
@@ -313,6 +305,22 @@ const totalLabel = computed(() =>
 @keyframes zd-connection-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 340px) {
+  .zd-connection-main {
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+
+  .zd-connection-traffic {
+    gap: 6px;
+    font-size: 11px;
+  }
+
+  .zd-connection-route {
+    font-size: 11.5px;
   }
 }
 
