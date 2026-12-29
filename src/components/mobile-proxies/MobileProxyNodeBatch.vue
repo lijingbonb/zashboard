@@ -42,7 +42,7 @@ watchPostEffect((onCleanup) => {
   display: grid;
   flex: none;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 68px;
+  grid-auto-rows: 52px;
   gap: inherit;
 }
 

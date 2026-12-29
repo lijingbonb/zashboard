@@ -45,14 +45,13 @@ const chains = computed(
 )
 const network = computed(() => getNetworkTypeFromConnection(props.connection) || 'TCP')
 const process = computed(() => getProcessFromConnection(props.connection))
-const downloadSpeed = computed(() => props.connection.downloadSpeed)
-const uploadSpeed = computed(() => props.connection.uploadSpeed)
-const downloadLabel = computed(() => compactBytes(downloadSpeed.value))
-const uploadLabel = computed(() => compactBytes(uploadSpeed.value))
-const total = computed(
-  () => getConnectionDownload(props.connection) + getConnectionUpload(props.connection),
+const downloadSpeedLabel = computed(() => compactBytes(props.connection.downloadSpeed))
+const uploadSpeedLabel = computed(() => compactBytes(props.connection.uploadSpeed))
+const download = computed(() => getConnectionDownload(props.connection))
+const downloadLabel = computed(() => compactBytes(download.value))
+const totalLabel = computed(() =>
+  compactBytes(download.value + getConnectionUpload(props.connection)),
 )
-const totalLabel = computed(() => compactBytes(total.value))
 </script>
 
 <template>
@@ -63,17 +62,16 @@ const totalLabel = computed(() => compactBytes(total.value))
       :aria-label="`查看 ${host} 的连接详情`"
       @click="$emit('open')"
     >
-      <span
-        class="zd-connection-avatar"
-        aria-hidden="true"
-      >
-        <Globe2 class="size-[15px]" />
-      </span>
-
       <span class="zd-connection-content">
         <span class="zd-connection-title-row">
           <strong class="zd-connection-host">{{ host }}</strong>
-          <span class="zd-mobile-pill">{{ network }}</span>
+          <span class="zd-mobile-pill">
+            <Globe2
+              class="zd-connection-avatar size-3"
+              aria-hidden="true"
+            />
+            {{ network }}
+          </span>
         </span>
         <span class="zd-connection-chain">
           {{ chains }}
@@ -81,7 +79,7 @@ const totalLabel = computed(() => compactBytes(total.value))
         <span class="zd-connection-meta">
           <span>{{ rule }}</span>
           <span
-            v-if="process"
+            v-if="process && process !== '-'"
             class="zd-connection-process"
           >
             {{ process }}
@@ -89,9 +87,10 @@ const totalLabel = computed(() => compactBytes(total.value))
         </span>
 
         <span class="zd-connection-traffic">
-          <span class="is-download">↓ {{ downloadLabel }}/s</span>
-          <span class="is-upload">↑ {{ uploadLabel }}/s</span>
+          <span class="is-download">↓ {{ downloadSpeedLabel }}/s</span>
+          <span class="is-upload">↑ {{ uploadSpeedLabel }}/s</span>
           <span class="zd-connection-total">共 {{ totalLabel }}</span>
+          <span class="zd-connection-download">下载 {{ downloadLabel }}</span>
         </span>
       </span>
     </button>
@@ -139,7 +138,7 @@ const totalLabel = computed(() => compactBytes(total.value))
   flex: 1;
   align-items: flex-start;
   gap: 7px;
-  padding: 8px 4px 8px 10px;
+  padding: 23px 4px 23px 10px;
   border: 0;
   color: inherit;
   background: transparent;
@@ -147,17 +146,7 @@ const totalLabel = computed(() => compactBytes(total.value))
 }
 
 .zd-connection-avatar {
-  display: grid;
-  width: 28px;
-  height: 28px;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 1px solid rgba(102, 224, 255, 0.14);
-  border-radius: 10px;
   color: var(--zd-cyan);
-  background:
-    radial-gradient(circle at 26% 18%, rgba(102, 224, 255, 0.17), transparent 55%),
-    rgba(102, 224, 255, 0.075);
 }
 
 .zd-connection-content {
@@ -165,18 +154,28 @@ const totalLabel = computed(() => compactBytes(total.value))
   min-width: 0;
   flex: 1;
   flex-direction: column;
+  gap: 4px;
   font-weight: 600;
 }
 
+/* 首尾两行沿卡片边缘排布，避开中间的箭头和 44px 关闭热区。 */
+.zd-connection-title-row,
+.zd-connection-traffic {
+  position: absolute;
+  inset-inline: 10px;
+}
+
 .zd-connection-title-row {
+  top: 3px;
   display: flex;
   min-width: 0;
-  align-items: center;
+  align-items: flex-start;
   gap: 5px;
 }
 
 .zd-connection-title-row .zd-mobile-pill {
-  min-height: 18px;
+  min-height: 14px;
+  gap: 3px;
   padding: 0 6px;
   font-size: 9.5px;
   line-height: 12px;
@@ -196,7 +195,8 @@ const totalLabel = computed(() => compactBytes(total.value))
 
 .zd-connection-chain {
   display: block;
-  margin-top: 1px;
+  /* 保留原图标和间距占用的宽度，使长链换行及卡片高度不变。 */
+  margin-right: 35px;
   color: var(--zd-text-2);
   font-size: 10.5px;
   line-height: 14px;
@@ -208,7 +208,6 @@ const totalLabel = computed(() => compactBytes(total.value))
   min-width: 0;
   align-items: center;
   gap: 6px;
-  margin-top: 1px;
   color: var(--zd-text-3);
   font-size: 10px;
   line-height: 13px;
@@ -222,30 +221,24 @@ const totalLabel = computed(() => compactBytes(total.value))
   white-space: nowrap;
 }
 
-.zd-connection-meta > span:first-child {
-  flex: 0 0 60%;
-  max-width: 60%;
+.zd-connection-meta > span:first-child:not(:last-child) {
+  flex: 0 0 68%;
 }
 
-.zd-connection-meta > span:first-child:last-child {
-  flex: 1 1 auto;
-  max-width: none;
-}
-
-.zd-connection-meta > .zd-connection-process {
-  flex: 0 1 calc(40% - 6px);
-  max-width: calc(40% - 6px);
+.zd-connection-process {
   padding-left: 6px;
   border-left: 1px solid var(--zd-divider);
+  color: var(--zd-text);
+  font-weight: 700;
 }
 
 .zd-connection-traffic {
+  bottom: 4px;
   display: grid;
   min-width: 0;
-  grid-template-columns: max-content max-content minmax(0, 1fr);
+  grid-template-columns: max-content max-content minmax(0, 1fr) max-content;
   align-items: center;
   gap: 6px;
-  margin-top: 1px;
   font-size: 9.5px;
   line-height: 13px;
   font-variant-numeric: tabular-nums;
@@ -267,8 +260,11 @@ const totalLabel = computed(() => compactBytes(total.value))
 }
 
 .zd-connection-traffic .zd-connection-total {
-  text-align: right;
   color: var(--zd-text-3);
+}
+
+.zd-connection-download {
+  color: var(--zd-text-2);
 }
 
 .zd-connection-main::after {
@@ -284,6 +280,7 @@ const totalLabel = computed(() => compactBytes(total.value))
 }
 
 .zd-connection-close {
+  position: relative;
   display: grid;
   width: 44px;
   height: 44px;

@@ -101,12 +101,12 @@ const latencyLabel = computed(() => {
           class="zd-proxy-node-icon"
           aria-hidden="true"
         />
-        <span
-          class="zd-proxy-node-meta"
-          :title="typeDescription"
-        >
-          {{ typeDescription }}
-        </span>
+      </span>
+      <span
+        class="zd-proxy-node-meta"
+        :title="typeDescription"
+      >
+        {{ typeDescription }}
       </span>
       <span
         v-if="selecting"
@@ -144,7 +144,7 @@ const latencyLabel = computed(() => {
 
 <style scoped>
 .zd-proxy-node {
-  --node-heading-height: 40px;
+  --node-heading-height: 24px;
 
   position: relative;
   display: grid;
@@ -171,8 +171,9 @@ const latencyLabel = computed(() => {
   display: flex;
   min-width: 0;
   align-items: center;
+  gap: 4px;
   overflow: visible;
-  padding: 0 8px;
+  padding: 0 0 0 8px;
   border: 0;
   border-radius: 0 0 0 13px;
   color: inherit;
@@ -195,7 +196,7 @@ const latencyLabel = computed(() => {
   outline-offset: -2px;
 }
 
-/* Both text rows belong to selection, above the separate latency target. */
+/* The name spans both columns; only the lower right button tests latency. */
 .zd-proxy-node-heading {
   position: absolute;
   inset: 0 0 auto;
@@ -203,8 +204,8 @@ const latencyLabel = computed(() => {
   height: var(--node-heading-height);
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 1px 4px;
-  padding: 3px 8px 0;
+  gap: 4px;
+  padding: 4px 8px 0;
   border-radius: 13px 13px 0 0;
 }
 
@@ -230,7 +231,6 @@ const latencyLabel = computed(() => {
 }
 
 .zd-proxy-node-meta {
-  grid-column: 1 / -1;
   color: var(--zd-text-2);
   font-size: 10.5px;
   line-height: 16px;
@@ -239,7 +239,7 @@ const latencyLabel = computed(() => {
 
 .zd-proxy-node-latency {
   display: inline-flex;
-  min-width: 64px;
+  min-width: 52px;
   min-height: 26px;
   align-items: center;
   justify-content: flex-end;
