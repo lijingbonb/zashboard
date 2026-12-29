@@ -30,7 +30,8 @@ const props = defineProps<{
   name: string
   expanded: boolean
   latencyTestEnabled: boolean
-  activeTestKey: string | null
+  activeGroupTestKey: string | null
+  activeNodeTestKeys: ReadonlySet<string>
   selectingKey: string | null
 }>()
 
@@ -82,12 +83,15 @@ const selectionLockedReason = computed(() => {
 })
 const canSelectNodes = computed(() => !selectionLockedReason.value)
 
-const isTestingGroup = computed(() => props.activeTestKey === proxyGroupTestKey(props.name))
-const isAnyTesting = computed(() => props.activeTestKey !== null)
+const isTestingGroup = computed(() => props.activeGroupTestKey === proxyGroupTestKey(props.name))
 const isSelectingAny = computed(() => props.selectingKey !== null)
 const hasTestableNode = computed(() => allProxies.value.some((name) => isLatencyTestable(name)))
 const groupTestDisabled = computed(
-  () => !props.latencyTestEnabled || isAnyTesting.value || !hasTestableNode.value,
+  () =>
+    !props.latencyTestEnabled ||
+    props.activeGroupTestKey !== null ||
+    props.activeNodeTestKeys.size > 0 ||
+    !hasTestableNode.value,
 )
 
 const cardRef = ref<HTMLElement>()
@@ -378,9 +382,9 @@ const latencyButtonLabel = computed(() => {
             :selectable="canSelectNodes"
             :selecting="selectingKey === proxyNodeSelectKey(name, node)"
             :selection-busy="isSelectingAny"
-            :latency-testing="activeTestKey === proxyNodeTestKey(name, node)"
+            :latency-testing="activeNodeTestKeys.has(proxyNodeTestKey(name, node))"
             :latency-test-available="latencyTestEnabled && isLatencyTestable(node)"
-            :latency-test-busy="isAnyTesting"
+            :latency-test-busy="activeGroupTestKey !== null"
             @select="emit('selectNode', node)"
             @test="emit('testNode', node)"
           />

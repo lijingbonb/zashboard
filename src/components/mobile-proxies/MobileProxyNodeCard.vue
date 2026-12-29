@@ -120,6 +120,8 @@ const latencyLabel = computed(() => {
       class="zd-proxy-node-latency"
       :data-tone="tone"
       :disabled="latencyDisabled"
+      :aria-busy="latencyTesting"
+      :title="latencyTestAvailable ? `测试 ${name} 延迟` : undefined"
       :aria-label="
         latencyTestAvailable
           ? `测试 ${name} 延迟，当前${latency > 0 ? `${latency} 毫秒` : '尚未测速'}`
@@ -133,8 +135,8 @@ const latencyLabel = computed(() => {
         aria-hidden="true"
       />
       <Zap
-        v-else-if="latencyTestAvailable && latency <= 0"
-        class="size-3"
+        v-else-if="latencyTestAvailable"
+        class="size-3 shrink-0"
         aria-hidden="true"
       />
       <span>{{ latencyLabel }}</span>
@@ -159,10 +161,17 @@ const latencyLabel = computed(() => {
 }
 
 .zd-proxy-node.is-current {
-  background: var(--zd-selected);
+  border-color: color-mix(in srgb, var(--zd-blue) 56%, transparent);
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--zd-cyan) 16%, transparent),
+      color-mix(in srgb, var(--zd-blue) 24%, transparent)
+    ),
+    var(--zd-selected);
 }
 
-.zd-proxy-node.is-disabled {
+.zd-proxy-node.is-disabled:not(.is-current) .zd-proxy-node-main {
   opacity: 0.74;
 }
 
@@ -239,17 +248,18 @@ const latencyLabel = computed(() => {
 
 .zd-proxy-node-latency {
   display: inline-flex;
-  min-width: 52px;
+  min-width: 54px;
   min-height: 26px;
   align-items: center;
-  justify-content: flex-end;
-  gap: 3px;
-  padding: 0 6px 0 4px;
-  border: 0;
-  border-radius: 0 0 13px 0;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 3px;
+  border: solid transparent;
+  border-width: 2px 4px 3px 0;
+  border-radius: 12px;
   color: var(--zd-text-2);
-  background: transparent;
-  font-size: 11px;
+  background: color-mix(in srgb, currentColor 9%, var(--zd-solid)) padding-box;
+  font-size: 10.5px;
   line-height: 16px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
@@ -257,12 +267,16 @@ const latencyLabel = computed(() => {
 }
 
 .zd-proxy-node-latency:active:not(:disabled) {
-  background: rgba(137, 165, 255, 0.12);
+  background-color: color-mix(in srgb, currentColor 20%, var(--zd-solid));
 }
 
-.zd-proxy-node-latency:disabled {
+.zd-proxy-node-latency:disabled:not([aria-busy='true']) {
   cursor: default;
   opacity: 0.58;
+}
+
+.zd-proxy-node-latency[data-tone='none']:not(:disabled) {
+  color: var(--zd-cyan);
 }
 
 .zd-proxy-node-latency[data-tone='good'] {
@@ -290,6 +304,19 @@ const latencyLabel = computed(() => {
 @keyframes zd-proxy-node-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 340px) {
+  .zd-proxy-node-latency {
+    gap: 1px;
+    padding-inline: 2px;
+    font-size: 10px;
+  }
+
+  .zd-proxy-node-latency svg {
+    width: 10px;
+    height: 10px;
   }
 }
 

@@ -34,11 +34,12 @@ import { Button } from '@/components/ui/button'
 import { isProxyGroup } from '@/helper'
 import { notifyRequestError } from '@/helper/request-error'
 import { CircleAlert, Globe2, ListFilter, RefreshCw } from '@lucide/vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 
 const typeFilter = ref<GroupTypeFilter>('all')
 const expandedGroupName = ref<string | null>(null)
-const activeTestKey = ref<string | null>(null)
+const activeGroupTestKey = ref<string | null>(null)
+const activeNodeTestKeys = reactive(new Set<string>())
 const selectingKey = ref<string | null>(null)
 const chainSheetOpen = ref(false)
 const chainGroupName = ref('')
@@ -157,30 +158,33 @@ const refreshProxies = async () => {
 }
 
 const testGroup = async (groupName: string) => {
-  if (!latencyTestEnabled.value || activeTestKey.value !== null) return
+  if (!latencyTestEnabled.value || activeGroupTestKey.value !== null || activeNodeTestKeys.size) {
+    return
+  }
 
-  activeTestKey.value = proxyGroupTestKey(groupName)
+  activeGroupTestKey.value = proxyGroupTestKey(groupName)
   try {
     await proxyGroupLatencyTest(groupName, { showProgressToast: false })
   } catch (error) {
     notifyRequestError(error)
   } finally {
-    activeTestKey.value = null
+    activeGroupTestKey.value = null
   }
 }
 
 const testNode = async (groupName: string, nodeName: string) => {
-  if (!latencyTestEnabled.value || activeTestKey.value !== null || !isLatencyTestable(nodeName)) {
-    return
-  }
+  if (!latencyTestEnabled.value || activeGroupTestKey.value !== null) return
 
-  activeTestKey.value = proxyNodeTestKey(groupName, nodeName)
+  const key = proxyNodeTestKey(groupName, nodeName)
+  if (activeNodeTestKeys.has(key) || !isLatencyTestable(nodeName)) return
+
+  activeNodeTestKeys.add(key)
   try {
     await proxyLatencyTest(nodeName, getTestUrl(groupName))
   } catch (error) {
     notifyRequestError(error)
   } finally {
-    activeTestKey.value = null
+    activeNodeTestKeys.delete(key)
   }
 }
 
@@ -319,13 +323,14 @@ onMounted(() => {
             v-memo="[
               expandedGroupName === groupName,
               latencyTestEnabled,
-              activeTestKey,
+              activeGroupTestKey,
               expandedGroupName === groupName ? selectingKey : null,
             ]"
             :name="groupName"
             :expanded="expandedGroupName === groupName"
             :latency-test-enabled="latencyTestEnabled"
-            :active-test-key="activeTestKey"
+            :active-group-test-key="activeGroupTestKey"
+            :active-node-test-keys="activeNodeTestKeys"
             :selecting-key="expandedGroupName === groupName ? selectingKey : null"
             @toggle="toggleGroup(groupName)"
             @test-group="testGroup(groupName)"
