@@ -56,6 +56,7 @@ const mock = await createMockServer({
   logs: 1500,
   logIntervalMs: 25,
 })
+mock.activeConnections[0].chains = ['香港 01', 'ALL 延迟最低', 'DNS']
 const app = await serveDirectory(resolve(values.dist))
 const port = await findFreePort()
 const chrome = await launchChrome({ port })
@@ -82,10 +83,17 @@ const run = async () => {
     assert.notEqual(elapsed, null, `等待超时: ${expression}`)
   }
   const click = (selector) => evaluate(`document.querySelector('${selector}').click()`)
-  const checkBodyWeight = async (...selectors) => {
+  const checkBodyWeight = async (minimum, ...selectors) => {
     const weights = await evaluate(`${JSON.stringify(selectors)}.map(selector =>
       Number(getComputedStyle(document.querySelector(selector)).fontWeight))`)
-    weights.forEach((weight, i) => assert.ok(weight >= 600, `${selectors[i]} 字重仅为 ${weight}`))
+    weights.forEach((weight, i) =>
+      assert.ok(weight >= minimum, `${selectors[i]} 字重仅为 ${weight}`),
+    )
+  }
+  const checkSummaryGap = async (summary, control) => {
+    const gap = await evaluate(`document.querySelector('${control}').getBoundingClientRect().top -
+      document.querySelector('${summary}').getBoundingClientRect().bottom`)
+    assert.ok(gap > 0 && gap <= 8, `${summary} 与下方控件间距: ${gap}px`)
   }
   const scroll = async (fraction, selector = scroller) => {
     await evaluate(`(() => {
@@ -232,6 +240,7 @@ const run = async () => {
     return
   }
 
+  await checkSummaryGap('.zd-proxy-summary', '.zd-proxies-section .zd-mobile-chip')
   await benchmark('代理', '.zd-proxy-group')
   await openPanel()
   const height = await evaluate(`document.querySelector('${nodes}').scrollHeight`)
@@ -257,7 +266,13 @@ const run = async () => {
   await closePanel()
 
   await open('connections', '.zd-connection-card')
+  await checkSummaryGap('.zd-connections-summary', '.zd-connection-controls .zd-mobile-search')
+  assert.equal(
+    await evaluate(`document.querySelector('.zd-connection-chain').textContent.trim()`),
+    'DNS → ALL 延迟最低 → 香港 01',
+  )
   await checkBodyWeight(
+    600,
     '.zd-connection-chain',
     '.zd-connection-meta > span',
     '.zd-connection-process',
@@ -359,7 +374,7 @@ const run = async () => {
   await open('rules', '.zd-rule-card')
   const pageWidth = `Math.max(document.documentElement.scrollWidth, document.body.scrollWidth,
     document.querySelector('${scroller}').scrollWidth)`
-  const checkRulesLayout = async (cardSelector, groupCount, textSelector) => {
+  const checkRulesLayout = async (width, cardSelector, groupCount, textSelector) => {
     const layout = await evaluate(`(() => {
       const controls = document.querySelector('.zd-rules-controls')
       const rect = controls.getBoundingClientRect()
@@ -370,6 +385,10 @@ const run = async () => {
       const first = cards[0].getBoundingClientRect()
       return {
         controlsLeft: rect.left,
+        controlsHeight: rect.height,
+        controlsFit: [controls, ...controls.children].every(el =>
+          el.scrollWidth <= el.clientWidth || (el.matches('.zd-mobile-chip-scroll') &&
+            getComputedStyle(el).overflowX === 'auto')),
         cardLeft: first.left,
         gap: cards[1].getBoundingClientRect().top - first.bottom,
         pageScroll: page.scrollHeight > page.clientHeight && getComputedStyle(page).overflowY === 'auto',
@@ -392,13 +411,20 @@ const run = async () => {
         }),
       }
     })()`)
-    assert.ok(Math.abs(layout.controlsLeft - 16) <= 1)
+    const inset = width === 320 ? 12 : 16
+    const maxHeight = groupCount === 3 ? 170 : 120
+    assert.ok(Math.abs(layout.controlsLeft - inset) <= 1)
+    assert.ok(
+      layout.controlsHeight > 0 && layout.controlsHeight <= maxHeight,
+      `${width}px ${cardSelector} 筛选卡高度 ${layout.controlsHeight}px，要求 ≤ ${maxHeight}px`,
+    )
+    assert.ok(layout.controlsFit, `${width}px ${cardSelector} 筛选卡横向溢出`)
     assert.ok(Math.abs(layout.cardLeft - layout.controlsLeft) <= 1)
     assert.ok(layout.compact, `${cardSelector} 不是紧凑横条或操作区挤压正文`)
     assert.ok(Math.abs(layout.gap - 8) <= 1)
     assert.ok(layout.pageScroll)
     assert.equal(layout.listOverflow, 'visible')
-    assert.ok(layout.pageWidth <= viewport.width + 1)
+    assert.ok(layout.pageWidth <= width, `${width}px ${cardSelector} 页面宽 ${layout.pageWidth}px`)
     assert.equal(layout.groups.length, groupCount)
     for (const group of layout.groups) {
       assert.ok(Math.abs(group.left - 14) <= 1 && Math.abs(group.right - 14) <= 1)
@@ -411,19 +437,32 @@ const run = async () => {
       const [first, next] = document.querySelectorAll('${cardSelector}')
       return text.clientHeight > 18 && text.scrollWidth <= text.clientWidth + 1 &&
         next.getBoundingClientRect().top >= first.getBoundingClientRect().bottom + 7 &&
-        ${pageWidth} <= ${viewport.width + 1}
+        ${pageWidth} <= ${width}
     })()`)
     await click(body)
     await until(`document.querySelector('${cardSelector}').getBoundingClientRect().height <= 64`)
   }
   const viewTabs = '.zd-rules-controls [aria-label="规则视图切换"]'
-  await checkRulesLayout('.zd-rule-card', 3, '.zd-rule-card-payload')
-  await checkBodyWeight('.zd-rule-card-payload', '.zd-rule-card-proxy', '.zd-rule-card-metrics')
-  assert.ok(await evaluate(`document.querySelector('.zd-rule-card .zd-rule-update') !== null`))
-  await click(`${viewTabs} [role="tab"]:nth-child(2)`)
-  await until(`document.querySelector('.zd-provider-card')`)
-  await checkRulesLayout('.zd-provider-card', 1, '.zd-provider-name')
-  await checkBodyWeight('.zd-provider-count', '.zd-provider-meta', '.zd-provider-updated')
+  for (const width of [320, viewport.width]) {
+    await call('Emulation.setDeviceMetricsOverride', { ...viewport, width, deviceScaleFactor: 2 })
+    await until(`innerWidth === ${width}`)
+    await checkRulesLayout(width, '.zd-rule-card', 3, '.zd-rule-card-payload')
+    await checkBodyWeight(
+      600,
+      '.zd-rule-card-payload',
+      '.zd-rule-card-proxy',
+      '.zd-rule-card-metrics',
+    )
+    assert.ok(await evaluate(`document.querySelector('.zd-rule-card .zd-rule-update') !== null`))
+    await click(`${viewTabs} [role="tab"]:nth-child(2)`)
+    await until(`document.querySelector('.zd-provider-card')`)
+    await checkRulesLayout(width, '.zd-provider-card', 1, '.zd-provider-name')
+    if (width !== viewport.width) {
+      await click(`${viewTabs} [role="tab"]:first-child`)
+      await until(`document.querySelector('.zd-rule-card')`)
+    }
+  }
+  await checkBodyWeight(600, '.zd-provider-count', '.zd-provider-meta', '.zd-provider-updated')
   await scroll(1)
   await until(`document.querySelector('.zd-rules-list').textContent.includes('#24')`)
   await scroll(0)
@@ -442,7 +481,13 @@ const run = async () => {
   await until(`document.querySelector('.zd-rules-list').textContent.includes('#600')`)
 
   await open('logs', '.zd-log-row')
-  await checkBodyWeight('.zd-log-payload', '.zd-log-time')
+  await checkBodyWeight(
+    700,
+    '.zd-log-payload',
+    '.zd-log-time',
+    '.zd-log-seq',
+    '.zd-log-row .zd-mobile-pill',
+  )
   const logsLayout = await evaluate(`(() => {
     const page = document.querySelector('${scroller}')
     const controls = document.querySelector('.zd-logs-controls')

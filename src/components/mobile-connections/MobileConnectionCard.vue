@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { getConnectionDisplayValue } from '@/assembly/connections'
 import { compactBytes } from '@/components/mobile-dashboard/format'
+import { CONNECTIONS_TABLE_ACCESSOR_KEY as KEY } from '@/constant'
 import {
-  getChainsStringFromConnection,
   getConnectionDownload,
   getConnectionRule,
   getConnectionUpload,
@@ -10,6 +11,7 @@ import {
   getNetworkTypeFromConnection,
   getProcessFromConnection,
 } from '@/helper'
+import { proxyChainDirection } from '@/store/settings'
 import type { Connection } from '@/types'
 import { Globe2, X } from '@lucide/vue'
 import { computed } from 'vue'
@@ -32,7 +34,15 @@ const host = computed(
     '未知目标',
 )
 const rule = computed(() => getConnectionRule(props.connection) || '未匹配规则')
-const chains = computed(() => getChainsStringFromConnection(props.connection) || 'DIRECT')
+const chains = computed(
+  () =>
+    getConnectionDisplayValue(props.connection, KEY.Chains, {
+      // 与详情页一致，保留所有策略组；card 模式只显示首尾。
+      mode: 'table',
+      proxyChainDirection: proxyChainDirection.value,
+      showFullProxyChain: true,
+    }) || 'DIRECT',
+)
 const network = computed(() => getNetworkTypeFromConnection(props.connection) || 'TCP')
 const process = computed(() => getProcessFromConnection(props.connection))
 const downloadSpeed = computed(() => props.connection.downloadSpeed)
@@ -186,13 +196,11 @@ const totalLabel = computed(() => compactBytes(total.value))
 
 .zd-connection-chain {
   display: block;
-  overflow: hidden;
   margin-top: 1px;
   color: var(--zd-text-2);
   font-size: 10.5px;
   line-height: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .zd-connection-meta {

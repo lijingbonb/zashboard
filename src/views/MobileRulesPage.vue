@@ -334,39 +334,25 @@ onMounted(() => {
           :aria-label="view === 'rules' ? '搜索规则' : '搜索规则集'"
         />
 
-        <div
+        <MobileFilterChips
           v-if="hasProviders"
-          class="zd-rules-filter-group"
-        >
-          <span class="zd-rules-filter-label">数据视图</span>
-          <MobileFilterChips
-            v-model="view"
-            :options="viewOptions"
-            ariaLabel="规则视图切换"
-          />
-        </div>
+          v-model="view"
+          :options="viewOptions"
+          ariaLabel="规则视图切换"
+        />
 
         <template v-if="view === 'rules'">
-          <div class="zd-rules-filter-group">
-            <span class="zd-rules-filter-label">规则类型</span>
-            <MobileFilterChips
-              v-model="typeFilter"
-              :options="typeOptions"
-              ariaLabel="规则类型筛选"
-            />
-          </div>
-
-          <div
+          <MobileFilterChips
+            v-model="typeFilter"
+            :options="typeOptions"
+            ariaLabel="规则类型筛选"
+          />
+          <MobileFilterChips
             v-if="hasRuleState"
-            class="zd-rules-filter-group"
-          >
-            <span class="zd-rules-filter-label">启停状态</span>
-            <MobileFilterChips
-              v-model="statusFilter"
-              :options="statusOptions"
-              ariaLabel="规则状态筛选"
-            />
-          </div>
+            v-model="statusFilter"
+            :options="statusOptions"
+            ariaLabel="规则状态筛选"
+          />
         </template>
 
         <div
@@ -535,29 +521,28 @@ onMounted(() => {
 .zd-rules-controls {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 14px;
+  gap: 4px;
+  padding: 5px 14px;
+}
+
+.zd-rules-controls :deep(.zd-mobile-search) {
+  min-width: 0;
+  min-height: 36px;
+  border-radius: 14px;
 }
 
 .zd-rules-controls :deep(.zd-mobile-chip-scroll) {
-  margin-inline: 0;
-  padding-inline: 0;
-}
-
-.zd-rules-filter-group {
-  display: flex;
   min-width: 0;
-  flex-direction: column;
   gap: 6px;
+  margin-inline: 0;
+  padding: 0;
 }
 
-.zd-rules-filter-label {
-  padding-left: 2px;
-  color: var(--zd-text-3);
-  font-size: 10px;
-  line-height: 14px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
+.zd-rules-controls :deep(.zd-mobile-chip) {
+  min-height: 32px;
+  gap: 4px;
+  padding-inline: 9px;
+  border-radius: 12px;
 }
 
 .zd-rules-provider-tools {
@@ -565,8 +550,7 @@ onMounted(() => {
   min-width: 0;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding-top: 2px;
+  gap: 8px;
 }
 
 .zd-rules-provider-copy {
@@ -577,7 +561,7 @@ onMounted(() => {
   display: block;
   color: var(--zd-text);
   font-size: 12.5px;
-  line-height: 18px;
+  line-height: 16px;
   font-weight: 600;
 }
 
@@ -590,7 +574,7 @@ onMounted(() => {
 }
 
 .zd-rules-update-all {
-  min-height: 38px;
+  min-height: 32px;
   flex: 0 0 auto;
   border-radius: 13px;
 }

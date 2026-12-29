@@ -233,7 +233,7 @@ watch([query, networkFilter], () => {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin-bottom: -6px;
+  margin-block: -6px;
 }
 
 .zd-connection-load-more {

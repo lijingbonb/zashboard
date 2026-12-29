@@ -422,8 +422,8 @@ onMounted(() => {
 }
 
 .zd-proxies-section > .zd-mobile-chip-scroll {
-  margin-inline: 0;
-  padding: 2px 0 6px;
+  margin: -6px 0 0;
+  padding: 0 0 6px;
   border-bottom: 1px solid var(--zd-divider);
 }
 
