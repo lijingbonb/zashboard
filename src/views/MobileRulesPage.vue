@@ -1,32 +1,113 @@
 <script setup lang="ts">
 import { can } from '@/assembly/backend'
-import { fetchRules, ruleProviderList, updateRuleProvider } from '@/assembly/rules'
+import { fetchRules, ruleProviderList, rules, updateRuleProvider } from '@/assembly/rules'
 import MobileAppPage from '@/components/mobile-app/MobileAppPage.vue'
 import MobileEmptyState from '@/components/mobile-app/MobileEmptyState.vue'
+import MobileFilterChips, {
+  type MobileFilterOption,
+} from '@/components/mobile-app/MobileFilterChips.vue'
+import MobilePageHeader from '@/components/mobile-app/MobilePageHeader.vue'
 import MobileSearchField from '@/components/mobile-app/MobileSearchField.vue'
 import MobileVirtualList from '@/components/mobile-app/MobileVirtualList.vue'
 import MobileReveal from '@/components/mobile-dashboard/MobileReveal.vue'
+import MobileRuleCard from '@/components/mobile-rules/MobileRuleCard.vue'
 import MobileRuleProviderCard from '@/components/mobile-rules/MobileRuleProviderCard.vue'
 import { Button } from '@/components/ui/button'
+import {
+  isRuleDisabled,
+  isUpdateableRuleSet,
+  toggleRuleDisabledWithSideEffects,
+} from '@/helper/rules'
 import { notifyRequestError } from '@/helper/request-error'
-import type { RuleProvider } from '@/types'
-import { ScrollText, SearchX } from '@lucide/vue'
-import { computed, onMounted, reactive, ref } from 'vue'
+import type { Rule, RuleProvider } from '@/types'
+import { RefreshCw, ScrollText, SearchX } from '@lucide/vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
+type RuleView = 'rules' | 'providers'
+type RuleStatusFilter = 'all' | 'enabled' | 'disabled'
+type RuleEntry = {
+  key: string
+  rule: Rule
+  position: number
+}
 type ProviderEntry = {
   key: string
   provider: RuleProvider
   position: number
 }
 
-const entryKey = (entry: ProviderEntry) => entry.key
+const ALL_TYPES = '__all__'
+const EMPTY_TYPE = '__empty__'
+const entryKey = (entry: RuleEntry | ProviderEntry) => entry.key
+
 const query = ref('')
+const view = ref<RuleView>('rules')
+const typeFilter = ref(ALL_TYPES)
+const statusFilter = ref<RuleStatusFilter>('all')
 const refreshing = ref(false)
 const loadFailed = ref(false)
-const updatingProviders = reactive(new Set<string>())
+const updatingAllProviders = ref(false)
+const updatingProviders = ref(new Set<string>())
+const togglingRules = ref(new Set<string>())
+
+const isRuleToggleable = (rule: Rule) => Boolean(rule.uuid || rule.extra)
+const isRuleEnabled = (rule: Rule) => isRuleToggleable(rule) && !isRuleDisabled(rule)
+const isRuleDisabledEntry = (rule: Rule) => isRuleToggleable(rule) && Boolean(isRuleDisabled(rule))
+
+const normalizedQuery = computed(() => query.value.trim().toLowerCase())
+const hasProviders = computed(() => ruleProviderList.value.length > 0)
+const hasRuleState = computed(() => rules.value.some(isRuleToggleable))
+const canUpdateProviders = computed(() => can('ruleProviders'))
+const updatableProviders = computed(() =>
+  ruleProviderList.value.filter((provider) => provider.vehicleType !== 'Inline'),
+)
+const canUpdateAllProviders = computed(
+  () => canUpdateProviders.value && updatableProviders.value.length > 0,
+)
+const isAnyProviderUpdating = computed(
+  () => updatingAllProviders.value || updatingProviders.value.size > 0,
+)
+
+const ruleEntries = computed<RuleEntry[]>(() =>
+  rules.value.map((rule, index) => ({
+    key: `${index}:${rule.index}:${rule.uuid || `${rule.type}:${rule.proxy}`}`,
+    rule,
+    position: index + 1,
+  })),
+)
+
+const matchesType = (rule: Rule) => {
+  if (typeFilter.value === ALL_TYPES) return true
+  if (typeFilter.value === EMPTY_TYPE) return !rule.type
+  return rule.type === typeFilter.value.slice('type:'.length)
+}
+
+const matchesStatus = (rule: Rule) => {
+  if (statusFilter.value === 'all') return true
+  if (!isRuleToggleable(rule)) return false
+  const disabled = Boolean(isRuleDisabled(rule))
+  return statusFilter.value === 'disabled' ? disabled : !disabled
+}
+
+const matchesRuleQuery = (rule: Rule) => {
+  const keyword = normalizedQuery.value
+  if (!keyword) return true
+  return [rule.type, rule.payload, rule.proxy].some((value) =>
+    value.toLowerCase().includes(keyword),
+  )
+}
+
+const filteredRuleEntries = computed(() => {
+  if (typeFilter.value === ALL_TYPES && statusFilter.value === 'all' && !normalizedQuery.value) {
+    return ruleEntries.value
+  }
+  return ruleEntries.value.filter(({ rule }) => {
+    return matchesType(rule) && matchesStatus(rule) && matchesRuleQuery(rule)
+  })
+})
 
 const filteredProviderEntries = computed<ProviderEntry[]>(() => {
-  const keyword = query.value.trim().toLowerCase()
+  const keyword = normalizedQuery.value
   return ruleProviderList.value
     .map((provider, index) => ({
       key: `${index}:${provider.name}`,
@@ -41,8 +122,80 @@ const filteredProviderEntries = computed<ProviderEntry[]>(() => {
     })
 })
 
+const viewOptions = computed<MobileFilterOption<RuleView>[]>(() => {
+  const options: MobileFilterOption<RuleView>[] = [
+    { value: 'rules', label: '规则', count: rules.value.length },
+  ]
+  if (hasProviders.value) {
+    options.push({
+      value: 'providers',
+      label: '规则集',
+      count: ruleProviderList.value.length,
+    })
+  }
+  return options
+})
+
+const typeOptions = computed<MobileFilterOption<string>[]>(() => {
+  const counts = new Map<string, number>()
+  for (const rule of rules.value) {
+    counts.set(rule.type, (counts.get(rule.type) ?? 0) + 1)
+  }
+
+  const options: MobileFilterOption<string>[] = [
+    { value: ALL_TYPES, label: '全部', count: rules.value.length },
+  ]
+  for (const [type, count] of counts) {
+    options.push({
+      value: type ? `type:${type}` : EMPTY_TYPE,
+      label: type || '未分类',
+      count,
+    })
+  }
+  return options
+})
+
+const statusOptions = computed<MobileFilterOption<RuleStatusFilter>[]>(() => {
+  const enabled = rules.value.filter(isRuleEnabled).length
+  const disabled = rules.value.filter(isRuleDisabledEntry).length
+  return [
+    { value: 'all', label: '全部', count: rules.value.length },
+    { value: 'enabled', label: '启用', count: enabled },
+    { value: 'disabled', label: '停用', count: disabled },
+  ]
+})
+
+const providerToolDescription = computed(() => {
+  if (!canUpdateProviders.value) return '当前后端不支持更新规则集'
+  if (!updatableProviders.value.length) return '当前规则集均为内联来源'
+  return '更新所有非内联规则集'
+})
+
 const canUpdateProvider = (provider: RuleProvider) =>
-  can('ruleProviders') && provider.vehicleType !== 'Inline'
+  canUpdateProviders.value && provider.vehicleType !== 'Inline'
+const canUpdateRuleSet = (rule: Rule) => canUpdateProviders.value && isUpdateableRuleSet(rule)
+const isProviderUpdating = (name: string) =>
+  updatingAllProviders.value || updatingProviders.value.has(name)
+
+const setRulePending = (key: string, pending: boolean) => {
+  const next = new Set(togglingRules.value)
+  if (pending) next.add(key)
+  else next.delete(key)
+  togglingRules.value = next
+}
+
+const setProviderPending = (name: string, pending: boolean) => {
+  const next = new Set(updatingProviders.value)
+  if (pending) next.add(name)
+  else next.delete(name)
+  updatingProviders.value = next
+}
+
+const resetFilters = () => {
+  query.value = ''
+  typeFilter.value = ALL_TYPES
+  statusFilter.value = 'all'
+}
 
 const refreshRules = async () => {
   if (refreshing.value) return
@@ -58,147 +211,375 @@ const refreshRules = async () => {
   }
 }
 
-const updateProvider = async (provider: RuleProvider) => {
-  const { name } = provider
-  if (!canUpdateProvider(provider) || updatingProviders.has(name)) return
+const toggleRule = async (entry: RuleEntry) => {
+  if (!isRuleToggleable(entry.rule) || togglingRules.value.has(entry.key)) return
+  setRulePending(entry.key, true)
+  try {
+    await toggleRuleDisabledWithSideEffects(entry.rule)
+  } catch (error) {
+    notifyRequestError(error)
+  } finally {
+    setRulePending(entry.key, false)
+  }
+}
 
-  updatingProviders.add(name)
+const updateProvider = async (name: string) => {
+  if (
+    !canUpdateProviders.value ||
+    updatingAllProviders.value ||
+    updatingProviders.value.has(name)
+  ) {
+    return
+  }
+
+  setProviderPending(name, true)
   try {
     await updateRuleProvider(name)
     await fetchRules()
   } catch (error) {
     notifyRequestError(error)
   } finally {
-    updatingProviders.delete(name)
+    setProviderPending(name, false)
   }
 }
 
-onMounted(refreshRules)
+const updateAllProviders = async () => {
+  if (!canUpdateAllProviders.value || isAnyProviderUpdating.value) return
+
+  const names = updatableProviders.value.map((provider) => provider.name)
+  if (!names.length) return
+
+  updatingAllProviders.value = true
+  const pending = new Set(updatingProviders.value)
+  for (const name of names) pending.add(name)
+  updatingProviders.value = pending
+
+  try {
+    const results = await Promise.allSettled(names.map((name) => updateRuleProvider(name)))
+
+    try {
+      await fetchRules()
+      loadFailed.value = false
+    } catch (error) {
+      loadFailed.value = true
+      notifyRequestError(error)
+    }
+
+    const failed = results.find(
+      (result): result is PromiseRejectedResult => result.status === 'rejected',
+    )
+    if (failed) notifyRequestError(failed.reason)
+  } finally {
+    const remaining = new Set(updatingProviders.value)
+    for (const name of names) remaining.delete(name)
+    updatingProviders.value = remaining
+    updatingAllProviders.value = false
+  }
+}
+
+watch(typeOptions, (options) => {
+  if (!options.some((option) => option.value === typeFilter.value)) {
+    typeFilter.value = ALL_TYPES
+  }
+})
+
+watch(hasRuleState, (value) => {
+  if (!value) statusFilter.value = 'all'
+})
+
+watch(hasProviders, (value) => {
+  if (!value && view.value === 'providers') view.value = 'rules'
+})
+
+onMounted(() => {
+  void refreshRules()
+})
 </script>
 
 <template>
-  <MobileAppPage
-    active="rules"
-    class="zd-rules-page"
-  >
+  <MobileAppPage active="rules">
     <MobileReveal :index="0">
-      <MobileSearchField
-        v-model="query"
-        placeholder="搜索规则集、行为或来源"
-        aria-label="搜索规则集"
-      />
+      <MobilePageHeader
+        title="规则"
+        subtitle="查看规则匹配、出站策略与规则集"
+        :icon="ScrollText"
+      >
+        <template #actions>
+          <span
+            class="zd-mobile-pill"
+            data-tone="info"
+          >
+            {{ rules.length }} 条
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            class="zd-rules-refresh"
+            :disabled="refreshing"
+            :aria-label="refreshing ? '正在刷新规则' : '刷新规则'"
+            @click="refreshRules"
+          >
+            <RefreshCw :class="{ 'zd-spin': refreshing }" />
+          </Button>
+        </template>
+      </MobilePageHeader>
+    </MobileReveal>
+
+    <MobileReveal :index="1">
+      <section class="zd-mobile-card zd-rules-controls">
+        <MobileSearchField
+          v-model="query"
+          :placeholder="view === 'rules' ? '搜索类型、匹配内容或策略' : '搜索规则集、行为或来源'"
+          :aria-label="view === 'rules' ? '搜索规则' : '搜索规则集'"
+        />
+
+        <MobileFilterChips
+          v-if="hasProviders"
+          v-model="view"
+          :options="viewOptions"
+          ariaLabel="规则视图切换"
+        />
+
+        <template v-if="view === 'rules'">
+          <MobileFilterChips
+            v-model="typeFilter"
+            :options="typeOptions"
+            ariaLabel="规则类型筛选"
+          />
+          <MobileFilterChips
+            v-if="hasRuleState"
+            v-model="statusFilter"
+            :options="statusOptions"
+            ariaLabel="规则状态筛选"
+          />
+        </template>
+
+        <div
+          v-else
+          class="zd-rules-provider-tools"
+        >
+          <div class="zd-rules-provider-copy">
+            <strong>规则集来源</strong>
+            <span>{{ providerToolDescription }}</span>
+          </div>
+          <Button
+            v-if="canUpdateAllProviders"
+            type="button"
+            variant="glass"
+            size="sm"
+            class="zd-mobile-button-soft zd-rules-update-all"
+            :disabled="isAnyProviderUpdating"
+            @click="updateAllProviders"
+          >
+            <RefreshCw :class="{ 'zd-spin': updatingAllProviders }" />
+            {{ updatingAllProviders ? '更新中' : '全部更新' }}
+          </Button>
+        </div>
+      </section>
     </MobileReveal>
 
     <div class="zd-mobile-section-label">
-      <span>规则集列表</span>
-      <small>{{ filteredProviderEntries.length }} / {{ ruleProviderList.length }}</small>
+      <span>{{ view === 'rules' ? '规则列表' : '规则集列表' }}</span>
+      <small v-if="view === 'rules'"> {{ filteredRuleEntries.length }} / {{ rules.length }} </small>
+      <small v-else> {{ filteredProviderEntries.length }} / {{ ruleProviderList.length }} </small>
     </div>
 
-    <MobileReveal :index="1">
-      <MobileVirtualList
-        v-if="filteredProviderEntries.length"
-        v-slot="{ item: entry }"
-        class="zd-rules-list"
-        :items="filteredProviderEntries"
-        :item-key="entryKey"
-        :estimate-size="62"
-        :gap="8"
-      >
-        <MobileRuleProviderCard
-          :provider="entry.provider"
-          :position="entry.position"
-          :can-update="canUpdateProvider(entry.provider)"
-          :updating="updatingProviders.has(entry.provider.name)"
-          @update="updateProvider(entry.provider)"
-        />
-      </MobileVirtualList>
+    <MobileReveal
+      :index="2"
+      class="zd-rules-results"
+    >
+      <template v-if="view === 'rules'">
+        <MobileVirtualList
+          v-if="filteredRuleEntries.length"
+          v-slot="{ item: entry }"
+          class="zd-rules-list"
+          :items="filteredRuleEntries"
+          :item-key="entryKey"
+          :estimate-size="62"
+          :gap="8"
+        >
+          <MobileRuleCard
+            :rule="entry.rule"
+            :position="entry.position"
+            :enabled="isRuleEnabled(entry.rule)"
+            :can-toggle="isRuleToggleable(entry.rule)"
+            :can-update="canUpdateRuleSet(entry.rule)"
+            :toggling="togglingRules.has(entry.key)"
+            :updating="updatingProviders.has(entry.rule.payload)"
+            @toggle="toggleRule(entry)"
+            @update="updateProvider(entry.rule.payload)"
+          />
+        </MobileVirtualList>
 
-      <section
-        v-else
-        class="zd-mobile-card"
-      >
-        <MobileEmptyState
-          v-if="refreshing && !ruleProviderList.length"
-          :icon="ScrollText"
-          title="正在读取规则集"
-          description="正在从当前后端同步规则集数据。"
-        />
-        <MobileEmptyState
-          v-else-if="loadFailed && !ruleProviderList.length"
-          :icon="ScrollText"
-          title="规则集读取失败"
-          description="检查后端连接后重试。"
-        >
-          <Button
-            type="button"
-            variant="glass"
-            size="sm"
-            class="zd-mobile-button-soft"
-            @click="refreshRules"
-          >
-            重新加载
-          </Button>
-        </MobileEmptyState>
-        <MobileEmptyState
-          v-else-if="!ruleProviderList.length"
-          :icon="ScrollText"
-          title="暂无规则集"
-          description="当前后端没有返回规则集数据。"
-        />
-        <MobileEmptyState
+        <section
           v-else
-          :icon="SearchX"
-          title="没有匹配的规则集"
-          description="换个关键词再试试。"
+          class="zd-mobile-card"
         >
-          <Button
-            type="button"
-            variant="glass"
-            size="sm"
-            class="zd-mobile-button-soft"
-            @click="query = ''"
+          <MobileEmptyState
+            v-if="refreshing && !rules.length && !loadFailed"
+            :icon="ScrollText"
+            title="正在读取规则"
+            description="正在从当前后端同步规则数据。"
+          />
+          <MobileEmptyState
+            v-else-if="loadFailed && !rules.length"
+            :icon="ScrollText"
+            title="规则读取失败"
+            description="检查后端连接后重试。"
           >
-            清空搜索
-          </Button>
-        </MobileEmptyState>
-      </section>
+            <Button
+              type="button"
+              variant="glass"
+              size="sm"
+              class="zd-mobile-button-soft"
+              @click="refreshRules"
+            >
+              重新加载
+            </Button>
+          </MobileEmptyState>
+          <MobileEmptyState
+            v-else-if="!rules.length"
+            :icon="ScrollText"
+            title="暂无规则"
+            description="当前后端没有返回规则数据。"
+          />
+          <MobileEmptyState
+            v-else
+            :icon="SearchX"
+            title="没有匹配的规则"
+            description="换个关键词或筛选条件再试试。"
+          >
+            <Button
+              type="button"
+              variant="glass"
+              size="sm"
+              class="zd-mobile-button-soft"
+              @click="resetFilters"
+            >
+              重置筛选
+            </Button>
+          </MobileEmptyState>
+        </section>
+      </template>
+
+      <template v-else>
+        <MobileVirtualList
+          v-if="filteredProviderEntries.length"
+          v-slot="{ item: entry }"
+          class="zd-rules-list"
+          :items="filteredProviderEntries"
+          :item-key="entryKey"
+          :estimate-size="62"
+          :gap="8"
+        >
+          <MobileRuleProviderCard
+            :provider="entry.provider"
+            :position="entry.position"
+            :can-update="canUpdateProvider(entry.provider)"
+            :updating="isProviderUpdating(entry.provider.name)"
+            @update="updateProvider(entry.provider.name)"
+          />
+        </MobileVirtualList>
+
+        <section
+          v-else
+          class="zd-mobile-card"
+        >
+          <MobileEmptyState
+            :icon="SearchX"
+            title="没有匹配的规则集"
+            description="换个关键词再试试。"
+          >
+            <Button
+              type="button"
+              variant="glass"
+              size="sm"
+              class="zd-mobile-button-soft"
+              @click="query = ''"
+            >
+              清空搜索
+            </Button>
+          </MobileEmptyState>
+        </section>
+      </template>
     </MobileReveal>
   </MobileAppPage>
 </template>
 
 <style scoped>
-/* Read the WebView's Monet tokens directly, so late palette changes also apply. */
-.zd-rules-page {
-  --zd-bg: var(--primaryContainer, #e0f2f4);
-  --zd-canvas: linear-gradient(165deg, var(--zd-bg), var(--secondaryContainer, #e2f0f3));
-  --zd-cyan: var(--primary, #11666d);
-  --zd-selected: var(--zd-bg);
-  --zd-selected-text: var(--onPrimaryContainer, var(--zd-cyan));
-  --zd-selected-border: color-mix(in srgb, var(--zd-cyan) 55%, transparent);
-  --zd-border: color-mix(in srgb, var(--zd-cyan) 16%, transparent);
-  --zd-muted: color-mix(in srgb, var(--zd-cyan) 8%, transparent);
+.zd-rules-refresh {
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--zd-border);
+  border-radius: 15px;
+  color: var(--zd-text-2);
+  background: var(--zd-glass-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-[data-mobile-scheme='dark'] .zd-rules-page {
-  --zd-bg: #091416;
-  --zd-cyan: var(--primary, #a1e0e3);
-  --zd-canvas: linear-gradient(165deg, var(--zd-muted), transparent);
-  --zd-selected: color-mix(in srgb, var(--zd-cyan) 16%, transparent);
-  --zd-selected-text: var(--zd-cyan);
+.zd-rules-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px 14px;
 }
 
-.zd-rules-page :deep(.zd-mobile-search-icon) {
-  color: var(--zd-cyan);
+.zd-rules-controls :deep(.zd-mobile-search) {
+  min-width: 0;
+  min-height: 36px;
+  border-radius: 14px;
 }
 
-.zd-rules-page :deep(.zd-mobile-search:focus-within) {
-  box-shadow: 0 0 0 3px var(--zd-muted);
+.zd-rules-controls :deep(.zd-mobile-chip-scroll) {
+  min-width: 0;
+  gap: 6px;
+  margin-inline: 0;
+  padding: 0;
 }
 
-.zd-rules-page :deep(.zd-mobile-search-clear),
-.zd-rules-page :deep(.zd-provider-card .zd-provider-update) {
-  border-color: var(--zd-border);
-  color: var(--zd-cyan);
-  background: var(--zd-selected);
+.zd-rules-controls :deep(.zd-mobile-chip) {
+  min-height: 32px;
+  gap: 4px;
+  padding-inline: 9px;
+  border-radius: 12px;
+}
+
+.zd-rules-provider-tools {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.zd-rules-provider-copy {
+  min-width: 0;
+}
+
+.zd-rules-provider-copy strong {
+  display: block;
+  color: var(--zd-text);
+  font-size: 12.5px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+.zd-rules-provider-copy span {
+  display: block;
+  margin-top: 1px;
+  color: var(--zd-text-3);
+  font-size: 10.5px;
+  line-height: 15px;
+}
+
+.zd-rules-update-all {
+  min-height: 32px;
+  flex: 0 0 auto;
+  border-radius: 13px;
+}
+
+.zd-rules-results {
+  min-width: 0;
 }
 </style>
