@@ -192,9 +192,10 @@ const metrics = computed(() => {
   z-index: 1;
   width: 15px;
   height: 15px;
+  transform: translateX(-6.5px);
 }
 
 .zd-rule-card-toggle :deep(.zd-mobile-switch[data-state='checked'] .zd-mobile-switch-thumb) {
-  transform: translateX(13px);
+  transform: translateX(6.5px);
 }
 </style>
