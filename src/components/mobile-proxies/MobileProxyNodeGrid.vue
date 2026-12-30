@@ -13,11 +13,6 @@ const moving = useCollapseTransition()
 const batchSize = 12
 const prefetchStep = 4
 const providerOrder = new Intl.Collator('zh-CN', { numeric: true })
-// Use only the direct selection. Never promote a subgroup's leaf or a built-in action.
-const currentNode = computed(() => {
-  const name = props.currentName
-  return name && !isProxyGroup(name) && props.nodes.includes(name) ? name : ''
-})
 
 const sections = computed(() => {
   const providers = new Map(proxyProviederList.value.map((provider) => [provider.name, provider]))
@@ -31,20 +26,25 @@ const sections = computed(() => {
     return providerOrder.compare(a.providerName, b.providerName)
   })
 
+  // Promote only the directly selected node within its own section before batching.
+  const current = props.currentName
+  if (current && !isProxyGroup(current)) {
+    const group = groups.find(({ proxies }) => proxies.includes(current))
+    if (group) {
+      group.proxies = [current, ...group.proxies.filter((name) => name !== current)]
+    }
+  }
+
   // null denotes the subgroup section; an empty name denotes unassigned nodes.
   const ordered = subgroups.length
     ? [{ providerName: null, proxies: subgroups }, ...groups]
     : groups
 
   // Share the first-paint budget across all sections.
-  let offset = currentNode.value ? 1 : 0
+  let offset = 0
   return ordered.map(({ providerName, proxies }) => {
-    // Move the selected card out of its batch, but keep it in the provider counts.
-    const remaining = currentNode.value
-      ? proxies.filter((name) => name !== currentNode.value)
-      : proxies
     const initial = offset < batchSize
-    offset += remaining.length
+    offset += proxies.length
     return {
       providerName,
       title: providerName === null ? '策略组' : providerName || '其他',
@@ -52,19 +52,10 @@ const sections = computed(() => {
         ? formatProviderSubscription(providers.get(providerName)?.subscriptionInfo)
         : null,
       count: proxies.length,
-      batches: chunk(remaining, batchSize),
+      batches: chunk(proxies, batchSize),
       initial,
     }
   })
-})
-
-const visibleSections = computed(() => sections.value.filter((section) => section.batches.length))
-
-const providerSummary = computed(() => {
-  const named = sections.value.filter((section) => section.providerName)
-  if (!named.length) return ''
-  const count = named.reduce((total, section) => total + section.count, 0)
-  return `${named.length} 家 · ${count} 个节点`
 })
 
 // Each batch owns its render effect. Filling one row doesn't diff the cards already on screen.
@@ -126,24 +117,11 @@ watchPostEffect((onCleanup) => {
 
 <template>
   <div
-    v-if="providerSummary"
-    class="zd-proxy-provider-summary"
-  >
-    <strong>提供商总结</strong>
-    <span>{{ providerSummary }}</span>
-  </div>
-  <div
     ref="grid"
     class="zd-proxy-node-list"
   >
-    <div
-      v-if="currentNode"
-      class="zd-proxy-current-node"
-    >
-      <slot :node="currentNode" />
-    </div>
     <section
-      v-for="section in visibleSections"
+      v-for="section in sections"
       :key="section.providerName ?? 0"
       class="zd-proxy-provider-section"
       :aria-label="section.title"
@@ -190,12 +168,6 @@ watchPostEffect((onCleanup) => {
   scrollbar-width: thin;
 }
 
-.zd-proxy-current-node {
-  display: grid;
-  flex: none;
-  grid-auto-rows: 52px;
-}
-
 .zd-proxy-provider-section {
   display: flex;
   min-width: 0;
@@ -210,7 +182,6 @@ watchPostEffect((onCleanup) => {
   border-top: 1px solid var(--zd-divider);
 }
 
-.zd-proxy-provider-summary,
 .zd-proxy-provider-heading,
 .zd-proxy-provider-usage {
   display: flex;
@@ -224,7 +195,6 @@ watchPostEffect((onCleanup) => {
   font-variant-numeric: tabular-nums;
 }
 
-.zd-proxy-provider-summary strong,
 .zd-proxy-provider-heading strong {
   color: var(--zd-text);
   font-size: 12px;
