@@ -3,7 +3,6 @@
     v-if="isReady"
     v-model="isOpen"
     :title="title"
-    box-class="max-w-md"
     @enter="handleEnter"
   >
     <div
@@ -133,10 +132,9 @@ import Draggable from '@/components/common/Draggable'
 import ReachabilityIndicator from '@/components/common/ReachabilityIndicator.vue'
 import { useBackendListProbe } from '@/composables/use-backend-list-probe'
 import { useBackendReachability } from '@/composables/use-backend-reachability'
-import { ROUTE_NAME } from '@/constant'
 import { showNotification } from '@/helper/notification'
 import { getHostFromBackend, getLabelFromBackend } from '@/helper/utils'
-import router from '@/router'
+import { leaveSetupPage } from '@/router'
 import {
   activeUuid,
   addBackend,
@@ -239,12 +237,6 @@ watch(
   },
   { immediate: true },
 )
-
-const leaveSetupPage = () => {
-  if (router.currentRoute.value.name === ROUTE_NAME.setup) {
-    router.push({ name: ROUTE_NAME.proxies })
-  }
-}
 
 const switchTo = (uuid: string) => {
   setActiveBackend(uuid)

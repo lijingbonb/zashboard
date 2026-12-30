@@ -1,18 +1,3 @@
-@utility card {
-  @apply bg-base-100 rounded-xl shadow-xs;
-  .card-body {
-    @apply p-4;
-  }
-}
-
-@utility collapse {
-  @apply bg-base-100 rounded-xl shadow-xs;
-}
-
-.collapse.transparent-collapse {
-  @apply bg-transparent! shadow-none! backdrop-blur-none!;
-}
-
 @utility select {
   @apply w-auto;
   appearance: none;
@@ -87,27 +72,12 @@
   @apply border-none;
 }
 
-@utility table {
-  & tr,
-  & th,
-  & td {
-    @apply border-0;
-  }
-  @apply border-separate border-spacing-0;
-  --table-stripe: color-mix(in oklab, var(--color-base-content) 3%, transparent);
-  --table-hover: color-mix(in oklab, var(--color-base-content) 10%, transparent);
-}
-
-@utility table-row-stripe {
-  background-color: var(--table-stripe);
-}
-
 @utility modal {
-  @apply max-md:place-items-end;
+  @apply items-end justify-items-center;
 }
 
 @utility modal-box {
-  @apply max-md:w-full max-md:max-w-none max-md:[--modal-bl:0] max-md:[--modal-br:0];
+  @apply w-full max-w-[480px] [--modal-bl:0] [--modal-br:0];
 }
 
 .select.select-sm,

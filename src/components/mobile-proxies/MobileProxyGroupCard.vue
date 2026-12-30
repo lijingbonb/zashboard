@@ -615,6 +615,10 @@ const latencyButtonLabel = computed(() => {
   color: var(--zd-success);
 }
 
+.zd-proxy-group-latency[data-tone='good'] > span:only-of-type {
+  color: var(--zd-proxy-latency-good);
+}
+
 .zd-proxy-group-latency[data-tone='medium'] {
   color: var(--zd-warning);
 }
@@ -622,6 +626,10 @@ const latencyButtonLabel = computed(() => {
 .zd-proxy-group-latency[data-tone='high'] {
   border-color: var(--zd-border-strong);
   color: var(--zd-text);
+}
+
+.zd-proxy-group-latency[data-tone='high'] > span:only-of-type {
+  color: var(--zd-proxy-latency-high);
 }
 
 .zd-proxy-group:not(.is-expanded) .zd-proxy-group-latency {

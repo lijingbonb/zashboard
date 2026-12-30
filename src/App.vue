@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import './assembly/session'
-import './store/conn-history'
 import { computed, onMounted, ref, type Ref, watch } from 'vue'
-import { RouterView, useRoute } from 'vue-router'
+import { RouterView } from 'vue-router'
 import BackendConnectionError from './components/common/BackendConnectionError.vue'
 import BackendSwitchToast from './components/common/BackendSwitchToast.vue'
 import BackendManager from './components/settings/backend/BackendManager.vue'
@@ -18,7 +17,6 @@ import {
   showUpgradeCoreModal,
 } from '@/helper/backend-actions'
 import ConfirmDialogHost from './components/common/ConfirmDialogHost.vue'
-import { useKeyboard } from './composables/use-keyboard'
 import { EMOJIS, FONTS } from './constant'
 import {
   autoImportSettings,
@@ -36,7 +34,6 @@ import type { Backend } from './types'
 
 const app = ref<HTMLElement>()
 const toast = ref<HTMLElement>()
-const route = useRoute()
 
 initNotification(toast as Ref<HTMLElement>)
 
@@ -65,7 +62,7 @@ const fontClassName = computed(() => {
 
 const { setThemeColor } = useThemeColor(app)
 
-useOverscrollLock(() => route.meta.mobile === true)
+useOverscrollLock()
 
 watch(
   theme,
@@ -120,14 +117,13 @@ onMounted(async () => {
 })
 
 useAppearanceVars()
-useKeyboard()
 </script>
 
 <template>
   <div
     ref="app"
     id="app-content"
-    :data-mobile-scheme="route.meta.mobile === true ? themeColorScheme : undefined"
+    :data-mobile-scheme="themeColorScheme"
     :class="[
       'bg-base-100 flex w-screen overflow-hidden',
       fontClassName,
@@ -141,7 +137,6 @@ useKeyboard()
     />
     <RouterView v-slot="{ Component, route }">
       <Transition
-        v-if="route.meta.mobile === true"
         name="zd-mobile-page"
         mode="out-in"
       >
@@ -150,10 +145,6 @@ useKeyboard()
           :key="route.path"
         />
       </Transition>
-      <component
-        :is="Component"
-        v-else
-      />
     </RouterView>
     <BackendSwitchToast />
     <BackendConnectionError />
@@ -199,13 +190,6 @@ useKeyboard()
   flex-direction: column;
   gap: 0.625rem;
   pointer-events: none;
-}
-
-@media (min-width: 768px) {
-  .app-toast-region {
-    top: calc(2.75rem + env(safe-area-inset-top, 0px));
-    right: calc(1rem + env(safe-area-inset-right, 0px));
-  }
 }
 
 .app-toast {

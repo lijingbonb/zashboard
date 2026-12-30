@@ -2,8 +2,7 @@
 import { getConnectionDisplayValue } from '@/assembly/connections'
 import { proxyMap } from '@/assembly/proxies'
 import ProxyIcon from '@/components/proxies/ProxyIcon.vue'
-import { CONNECTIONS_TABLE_ACCESSOR_KEY as KEY } from '@/constant'
-import { proxyChainDirection } from '@/store/settings'
+import { CONNECTION_FIELD as KEY } from '@/constant'
 import type { Connection } from '@/types'
 import { ArrowRightCircleIcon, XMarkIcon } from '@heroicons/vue/24/outline'
 import { computed } from 'vue'
@@ -19,13 +18,7 @@ defineEmits<{
   close: []
 }>()
 
-const displayOptions = computed(() => ({
-  // 与详情页一致，保留所有策略组；card 模式只显示首尾。
-  mode: 'table' as const,
-  proxyChainDirection: proxyChainDirection.value,
-  showFullProxyChain: true,
-}))
-const valueOf = (key: KEY) => getConnectionDisplayValue(props.connection, key, displayOptions.value)
+const valueOf = (key: KEY) => getConnectionDisplayValue(props.connection, key)
 const host = computed(() => valueOf(KEY.Host) || valueOf(KEY.Destination) || '未知目标')
 const network = computed(() => valueOf(KEY.Type) || 'TCP')
 const chainLabel = computed(() => valueOf(KEY.Chains) || 'DIRECT')
@@ -119,6 +112,8 @@ const chains = computed(() => chainLabel.value.split(' → '))
   display: grid;
   width: 100%;
   grid-template-columns: minmax(0, 1fr);
+  /* 三行各保留一行文字的高度，避免内容收缩时裁掉右侧关闭热区。 */
+  grid-auto-rows: minmax(1lh, auto);
   gap: 1px;
   padding: 5px 11px;
   border: 0;

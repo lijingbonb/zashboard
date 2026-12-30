@@ -1,18 +1,9 @@
-import { connectionAccessor } from '@/assembly/connections'
+import { connectionAccessor, getVisibleChains } from '@/assembly/connections'
 import { proxyMap } from '@/assembly/proxies'
-import { NOT_CONNECTED, PROXY_CHAIN_DIRECTION, PROXY_TYPE, ROUTE_NAME } from '@/constant'
+import { NOT_CONNECTED, PROXY_TYPE } from '@/constant'
 import { showNotification } from '@/helper/notification'
-import { hiddenGroupMap } from '@/store/proxies'
-import {
-  customCSS,
-  customThemes,
-  lowLatency,
-  mediumLatency,
-  proxyChainDirection,
-  splitOverviewPage,
-} from '@/store/settings'
+import { customCSS, customThemes, lowLatency, mediumLatency } from '@/store/settings'
 import type { Connection } from '@/types'
-import { computed } from 'vue'
 
 const PROXY_GROUP_TYPES = new Set<string>(Object.values(PROXY_TYPE))
 
@@ -33,14 +24,6 @@ export const isProxyGroup = (name: string) => {
 export const getConnectionChains = (connection: Connection) =>
   connectionAccessor().chains(connection)
 
-export const getConnectionDownload = (connection: Connection) =>
-  connectionAccessor().download(connection)
-
-export const getConnectionUpload = (connection: Connection) =>
-  connectionAccessor().upload(connection)
-
-export const getConnectionStart = (connection: Connection) => connectionAccessor().start(connection)
-
 export const getConnectionRule = (connection: Connection) => connectionAccessor().rule(connection)
 
 export const getConnectionRulePayload = (connection: Connection) =>
@@ -48,12 +31,6 @@ export const getConnectionRulePayload = (connection: Connection) =>
 
 export const getConnectionSourceIP = (connection: Connection) =>
   connectionAccessor().sourceIP(connection)
-
-export const getConnectionSmartBlock = (connection: Connection) =>
-  connectionAccessor().smartBlock(connection)
-
-export const getConnectionHostname = (connection: Connection) =>
-  connectionAccessor().hostname(connection)
 
 export const getHostFromConnection = (connection: Connection) =>
   connectionAccessor().host(connection)
@@ -64,21 +41,8 @@ export const getProcessFromConnection = (connection: Connection) =>
 export const getDestinationFromConnection = (connection: Connection) =>
   connectionAccessor().destination(connection)
 
-export const getNetworkTypeFromConnection = (connection: Connection) =>
-  connectionAccessor().networkType(connection)
-
-export const getInboundUserFromConnection = (connection: Connection) =>
-  connectionAccessor().inboundUser(connection)
-
-export const getChainsStringFromConnection = (connection: Connection) => {
-  const chains = [...getConnectionChains(connection)]
-
-  if (proxyChainDirection.value === PROXY_CHAIN_DIRECTION.NORMAL) {
-    chains.reverse()
-  }
-
-  return chains.join('')
-}
+export const getChainsStringFromConnection = (connection: Connection) =>
+  getVisibleChains(connection).join('')
 
 export const getColorForLatency = (latency: number) => {
   if (latency === NOT_CONNECTED) {
@@ -91,14 +55,6 @@ export const getColorForLatency = (latency: number) => {
     return 'text-high-latency'
   }
 }
-
-export const renderRoutes = computed(() =>
-  Object.values(ROUTE_NAME).filter((r) => {
-    if (r === ROUTE_NAME.setup) return false
-    if (!splitOverviewPage.value && r === ROUTE_NAME.overview) return false
-    return true
-  }),
-)
 
 export const applyCustomThemes = () => {
   document.querySelectorAll('.custom-theme').forEach((style) => {
@@ -146,14 +102,6 @@ export const applyKsuTheme = () => {
     link.href = 'https://mui.kernelsu.org/internal/colors.css'
     document.head.appendChild(link)
   }
-}
-
-export const isHiddenGroup = (group: string) => {
-  if (Reflect.has(hiddenGroupMap.value, group)) {
-    return hiddenGroupMap.value[group]
-  }
-
-  return proxyMap.value[group]?.hidden
 }
 
 export const handlerUpgradeSuccess = (key?: string) => {

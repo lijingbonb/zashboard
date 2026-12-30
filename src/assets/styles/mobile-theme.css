@@ -46,6 +46,8 @@
   --zd-success: var(--zd-primary);
   --zd-warning: var(--zd-text-2);
   --zd-danger: var(--zinc-destructive);
+  --zd-proxy-latency-good: #006946;
+  --zd-proxy-latency-high: #b51e40;
 
   /* Shared controls inherit these here, including menus teleported to #app-content. */
   --color-base-100: var(--zd-glass);
@@ -111,4 +113,6 @@
   --zinc-primary: #fafafa;
   --zinc-primary-foreground: #18181b;
   --zinc-destructive: #f87171;
+  --zd-proxy-latency-good: #63e6b4;
+  --zd-proxy-latency-high: #ff7489;
 }

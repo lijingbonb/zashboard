@@ -1,4 +1,149 @@
-# HANDOFF · 手机端 Zinc 离线静态检查完成，等待用户验收（2026-12-30，最新）
+# HANDOFF · 连接行已通过 Windows Chrome 验收，规则筛选条已修复，待主机复验（2026-12-30，最新）
+
+## 1. 当前总目标与验收标准
+
+用户反馈：Windows 主机 Chrome 已通过连接行 74px 检查，随后在 `test/mobile-scroll.mjs:420` 失败。本轮恢复规则、规则集筛选条相对筛选卡左右各 14±1px，滚动条水平 margin/padding 为 0；需在新构建上通过手机滚动及 setup 回归。
+
+## 2. 已完成改动清单
+
+- `src/views/MobileRulesPage.vue:643`：仅将 `.zd-rules-controls :deep(.zd-mobile-chip-scroll)` 的 `padding: 4px` 改为 `padding: 4px 0`，保留上下 4px 及 `margin-inline: 0`。水平间距由 `.zd-rules-controls` 的 `padding: 5px 14px` 提供。`test/mobile-scroll.mjs:420–421` 两项断言均保留。
+- `HANDOFF.md`：记录主机反馈、根因、复验结果与主机命令。
+
+## 3. 已运行验证与真实结果
+
+- 用 Vue `compileStyle` 和 PostCSS 对照 `dist/index.html` 引用的 `assets/index-DQzDEbbo.css` 与修复后 scoped CSS，核对 320px 和 390px 下的选择器优先级与盒模型。两宽未横滚时按原测试公式计算均为 **左 18 / 右 14 → 左 14 / 右 14px**，水平 margin/padding 均为 0。此为静态复现与验证，不是 Chrome 实测。
+- `node node_modules/prettier/bin/prettier.cjs --check src/views/MobileRulesPage.vue`、`node node_modules/eslint/bin/eslint.js src/views/MobileRulesPage.vue` 均通过。
+- `node node_modules/vite/bin/vite.js build --configLoader native --logLevel error` 退出 1：`Cannot find native binding.`，缺 `@rolldown/binding-linux-x64-gnu` 与 `@rolldown/binding-wasm32-wasi`。已有 `dist/` 包含连接行修复，不含本轮规则页修复。
+- 设置用户提供的 `CHROME_BIN`，修复前运行 `node test/mobile-scroll.mjs`，修复后复跑该命令及 `node test/setup.mjs`。当前 Linux 环境无法访问主机 Chrome，`/mnt/c` 对应程序路径也不可用，启动器回退后均报 `Error: spawn google-chrome-stable ENOENT`，退出 1，均未进入页面断言。
+
+## 4. 未完成事项与下一步第一条指令
+
+按用户要求停下。Windows 主机在项目根目录用 PowerShell 先构建，成功后运行两套回归：
+
+```powershell
+$env:CHROME_BIN = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+npm run build
+node test/mobile-scroll.mjs
+node test/setup.mjs
+```
+
+## 5. 关键约束与已排雷结论
+
+测试左侧测首个按钮，右侧测滚动容器外沿，均扣除卡片边框。原滚动容器的 4px 水平内边距使首个按钮额外缩进，也违反紧接着的零间距检查。规则页 scoped 选择器优先于 ≤340px 的共享 `.zd-mobile-card .zd-mobile-chip-scroll`，无需改共享样式、规则行本身或页面外侧的 12/16px 留白。未联网安装依赖、未暂存、提交或推送。
+
+---
+
+# 上轮记录 · 桌面端清理收尾：连接卡已补行高下限，生产构建与浏览器复验待完成（2026-12-30）
+
+## 1. 当前总目标与验收标准
+
+保留桌面端清理成果与已验收手机布局。连接卡应为 74±1px 三行，策略链单行省略、关闭热区至少 44×44px；需用新生产构建完成手机回归。本轮按用户指令完成可用检查后停下，不提交、不推送。
+
+## 2. 已完成改动清单
+
+- `src/components/mobile-connections/MobileConnectionCard.vue`：仅在 `.zd-connection-main` 增加 `grid-auto-rows: minmax(1lh, auto)` 和说明。原网格只有列定义，隐式行没有显式高度下限；现在每行至少保留自身一行文字的高度，内容仍能撑高。未改 `test/mobile-scroll.mjs:303` 的 74±1px 断言。
+- `HANDOFF.md`：补充本次判断、验证和环境限制。桌面清理文件清单见紧接的上轮记录。
+
+## 3. 已运行验证与真实结果
+
+`/workspace` 下以下四条命令退出 0，fixture 为 36 组、72 节点、80 连接、180 日志：
+
+```sh
+node node_modules/prettier/bin/prettier.cjs --check scripts/ src/ test/ package.json vite.config.ts tailwind.config.ts eslint.config.js README.md .lintstagedrc.yaml
+node node_modules/eslint/bin/eslint.js .
+node node_modules/vue-tsc/bin/vue-tsc.js --build --force
+node test/fixture.mjs
+```
+
+- 本地 `vue/compiler-sfc` 编译当前连接卡模板和 scoped CSS 通过；用编译后的模板与 PostCSS 静态核对：3 行，主按钮最小高度 72px，关闭热区底边 69px，加上下边框后卡高下限 74px。此为静态计算，非浏览器实测。
+- `node node_modules/vite/bin/vite.js build --configLoader native --logLevel error` 退出 1：`Error: Cannot find native binding.`，缺少 `@rolldown/binding-linux-x64-gnu` 和回退包 `@rolldown/binding-wasm32-wasi`。上轮项目外绑定未保留，Vite 未进入应用构建，现有 `dist/` 不含本轮修复。
+- 本轮未运行 `test/mobile-scroll.mjs` 和 `test/setup.mjs`：`/tmp/opencode/mobile-chrome` 未保留，PATH 无可用 Chrome/Chromium。最近一次滚动测试结果仍为上轮 `AssertionError [ERR_ASSERTION]: 连接行高度: 34px`，未能重现或验证修复后的实测值。
+
+## 4. 未完成事项与下一步第一条指令
+
+按用户要求在此停止。后续仅在用户要求继续、环境已有适用绑定与浏览器时：
+
+1. 先运行 `node node_modules/vite/bin/vite.js build --configLoader native --logLevel error`（项目外绑定需设置相应 `NODE_PATH`）。
+2. 构建成功后设置 `CHROME_BIN` 指向可用浏览器，运行 `node test/mobile-scroll.mjs` 和 `node test/setup.mjs`。若仍报高度错误，记录同一卡片的 `offsetHeight`、`getBoundingClientRect()`、主按钮 `gridTemplateRows` 和三个子行实际高度，区分布局与测量问题。
+
+## 5. 关键约束与已排雷结论
+
+34px 不符合此前已验收的 74px 三行布局。测试测量 `.zd-connection-card` 整卡，虚拟列表的 `estimate-size="80"` 只是估值。三行 × 20px + 两个 1px 间距 + 上下各 5px 内边距 + 上下各 1px 边框 = 74px；34px 容不下从 `top: 25px` 开始的 44px 关闭热区，卡片还会裁切溢出。上轮 34px 的具体浏览器触发条件未证实，不能据此改小断言。用户要求不再扫描目录、不联网安装依赖；本轮未安装依赖、未暂存、提交或推送。
+
+---
+
+# 上轮记录 · 桌面端清理已落地，四项检查通过，手机滚动回归有一处待定位（2026-12-30）
+
+## 1. 当前总目标与验收标准
+
+删除桌面专用入口、页面、路由、组件、样式、资源、测试、依赖与脚本，保留手机端和共享设置、数据、API、状态、业务逻辑。用户要求的 Prettier、ESLint、类型检查和生产构建均已通过。**额外手机滚动回归未通过**。用户在约 215K 要求按 220K 安全线写完交接即停，不再排查，不提交、不推送。
+
+## 2. 已完成改动清单
+
+- 先按当前 HEAD/索引和工作区差异更新了下方接手快照，再继续上轮 44 个修改、148 个删除和新增手机接入页。最终按 Git blob（兼容 CRLF/LF）核对：`main` HEAD `d85eb279ddaca032e9f52670e774ee49ad12393e`，索引与 HEAD 一致，**修改 92、删除 152、未跟踪 1**（`src/views/MobileSetupPage.vue`）。未暂存、提交、推送，未恢复或重做已删文件。
+- `src/App.vue`、`src/router/index.ts`、`src/composables/use-mobile-tab-navigation.ts`、`src/views/MobileSetupPage.vue`：保留 7 条手机路由、手机 `/setup`、`leaveSetupPage` 回跳，根路径与兜底进手机首页。`src/views/MobileSettingsSectionPage.vue` 保留 5 个分类及深链定位，补回手机使用的 `highlight-flash`。`src/components/mobile-settings/{MobileSettingsAppearanceCard,MobileSettingsCoreCard}.vue` 清除旧提示，链接说明对齐手机页面。
+- `src/assembly/{backend,connections,overview,dae,driver/{clash,dae,types},proxies/{actions,state}}.ts`、`src/api/{clash,dae}.ts`、`src/types/{index,dae}.d.ts`：清理仅旧页面使用的表格字段、批量关闭/阻断、提供商操作、旧统计和 DAE 编辑/追踪等调用链，保留手机数据订阅、单连接关闭、节点测速、分组、规则更新、DNS、DAE 配置/运行时/地理数据。`src/assembly/{session,version}.ts` 接续原首页的前台探测和面板更新检查，防止切换后端后使用过期探测结果。共享设置与状态的上轮裁剪见下方快照。
+- `src/assets/styles/{base/elements,components/{app,daisyui,tooltip},utilities/{appearance,motion}}.css`、`src/components/common/{DialogWrapper,ConfirmDialogHost}.vue`、`src/components/settings/{backend/{BackendManager,DaeConfigModal},general/CustomTheme}.vue`、`src/components/overview/{ChartsCard,NetworkCard}.vue`、`src/components/charts/{SparklineChart.vue,chart-types.ts}`、`src/composables/use-tooltip.ts`：去桌面表格、导航、宽屏弹窗、图表与提示样式分支；保留手机设置引用的概览预览、分段控件和弹窗。`MobileAppPage.vue`、`GlassTrafficChart.vue`、`MobileDashboardPage.vue` 去旧滑页标记。`src/i18n/{en,ru,zh,zh-tw}.ts` 四语同步清理，补 `showOverviewPreview`，各 337 键。
+- 删除 `test/{bench,collapse,verify}.mjs` 与 `test/lib/harness.mjs`。`test/lib/{cdp,static-server}.mjs` 使用手机视口、共享 `DIST_DIR`；`test/setup.mjs` 验证手机回跳；`test/mobile-scroll.mjs` 将旧连接卡的进程/流量列测试改为已验收三行布局的高度、策略链、关闭热区断言。更新 `test/mock-server.mjs` 注释、`test/README.md` 与 `README.md`。
+- `package.json`、`package-lock.json`、`pnpm-lock.yaml`、`vite.config.ts`、`tailwind.config.ts`、`eslint.config.js`、`.editorconfig`、`.lintstagedrc.yaml`：删除桌面脚本和 JSX 插件，增加 `test:mobile`；清除 `@tanstack/vue-table`、`@types/three`、`three`、`countup.js`、`tldts`、`vue-json-pretty`、`mmdb-lib`、`@vitejs/plugin-vue-jsx`。两份锁文件各减少 22 个包条目。移除地球纹理和说明的 PWA 预缓存配置。生产产物已重新生成到项目 `dist/`。
+
+## 3. 已运行验证与真实结果
+
+工作目录 `/workspace`。首次全量格式检查有 148 个警告（含换行），已用同范围 `--write` 修正。最后改完文案与手机测试后，以下命令**全部退出 0**：
+
+```sh
+node node_modules/prettier/bin/prettier.cjs --check scripts/ src/ test/ package.json vite.config.ts tailwind.config.ts eslint.config.js README.md .lintstagedrc.yaml
+node node_modules/eslint/bin/eslint.js .
+node node_modules/vue-tsc/bin/vue-tsc.js --build --force
+NODE_PATH=/tmp/opencode/node_modules node node_modules/vite/bin/vite.js build --configLoader native --logLevel error
+```
+
+- Vite 报 `/bin/sh: 1: git: not found`、`无法获取git commit ID: Error: Command failed: git log -1 --pretty=%B`，仅影响提交号；早先 warn 级别也有大 chunk 提示。`node /tmp/opencode/mobile-graph.cjs`：198 个可达文件，另有 `src/types/global.d.ts`；8 个视图均为 `Mobile*`，27 个设置文件仍被引用。前一次构建扫描手机路径齐全，未检出地球、桌面菜单、表格等旧标记和资源。
+- `node /tmp/opencode/mobile-resources.cjs locks` 校验 pnpm 707 个包/快照，`locales` 校验 4 语各 337 键。npm 用 `npm install --offline --package-lock-only --ignore-scripts --no-audit --no-fund --no-update-notifier` 更新锁，再用本地 Arborist 校验 702 个非根包、0 个多余包；保留包元数据未变。`node test/fixture.mjs` 通过：36 组、72 节点、80 连接、180 日志。
+- `CHROME_BIN=/tmp/opencode/mobile-chrome node test/setup.mjs`：本地 Chromium 158 + mock 的 **29 个场景通过**。第一次临时包装器的主机排除规则妨碍 9090 映射而报 `did not log in`，修正项目外包装器后通过。此测试在最后清除两个无用翻译键及调整滚动测试前执行。
+- **最后执行** `CHROME_BIN=/tmp/opencode/mobile-chrome node test/mobile-scroll.mjs`：退出 1，`AssertionError [ERR_ASSERTION]: 连接行高度: 34px`，`at run (file:///workspace/test/mobile-scroll.mjs:303:10)`，调用处 `:571:3`。测试预期 74±1px。此前代理页滚动、回跳、连接链文本等步骤未中断。此后断言、规则和日志未跑完，不得声称整套通过。按用户安全线要求未继续排查。
+
+## 4. 未完成事项与下一步第一条指令
+
+1. 新会话读 `AGENTS.md` 与本节后，若用户要求继续，**第一条复现命令**：`CHROME_BIN=/tmp/opencode/mobile-chrome node test/mobile-scroll.mjs`。若临时目录不在，先准备本地 Chromium 路径并确认使用当前生产产物。
+2. 仅围绕 `test/mobile-scroll.mjs:267–315`、`src/components/mobile-connections/MobileConnectionCard.vue`、`src/views/MobileConnectionsPage.vue`、`src/components/mobile-app/MobileVirtualList.vue` 核对实际高度、测量节点和渲染时机，区分布局回归与测试假设。**根因未知**，不要直接放宽断言或恢复旧列。
+3. 修复后复跑手机滚动测试及与改动相关的四项检查，按真实结果汇报。当前停下，未做真机或真实后端验证。
+
+## 5. 关键约束与已排雷结论
+
+不可回滚已有修改，不恢复桌面端，不整段读取大 diff，不按旧历史重做。环境无 Git CLI，`node /tmp/opencode/trim-status.cjs` 通过当前 HEAD、Git 索引与本地对象只读核对；其临时辅助文件与 `/tmp/opencode/mobile-chrome`、Linux 原生绑定可能不跨会话保留。不要直接运行旧 Zinc 比较器或重新生成资源。下方为接手快照及更早历史，以本节为准。
+
+---
+
+# 接手快照 · 清理桌面端，保留手机端（2026-12-30，本轮开始时）
+
+## 1. 当前总目标与验收标准
+
+删除桌面专用入口、页面、路由、组件、样式、资源、测试及依赖脚本；保留手机端和共用设置、数据、API、状态、业务逻辑。Prettier、ESLint、类型检查、生产构建通过后停下汇报，不提交、不推送。下方旧任务的“桌面差异为 0”已失效。
+
+## 2. 接手时的已有改动（写入本记录前）
+
+- `main` HEAD `d85eb279ddaca032e9f52670e774ee49ad12393e`，索引与 HEAD 的 413 个路径及 blob 一致；工作区修改 44、删除 148，另有未跟踪的 `src/views/MobileSetupPage.vue`。这是上轮留下的工作，不回滚。
+- `src/router/index.ts`、`src/App.vue`、`src/composables/use-mobile-tab-navigation.ts` 已转到手机页面，根路径和兜底指向手机首页，`/setup` 使用手机接入页，`leaveSetupPage` 处理回跳。`src/views/` 的 8 个旧页面已删除。
+- `src/components/` 的侧栏、控制条、桌面图表/地球、列表、代理文件夹、快捷键等，以及对应 `src/{api,composables,helper,store,types}/` 专用文件、`src/assets/images/earth/`、`readme/pc.png`、`public/THIRD_PARTY_NOTICES.md` 已删除。
+- `src/assembly/{backend,connections,overview,driver/*}.ts`、`src/store/{settings,setup}.ts`、`src/config/settings-items.ts`、`src/constant/index.ts`、`src/components/{settings,mobile-*,common}/` 等已裁剪；手机设置分类仍由 `src/views/MobileSettingsSectionPage.vue` 引用。
+
+## 3. 接手核对与验证状态
+
+`git status --short --branch`、`git diff --shortstat`、`git diff --cached --shortstat` 均报 `git: command not found`。用 `node /tmp/opencode/trim-status.cjs` 只读解析当前 HEAD、索引、工作树和忽略规则（兼容 CRLF/LF），按目录汇总并定向核对导出符号差异。`node /tmp/opencode/mobile-graph.cjs` 从 `src/main.ts` 可达 198 个文件，余下 `src/types/global.d.ts`。本次清理尚未完成最终四项验证。
+
+## 4. 未完成事项与下一步第一条指令
+
+1. 核对 `test/`、CSS、资源与构建配置中的桌面引用；按手机依赖图清理 `package.json` 和两个锁文件。
+2. 排查残余桌面逻辑及手机共享功能断链，运行四项检查，修复并记录实际结果。
+
+## 5. 关键约束与已排雷结论
+
+以当前工作树为准，勿重建已删文件。`/tmp/opencode/zinc-source.cjs` 原脚本的旧基线并非当前 HEAD。不要整段读取大 diff，勿按历史记录复做样式任务。环境有项目外 Linux 构建绑定，可使用 `NODE_PATH=/tmp/opencode/node_modules`。
+
+---
+
+# 历史记录 · 手机端 Zinc 离线静态检查完成，等待用户验收（2026-12-30）
 
 ## 1. 当前总目标与验收标准
 

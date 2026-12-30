@@ -1,4 +1,5 @@
 import type { MobileDashboardNavKey } from '@/components/mobile-dashboard/types'
+import type { SETTINGS_MENU_KEY } from '@/constant'
 import { useRouter } from 'vue-router'
 
 export const MOBILE_ROUTES = {
@@ -9,6 +10,12 @@ export const MOBILE_ROUTES = {
   logs: '/mobile-logs',
   settings: '/mobile-settings',
 } as const
+
+export const mobileSettingsSection = (section: SETTINGS_MENU_KEY, setting?: string) => ({
+  name: 'mobile-settings-section',
+  params: { section },
+  query: { setting },
+})
 
 export const useMobileTabNavigation = () => {
   const router = useRouter()

@@ -30,7 +30,7 @@
                 </a>
               </div>
             </div>
-            <BackendSwitch :show-actions="false" />
+            <BackendSwitch />
           </div>
         </SettingItem>
       </div>
@@ -171,7 +171,7 @@
       <div class="settings-section-label">{{ $t('settingsSectionDiagnostics') }}</div>
       <div class="settings-grid">
         <SettingItem
-          :setting-key="k.DNSQuery"
+          :setting-key="k.dnsQuery"
           class="py-3"
         >
           <DnsDiagnostics />
@@ -196,7 +196,7 @@ import DnsDiagnostics from '@/components/settings/backend/DnsDiagnostics.vue'
 import SettingItem from '@/components/settings/SettingItem.vue'
 import { backendActions } from '@/helper/backend-actions'
 import { useIsSettingVisible } from '@/composables/use-setting-visibility'
-import { isSettingVisible } from '@/helper/settings'
+import { isSettingVisible } from '@/composables/use-setting-visibility'
 import { BACKEND_ITEM_KEYS } from '@/config/settings-items'
 import { TUN_STACK } from '@/constant'
 import { notifyRequestError } from '@/helper/request-error'
@@ -213,7 +213,7 @@ const isVisibleTunStack = useIsSettingVisible(k.tunStack)
 const isVisibleAllowLan = useIsSettingVisible(k.allowLan)
 const isVisibleCheckUpgrade = useIsSettingVisible(k.checkCoreUpgrade)
 const isVisibleAutoUpgrade = useIsSettingVisible(k.autoUpgradeCore)
-const isVisibleDnsQuery = useIsSettingVisible(k.DNSQuery)
+const isVisibleDnsQuery = useIsSettingVisible(k.dnsQuery)
 const isVisibleDaeRuntime = useIsSettingVisible(k.daeRuntime)
 const isVisibleDaeGeoData = useIsSettingVisible(k.daeGeoData)
 const canShowTunMode = computed(

@@ -181,10 +181,7 @@ const refreshReadonlyData = async () => {
 
 <template>
   <div class="mobile-dashboard">
-    <div
-      class="zd-dashboard-scroll"
-      data-page-swipe-ignore
-    >
+    <div class="zd-dashboard-scroll">
       <div class="zd-dashboard-shell">
         <div class="zd-dashboard-stack">
           <MobileReveal :index="0">

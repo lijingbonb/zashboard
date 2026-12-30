@@ -115,7 +115,6 @@ const setEmoji = (value: EMOJIS) => {
   <section class="zd-mobile-card zd-mobile-card-pad zd-mobile-settings-appearance-card">
     <header class="zd-mobile-card-header">
       <h2 class="zd-mobile-card-title">主题与外观</h2>
-      <span class="zd-mobile-settings-hint">与桌面共用</span>
     </header>
 
     <div

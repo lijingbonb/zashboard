@@ -1,31 +1,26 @@
 import {
   closeDaeConnectionAPI,
-  closeDaeConnectionsAPI,
   createDaeEventSource,
   createDaeProbeAPI,
   fetchDaeConnectionsAPI,
-  fetchDaeFlowsAPI,
   fetchDaeGroupAPI,
   fetchDaeGroupsAPI,
-  fetchDaeMemoryHistoryAPI,
   fetchDaeNodesAPI,
   fetchDaeProvidersAPI,
   fetchDaeRulesAPI,
   fetchDaeRuntimeAPI,
   fetchDaeRuntimeMemoryAPI,
-  fetchDaeRuntimeOutboundsAPI,
   fetchDaeTrafficHistoryAPI,
   fetchDaeVersionAPI,
   flushDaeDnsCacheAPI,
   probeDaeChannel,
   queryDaeDnsAPI,
-  refreshDaeProviderAPI,
   selectDaeGroupMemberAPI,
   startDaeReloadAPI,
   updateDaeGeoDataAPI,
   waitForDaeOperation,
 } from '@/api/dae'
-import { proxyMap, proxyProviederList } from '@/assembly/proxies/state'
+import { proxyMap } from '@/assembly/proxies/state'
 import { IPV6_TEST_URL, LOG_LEVEL } from '@/constant'
 import { showNotification } from '@/helper/notification'
 import type {
@@ -33,7 +28,6 @@ import type {
   DaeConnection,
   DaeConnectionRawMessage,
   DaeDnsQueryResult,
-  DaeFlowSummary,
   DaeGroup,
   DaeHealthObservation,
   DaeLogRecord,
@@ -225,8 +219,6 @@ const fetchAllNodes = () => fetchAllPages(fetchDaeNodesAPI, (page) => page.nodes
 const fetchAllProviders = () => fetchAllPages(fetchDaeProvidersAPI, (page) => page.providers)
 
 export const daeGroupDetails = shallowRef<DaeGroup[]>([])
-export const daeNodeList = shallowRef<DaeNode[]>([])
-export const daeProviderList = shallowRef<DaeProvider[]>([])
 
 const fetchProxies = async (): Promise<ProxiesPayload> => {
   const [summaries, nodes, providers] = await Promise.all([
@@ -240,8 +232,6 @@ const fetchProxies = async (): Promise<ProxiesPayload> => {
   assignNames([...groups, ...nodes])
 
   daeGroupDetails.value = groups
-  daeNodeList.value = nodes
-  daeProviderList.value = providers
 
   const proxies: Record<string, Proxy> = {}
 
@@ -450,7 +440,6 @@ const accessor: ConnectionAccessor = {
 
     return `${dae.daeRaw.ingress || dae.daeRaw.state} | ${dae.network}`
   },
-  hostname: (connection) => asDae(connection).host,
   host: (connection) => {
     const dae = asDae(connection)
     const host = dae.host
@@ -462,10 +451,7 @@ const accessor: ConnectionAccessor = {
   process: (connection) => asDae(connection).process,
   destination: (connection) => asDae(connection).destination,
   inboundUser: (connection) => asDae(connection).daeRaw.ingress || '-',
-  sniffHost: (connection) => asDae(connection).daeRaw.domain || '',
   remoteAddress: (connection) => asDae(connection).daeRaw.dst || '',
-  isDirect: (connection) => asDae(connection).daeRaw.outbound === 'direct',
-  smartBlock: () => undefined,
 }
 
 const POLL_INTERVAL = 1000
@@ -534,73 +520,15 @@ export const acquireRuntime = () => {
 }
 
 const CONNECTIONS_LIMIT = 1000
-const FLOWS_LIMIT = 200
-const TERMINAL_FLOW_STATES = new Set(['closed', 'blocked', 'failed'])
-
-const session = {
-  truncatedNotified: false,
-  flowsAvailable: true,
-  flowsFetchedAt: 0,
-}
-
-const flowToRawConnection = (flow: DaeFlowSummary): DaeConnectionRawMessage => {
-  const input = flow.input ?? {}
-
-  return toRawConnection(
-    {
-      id: flow.connection_id || flow.id,
-      flow_id: flow.id,
-      pname: flow.pname,
-      state: flow.state,
-      src: input.src,
-      dst: input.dst,
-      domain: input.domain ?? null,
-      outbound: flow.outbound,
-      chain: flow.chain,
-      chain_source: flow.chain_source,
-      rule_id: flow.rule_id,
-      rule_expression: flow.rule_expression,
-      rule_source: flow.rule_source,
-      ingress: null,
-      domain_source: flow.domain_source,
-      started_at: flow.started_at,
-      observed_by: flow.observed_by,
-      upload_bytes: null,
-      download_bytes: null,
-      upload_bytes_per_second: null,
-      download_bytes_per_second: null,
-    },
-    flow.network,
-  )
-}
-
-const FLOWS_INTERVAL = 5000
-
-const fetchTerminalFlows = async (live: Set<string>) => {
-  if (!session.flowsAvailable || Date.now() - session.flowsFetchedAt < FLOWS_INTERVAL) return []
-
-  session.flowsFetchedAt = Date.now()
-
-  try {
-    const { flows } = await fetchDaeFlowsAPI({ limit: FLOWS_LIMIT, detail: 'full' })
-
-    return flows
-      .filter((flow) => TERMINAL_FLOW_STATES.has(flow.state))
-      .filter((flow) => !flow.connection_id || !live.has(flow.connection_id))
-      .map(flowToRawConnection)
-  } catch {
-    session.flowsAvailable = false
-    return []
-  }
-}
+let truncatedNotified = false
 
 const subscribeConnections = (): Stream<ConnectionsPayload> => {
   const release = acquireRuntime()
   const stream = poll<ConnectionsPayload>(async () => {
     const connections = await fetchDaeConnectionsAPI({ limit: CONNECTIONS_LIMIT })
 
-    if (connections.truncated && !session.truncatedNotified) {
-      session.truncatedNotified = true
+    if (connections.truncated && !truncatedNotified) {
+      truncatedNotified = true
       showNotification({
         content: 'daeConnectionsTruncated',
         params: {
@@ -611,7 +539,7 @@ const subscribeConnections = (): Stream<ConnectionsPayload> => {
       })
     }
     if (!connections.truncated) {
-      session.truncatedNotified = false
+      truncatedNotified = false
     }
 
     const active = [
@@ -622,7 +550,6 @@ const subscribeConnections = (): Stream<ConnectionsPayload> => {
 
     return {
       connections: active,
-      closed: await fetchTerminalFlows(new Set(active.map((item) => item.id))),
       downloadTotal: traffic ? toNumber(traffic.bytes.download) : undefined,
       uploadTotal: traffic ? toNumber(traffic.bytes.upload) : undefined,
     }
@@ -706,10 +633,7 @@ const toDnsQuery = (domain: string, results: DaeDnsQueryResult[]): DNSQuery => (
 const historyAt = (sample: { sampled_at: string }) => new Date(sample.sampled_at).getTime()
 
 const fetchHistory = async (): Promise<MetricsHistory> => {
-  const [traffic, memory] = await Promise.all([
-    fetchDaeTrafficHistoryAPI(),
-    fetchDaeMemoryHistoryAPI(),
-  ])
+  const traffic = await fetchDaeTrafficHistoryAPI()
 
   return {
     download: traffic.samples.map((sample) => ({
@@ -724,23 +648,15 @@ const fetchHistory = async (): Promise<MetricsHistory> => {
       at: historyAt(sample),
       value: sample.connections ?? 0,
     })),
-    memory: memory.samples.map((sample) => ({
-      at: historyAt(sample),
-      value: toNumber(sample.rss_bytes ?? sample.cgroup_current_bytes),
-    })),
   }
 }
 
 const resetSession = () => {
-  session.truncatedNotified = false
-  session.flowsAvailable = true
-  session.flowsFetchedAt = 0
+  truncatedNotified = false
   probeStamps.length = 0
   nameById.clear()
   runtimeSample.value = undefined
   daeGroupDetails.value = []
-  daeNodeList.value = []
-  daeProviderList.value = []
 }
 
 export const daeDriver: Driver = {
@@ -775,20 +691,6 @@ export const daeDriver: Driver = {
         }
       }),
     history: fetchHistory,
-    fetchRuntimeStats: async () => {
-      const { outbounds } = await fetchDaeRuntimeOutboundsAPI()
-
-      return {
-        outbounds: outbounds.map((outbound) => ({
-          name: outbound.kind === 'builtin' ? outbound.name : `${outbound.name} (${outbound.kind})`,
-          totalConns: toNumber(outbound.total_connections),
-          activeConns: outbound.active_connections,
-          upload: toNumber(outbound.upload_bytes),
-          download: toNumber(outbound.download_bytes),
-          errors: toNumber(outbound.errors),
-        })),
-      }
-    },
   },
 
   events: {
@@ -821,14 +723,6 @@ export const daeDriver: Driver = {
     testNode: (name, url) => testNode(name, url),
     testProviderNode: (_provider, name, url) => testNode(name, url),
     testGroup: (group, url) => testGroup(group, url),
-    updateProvider: async (name) => {
-      const providerId = proxyProviederList.value.find((provider) => provider.name === name)?.id
-
-      if (!providerId) throw new Error(`dae: unknown provider ${name}`)
-
-      await refreshDaeProviderAPI(providerId)
-    },
-    healthCheckProvider: () => unsupported('healthCheckProvider'),
     fetchSmartWeights: () => Promise.resolve({}),
     flushSmartWeights: () => unsupported('flushSmartWeights'),
   },
@@ -905,9 +799,5 @@ export const daeDriver: Driver = {
     disconnect: async (id) => {
       await closeDaeConnectionAPI(id)
     },
-    disconnectAll: async (filter) => {
-      await closeDaeConnectionsAPI(filter)
-    },
-    block: () => unsupported('blockConnection'),
   },
 }

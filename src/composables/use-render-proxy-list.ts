@@ -2,11 +2,6 @@ import { latencyMapOf, smartOrderMap, type LatencyMap } from '@/assembly/proxies
 import { NOT_CONNECTED, PROXY_SORT_TYPE } from '@/constant'
 import { isProxyGroup } from '@/helper'
 import {
-  isProxyNodeSearchMode,
-  matchProxySearchKeyword,
-  proxySearchKeyword,
-} from '@/helper/proxy-search'
-import {
   hideUnavailableProxies,
   proxyGroupFilterMap,
   proxySortType,
@@ -52,14 +47,14 @@ const filterProxies = (
     )
   }
 
-  if (isProxyNodeSearchMode.value && proxySearchKeyword.value) {
-    const keyword = proxySearchKeyword.value
-    result = result.filter((name) => matchProxySearchKeyword(name, keyword))
-  }
-
-  const groupKeyword = groupName ? proxyGroupFilterMap.value[groupName] : ''
+  const groupKeyword = groupName ? proxyGroupFilterMap.value[groupName]?.trim() : ''
   if (groupKeyword) {
-    result = result.filter((name) => matchProxySearchKeyword(name, groupKeyword))
+    try {
+      const patterns = groupKeyword.split(/\s+/).map((token) => new RegExp(token, 'i'))
+      result = result.filter((name) => patterns.every((pattern) => pattern.test(name)))
+    } catch {
+      // Ignore malformed saved filters.
+    }
   }
 
   return result

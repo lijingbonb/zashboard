@@ -144,7 +144,6 @@ useEChart(chartRef, options)
   <div
     ref="chartRef"
     class="zd-traffic-chart h-[88px] w-full"
-    data-page-swipe-ignore
     role="img"
     aria-label="最近 60 秒上传和下载速率曲线"
   />

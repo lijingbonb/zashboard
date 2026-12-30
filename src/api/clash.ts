@@ -5,7 +5,6 @@ import type {
   Backend,
   Config,
   DNSQuery,
-  HonkStats,
   NodeRank,
   Proxy,
   ProxyProvider,
@@ -71,19 +70,6 @@ export const fetchProxyProviderAPI = () => {
   return axios.get<{ providers: Record<string, ProxyProvider> }>('/providers/proxies')
 }
 
-export const updateProxyProviderAPI = (name: string) => {
-  return axios.put(`/providers/proxies/${encodeURIComponent(name)}`)
-}
-
-export const proxyProviderHealthCheckAPI = (name: string) => {
-  return axios.get<Record<string, number>>(
-    `/providers/proxies/${encodeURIComponent(name)}/healthcheck`,
-    {
-      timeout: 15000,
-    },
-  )
-}
-
 export const fetchRulesAPI = () => {
   return axios.get<{ rules: Rule[] }>('/rules')
 }
@@ -98,10 +84,6 @@ export const updateRuleProviderAPI = (name: string) => {
 
 export const disconnectClashByIdAPI = (id: string) => {
   return axios.delete(`/connections/${id}`)
-}
-
-export const disconnectAllClashAPI = () => {
-  return axios.delete('/connections')
 }
 
 export const getConfigsAPI = () => {
@@ -275,12 +257,6 @@ export const fetchSmartWeightsAPI = () => {
 export const flushSmartGroupWeightsAPI = () => {
   return axios.post(`/cache/smart/flush`)
 }
-
-export const blockConnectionByIdAPI = (id: string) => {
-  return axios.delete(`/connections/smart/${id}`)
-}
-
-export const fetchHonkStatsAPI = () => axios.get<HonkStats>('/stats')
 
 export const toggleRuleDisabledRefindAPI = (uuid: string) => {
   return axios.put(`/rules/${encodeURIComponent(uuid)}`)

@@ -1,24 +1,12 @@
 import {
   createDaeConfigSourceAPI,
-  createDaeNodeAPI,
-  createDaeProviderAPI,
-  deleteDaeNodeAPI,
-  deleteDaeProviderAPI,
   fetchDaeRuntimeAPI,
-  patchDaeGroupConfigAPI,
   resumeDaeAPI,
   suspendDaeAPI,
 } from '@/api/dae'
 import { i18n } from '@/i18n'
-import type { DaeGeoDataDownload, DaeJsonPatchOperation, DaeProviderCreate } from '@/types'
-import axios from 'axios'
-import {
-  acquireRuntime,
-  daeGroupDetails,
-  daeNodeList,
-  daeProviderList,
-  runtimeSample,
-} from './driver/dae'
+import type { DaeGeoDataDownload } from '@/types'
+import { acquireRuntime, daeGroupDetails, runtimeSample } from './driver/dae'
 import { fetchProxies } from './proxies'
 
 export {
@@ -30,17 +18,15 @@ export {
   fetchDaeDnsCacheAPI as fetchDaeDnsCache,
   fetchDaeDnsLogAPI as fetchDaeDnsLog,
   fetchDaeDnsRulesAPI as fetchDaeDnsRules,
-  fetchDaeFlowAPI as fetchDaeFlow,
   fetchDaeGeoDataAPI as fetchDaeGeoData,
   fetchDaeRuntimeSettingsAPI as fetchDaeRuntimeSettings,
   patchDaeRuntimeSettingsAPI as patchDaeRuntimeSettings,
   saveDaeConfigSourceAPI as saveDaeConfigSource,
-  traceDaeRoutingAPI as traceDaeRouting,
   updateDaeGeoDataAPI as updateDaeGeoData,
   validateDaeConfigAPI as validateDaeConfig,
 } from '@/api/dae'
 
-export { daeGroupDetails, daeNodeList, daeProviderList }
+export { daeGroupDetails }
 
 export const downloadRouteLabel = (download: DaeGeoDataDownload) => {
   const route = i18n.global.t(`daeRoute_${download.route}`)
@@ -62,43 +48,9 @@ export const fetchDaeRuntime = async () => {
   return daeRuntime.value
 }
 
-const withProxiesRefresh = async <T>(request: Promise<T>) => {
-  const result = await request
-
-  await fetchProxies()
-
-  return result
-}
-
-export const createDaeNode = (name: string, link: string) =>
-  withProxiesRefresh(createDaeNodeAPI(name, link))
-
-export const deleteDaeNode = (nodeId: string) => withProxiesRefresh(deleteDaeNodeAPI(nodeId))
-
-export const createDaeProvider = (payload: DaeProviderCreate) =>
-  withProxiesRefresh(createDaeProviderAPI(payload))
-
-export const deleteDaeProvider = (providerId: string) =>
-  withProxiesRefresh(deleteDaeProviderAPI(providerId))
-
-const PRECONDITION_FAILED = 412
-
-export const patchDaeGroup = async (
-  groupId: string,
-  revision: string,
-  operations: DaeJsonPatchOperation[],
-) => {
-  try {
-    await withProxiesRefresh(patchDaeGroupConfigAPI(groupId, revision, operations))
-  } catch (e) {
-    if (axios.isAxiosError(e) && e.response?.status === PRECONDITION_FAILED) await fetchProxies()
-
-    throw e
-  }
-}
-
 export const createDaeConfigSource = async (path: string, content: string) => {
-  await withProxiesRefresh(createDaeConfigSourceAPI(path, content))
+  await createDaeConfigSourceAPI(path, content)
+  await fetchProxies()
 }
 
 export const suspendDae = async () => {

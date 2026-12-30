@@ -1,12 +1,9 @@
 import {
-  blockConnectionByIdAPI,
   createClashWebSocket,
   deleteFixedProxyAPI,
   deleteStorageAPI,
-  disconnectAllClashAPI,
   disconnectClashByIdAPI,
   fetchClashVersion,
-  fetchHonkStatsAPI,
   fetchProxiesAPI,
   fetchProxyGroupLatencyAPI,
   fetchProxyLatencyAPI,
@@ -22,7 +19,6 @@ import {
   getStorageAPI,
   patchConfigsAPI,
   probeClashChannel,
-  proxyProviderHealthCheckAPI,
   queryDNSAPI,
   reloadConfigsAPI,
   restartCoreAPI,
@@ -32,7 +28,6 @@ import {
   toggleRuleDisabledRefindAPI,
   updateConfigsAPI,
   updateGeoDataAPI,
-  updateProxyProviderAPI,
   updateRuleProviderAPI,
   upgradeCoreAPI,
   upgradeUIAPI,
@@ -90,7 +85,6 @@ const accessor: ConnectionAccessor = {
 
     return `${clash.metadata.type} | ${getNetwork(clash)}`
   },
-  hostname: (connection) => getHostname(asClash(connection)),
   host: (connection) => {
     const clash = asClash(connection)
     const host = getHostname(clash)
@@ -119,10 +113,7 @@ const accessor: ConnectionAccessor = {
 
     return metadata.inboundUser || metadata.inboundName || metadata.inboundPort || '-'
   },
-  sniffHost: (connection) => asClash(connection).metadata.sniffHost,
   remoteAddress: (connection) => asClash(connection).metadata.remoteDestination,
-  isDirect: (connection) => getFinalProxyType(asClash(connection)) === PROXY_TYPE.Direct,
-  smartBlock: (connection) => asClash(connection).metadata.smartBlock,
 }
 
 const subscribeConnections = (): Stream<ConnectionsPayload> => {
@@ -169,7 +160,6 @@ export const clashDriver: Driver = {
   metrics: {
     traffic: () => createClashWebSocket<TrafficSample>('traffic'),
     memory: () => createClashWebSocket<MemorySample>('memory'),
-    fetchRuntimeStats: async () => (await fetchHonkStatsAPI()).data,
   },
 
   proxies: {
@@ -194,8 +184,6 @@ export const clashDriver: Driver = {
       (await fetchProxyProviderLatencyAPI(provider, name, url, timeout)).data.delay,
     testGroup: async (group, url, timeout) =>
       (await fetchProxyGroupLatencyAPI(group, url, timeout)).data,
-    updateProvider: (name) => done(updateProxyProviderAPI(name)),
-    healthCheckProvider: (name) => done(proxyProviderHealthCheckAPI(name)),
     fetchSmartWeights: async () => (await fetchSmartWeightsAPI()).data.weights,
     flushSmartWeights: () => done(flushSmartGroupWeightsAPI()),
   },
@@ -258,7 +246,5 @@ export const clashDriver: Driver = {
     accessor,
     subscribe: subscribeConnections,
     disconnect: (id) => done(disconnectClashByIdAPI(id)),
-    disconnectAll: () => done(disconnectAllClashAPI()),
-    block: (id) => done(blockConnectionByIdAPI(id)),
   },
 }

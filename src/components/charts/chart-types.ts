@@ -8,11 +8,6 @@ export interface TimestampedChartPoint {
 
 export type ChartPoint = CartesianChartPoint | TimestampedChartPoint
 
-export interface ChartSeries {
-  name: string
-  data: ChartPoint[]
-}
-
 export interface ChartTooltipParam {
   data: ChartPoint
   seriesName: string

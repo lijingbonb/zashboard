@@ -1,29 +1,15 @@
-import { MIN_PROXY_CARD_WIDTH, PROXY_CARD_SIZE } from '@/constant'
 import type { Backend, BackendType } from '@/types'
 import { useMediaQuery } from '@vueuse/core'
 import dayjs from 'dayjs'
 import prettyBytes, { type Options } from 'pretty-bytes'
 
 export const isPreferredDark = useMediaQuery('(prefers-color-scheme: dark)')
-export const isMiddleScreen = useMediaQuery('(max-width: 768px)')
-export const isPWA = (() => {
-  return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone
-})()
 
 export const prettyBytesHelper = (bytes: number, opts?: Options) => {
   return prettyBytes(Number.isFinite(bytes) ? bytes : 0, {
     binary: false,
     ...opts,
   })
-}
-
-export const prettySpeedHelper = (bytes: number, opts?: Options) => {
-  const value = Number.isFinite(bytes) ? bytes : 0
-  const maximumFractionDigits = opts?.maximumFractionDigits ?? 1
-
-  return value < 1000
-    ? `${(value / 1000).toFixed(maximumFractionDigits)} kB`
-    : prettyBytesHelper(value, { maximumFractionDigits, ...opts })
 }
 
 export const fromNow = (timestamp: string | number) => {
@@ -99,12 +85,6 @@ export const getBackendProbeUrl = (end: Omit<Backend, 'uuid'>) => getUrlFromBack
 export const getLabelFromBackend = (end: Omit<Backend, 'uuid'>) => {
   return end.label || getHostFromBackend(end)
 }
-
-export const getMinCardWidth = (size: PROXY_CARD_SIZE) => {
-  return size === PROXY_CARD_SIZE.LARGE ? MIN_PROXY_CARD_WIDTH.LARGE : MIN_PROXY_CARD_WIDTH.SMALL
-}
-
-export const PROXIES_PARENT_CLASS = 'proxies-scrollable-parent'
 
 const getProtocolFromQuery = (query: URLSearchParams) => {
   const protocol = query.get('protocol')

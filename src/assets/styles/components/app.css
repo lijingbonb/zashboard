@@ -49,20 +49,19 @@
   border-radius: 0.5rem;
 }
 
-.nav-item[aria-current='page'],
 .nav-item[aria-selected='true'] {
   color: var(--color-base-content);
   font-weight: 500;
 }
 
 @media (hover: hover) {
-  .nav-item:not([aria-current='page'], [aria-selected='true']):hover {
+  .nav-item:not([aria-selected='true']):hover {
     background-color: color-mix(in srgb, var(--color-base-content) 5%, transparent);
     color: var(--color-base-content);
   }
 }
 
-.nav-item:not([aria-current='page'], [aria-selected='true']):active {
+.nav-item:not([aria-selected='true']):active {
   background-color: color-mix(in srgb, var(--color-base-content) 10%, transparent);
   transition-duration: 0s;
 }
@@ -94,9 +93,6 @@
     svg {
       @apply text-base-content/40 inline-block;
     }
-  }
-  .setting-item-summary {
-    @apply text-base-content/45 mt-0.5 block text-xs leading-4 font-normal;
   }
   &:focus-visible {
     @apply ring-primary ring-2 ring-inset;

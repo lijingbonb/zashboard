@@ -9,7 +9,8 @@ import MobileSettingsConfirmSheet from '@/components/mobile-settings/MobileSetti
 import MobileSettingsPortsSheet from '@/components/mobile-settings/MobileSettingsPortsSheet.vue'
 import { Button } from '@/components/ui/button'
 import { BACKEND_ITEM_KEYS } from '@/config/settings-items'
-import { TUN_STACK } from '@/constant'
+import { MOBILE_ROUTES, mobileSettingsSection } from '@/composables/use-mobile-tab-navigation'
+import { SETTINGS_MENU_KEY, TUN_STACK } from '@/constant'
 import { backendActions, type BackendAction } from '@/helper/backend-actions'
 import { notifyActionPending, showNotification } from '@/helper/notification'
 import { notifyRequestError } from '@/helper/request-error'
@@ -146,10 +147,7 @@ const coreActions = computed(() =>
 )
 
 const openLegacySetting = (settingKey: string) => {
-  router.push({
-    path: '/mobile-settings/section/backend',
-    query: { setting: settingKey },
-  })
+  router.push(mobileSettingsSection(SETTINGS_MENU_KEY.backend, settingKey))
 }
 
 const capabilityLinks = computed<CapabilityLink[]>(() => {
@@ -178,20 +176,20 @@ const capabilityLinks = computed<CapabilityLink[]>(() => {
   if (can('routingTrace')) {
     links.push({
       key: 'dae-routing',
-      title: '路由追踪',
-      description: '进入规则页使用路由追踪诊断',
+      title: '路由规则',
+      description: '进入规则页查看当前路由规则',
       icon: Route,
-      run: () => router.push('/mobile-rules'),
+      run: () => router.push(MOBILE_ROUTES.rules),
     })
   }
 
   if (can('entryManage') || can('groupConfigPatch')) {
     links.push({
       key: 'dae-entries',
-      title: '节点与供应商管理',
-      description: '进入代理页管理条目与分组配置',
+      title: '节点与策略组',
+      description: '进入代理页查看策略组并切换节点',
       icon: Wrench,
-      run: () => router.push('/mobile-proxies'),
+      run: () => router.push(MOBILE_ROUTES.proxies),
     })
   }
 

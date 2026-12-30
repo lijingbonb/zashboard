@@ -193,14 +193,3 @@ export interface NodeRank {
   Rank: string
   Weight: number
 }
-
-export type HonkStats = {
-  outbounds: {
-    name: string
-    totalConns: number
-    activeConns: number
-    upload: number
-    download: number
-    errors: number
-  }[]
-}

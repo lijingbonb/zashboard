@@ -104,6 +104,12 @@ const probeBackendVersion = async (backend: Backend) => {
     message: '',
   }
 
+  if (can('dashboardUpgrade')) {
+    checkUIUpdate(backend.uuid).catch((error) => {
+      console.warn('Failed to check for dashboard updates:', error)
+    })
+  }
+
   if (!can('coreUpdateCheck') || !checkUpgradeCore.value || backend.disableUpgradeCore) return
 
   isCoreUpdateAvailable.value = await fetchIsCoreUpdateAvailable()
@@ -127,6 +133,7 @@ export const probeActiveBackend = () => {
   resetCapabilities()
   version.value = ''
   isCoreUpdateAvailable.value = false
+  isUIUpdateAvailable.value = false
   backendProbe.value = backend
     ? { uuid: backend.uuid, status: 'probing', latency: 0, message: '' }
     : undefined
@@ -145,12 +152,13 @@ const fetchIsCoreUpdateAvailable = async () => {
   return !assets.some(({ name }) => name.includes(versionNumber))
 }
 
-export const checkUIUpdate = async () => {
+const checkUIUpdate = async (uuid: string) => {
   const { tag_name } = await fetchWithLocalCache<{ tag_name: string }>(
     'https://api.github.com/repos/Zephyruso/zashboard/releases/latest',
     zashboardVersion.value,
   )
 
+  if (activeBackend.value?.uuid !== uuid || !can('dashboardUpgrade')) return
   isUIUpdateAvailable.value = Boolean(tag_name && tag_name !== `v${zashboardVersion.value}`)
 
   if (isUIUpdateAvailable.value && autoUpgradeDashboard.value) {

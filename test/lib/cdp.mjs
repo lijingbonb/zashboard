@@ -1,5 +1,5 @@
 /*
- * 够用就好的 CDP 客户端:连上 headless Chrome 的调试端口,开标签页、跑表达式、发鼠标事件。
+ * 移动端测试用 CDP 客户端：连接 headless Chrome，模拟手机视口、执行页面操作。
  * Node 22+ 自带 WebSocket,所以这里不引入任何第三方依赖 —— 性能脚本不该给仓库添依赖。
  */
 
@@ -43,12 +43,7 @@ export const connectBrowser = async (debuggingPort) => {
     })
   }
 
-  const newPage = async ({
-    width = 1440,
-    height = 900,
-    mobile = false,
-    cpuThrottling = 1,
-  } = {}) => {
+  const newPage = async ({ width = 390, height = 844, cpuThrottling = 1 } = {}) => {
     const { targetId } = await send('Target.createTarget', { url: 'about:blank' })
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
     const call = (method, params) => send(method, params, sessionId)
@@ -62,7 +57,7 @@ export const connectBrowser = async (debuggingPort) => {
       width,
       height,
       deviceScaleFactor: 1,
-      mobile,
+      mobile: true,
     })
 
     if (cpuThrottling > 1) {
@@ -89,30 +84,6 @@ export const connectBrowser = async (debuggingPort) => {
       // 页面里返回 JSON 字符串再解析,免得 returnByValue 把 Map / DOM 之类原样吐出来
       evaluateJson: async (expression) => JSON.parse(await evaluate(expression)),
       goto: (url) => call('Page.navigate', { url }),
-      reload: () => call('Page.reload', {}),
-      viewport: { width, height },
-      async click(x, y, button = 'left') {
-        await call('Input.dispatchMouseEvent', {
-          type: 'mousePressed',
-          x,
-          y,
-          button,
-          clickCount: 1,
-        })
-        await call('Input.dispatchMouseEvent', {
-          type: 'mouseReleased',
-          x,
-          y,
-          button,
-          clickCount: 1,
-        })
-      },
-      async screenshot(path) {
-        const { data } = await call('Page.captureScreenshot', { format: 'png' })
-        const { writeFile } = await import('node:fs/promises')
-
-        await writeFile(path, Buffer.from(data, 'base64'))
-      },
       close: () => send('Target.closeTarget', { targetId }),
     }
   }

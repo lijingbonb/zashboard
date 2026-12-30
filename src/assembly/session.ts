@@ -1,4 +1,5 @@
 import { activeBackend } from '@/store/setup'
+import { useDocumentVisibility } from '@vueuse/core'
 import { watch } from 'vue'
 import { can } from './backend'
 import { fetchConfigs } from './config'
@@ -7,6 +8,7 @@ import { fetchDaeRuntime } from './dae'
 import { driver } from './driver'
 import { initLogs, stopLogs } from './logs'
 import { initSatistic, stopSatistic } from './overview'
+import { isBackendAvailable } from './probe'
 import { fetchProxies } from './proxies'
 import { fetchRules } from './rules'
 import { probeActiveBackend } from './version'
@@ -51,12 +53,14 @@ export const startBackendSession = async () => {
   stopEvents()
   driver().reset?.()
 
-  if (!activeBackend.value) {
+  const backend = activeBackend.value
+  if (!backend) {
     probeActiveBackend()
     return
   }
 
   await probeActiveBackend().catch(() => {})
+  if (activeBackend.value !== backend) return
 
   fetchConfigs()
   fetchProxies()
@@ -66,9 +70,19 @@ export const startBackendSession = async () => {
   initSatistic()
   initEvents()
 
-  if (activeBackend.value.type === 'dae') {
+  if (backend.type === 'dae') {
     fetchDaeRuntime().catch(() => {})
   }
 }
 
 watch(activeBackend, startBackendSession, { immediate: true })
+
+watch(useDocumentVisibility(), async (visibility) => {
+  const backend = activeBackend.value
+  if (visibility !== 'visible' || !backend) return
+
+  const available = await isBackendAvailable(backend)
+  if (activeBackend.value !== backend) return
+  if (available) fetchProxies().catch(() => {})
+  else await startBackendSession()
+})

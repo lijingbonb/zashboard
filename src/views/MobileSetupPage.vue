@@ -1,18 +1,13 @@
 <template>
-  <div
-    class="bg-base-200/50 h-full w-full items-center justify-center overflow-auto sm:flex"
-    @keydown.enter="handleSubmit(form)"
-  >
-    <div class="absolute top-4 right-4 max-sm:hidden">
-      <DashboardSettings />
-    </div>
-    <div class="absolute right-4 bottom-4 max-sm:hidden">
-      <LanguageSelect />
-    </div>
+  <MobileAppPage :show-nav="false">
     <div
-      class="border-base-border bg-base-100 mx-auto flex w-96 max-w-[90%] flex-col gap-3 rounded-xl border px-6 py-5 shadow-none max-sm:my-4"
+      class="zd-mobile-card zd-mobile-card-pad flex flex-col gap-3"
+      @keydown.enter="handleSubmit(form)"
     >
-      <h1 class="mb-1 text-lg">{{ $t('setup') }}</h1>
+      <header class="zd-mobile-card-header">
+        <h1 class="zd-mobile-card-title">{{ $t('setup') }}</h1>
+        <DashboardSettings />
+      </header>
 
       <BackendForm v-model="form" />
 
@@ -44,33 +39,27 @@
         {{ $t('manageBackends') }}
       </button>
 
-      <div class="mt-4 sm:hidden">
-        <LanguageSelect />
-      </div>
-      <div class="absolute top-2 right-2 sm:hidden">
-        <DashboardSettings />
-      </div>
+      <LanguageSelect />
     </div>
-  </div>
+  </MobileAppPage>
 </template>
 
 <script setup lang="ts">
 import { probeBackend } from '@/assembly/probe'
 import DashboardSettings from '@/components/common/DashboardSettings.vue'
 import ReachabilityIndicator from '@/components/common/ReachabilityIndicator.vue'
+import MobileAppPage from '@/components/mobile-app/MobileAppPage.vue'
 import BackendForm from '@/components/settings/backend/BackendForm.vue'
 import LanguageSelect from '@/components/settings/general/LanguageSelect.vue'
-import { ROUTE_NAME } from '@/constant'
 import { syncSettingsFromCore } from '@/helper/auto-import-settings'
 import { useBackendReachability } from '@/composables/use-backend-reachability'
 import { describeProbeFailure } from '@/helper/connectivity'
 import { showNotification } from '@/helper/notification'
 import { getBackendFromUrl, getBackendProbeUrl, getOriginBackend } from '@/helper/utils'
-import router from '@/router'
+import { leaveSetupPage } from '@/router'
 import { addBackend, backendList, openBackendManager } from '@/store/setup'
 import type { Backend, BackendType } from '@/types'
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
 
 type SetupForm = Omit<Backend, 'uuid'>
 
@@ -82,18 +71,6 @@ const defaultForm: SetupForm = {
   secondaryPath: '',
   password: '',
   label: '',
-}
-
-const route = useRoute()
-
-const getPostLoginRoute = () => {
-  const redirect = route.query.redirect
-
-  if (typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')) {
-    return redirect
-  }
-
-  return { name: ROUTE_NAME.proxies }
 }
 
 const urlBackend = getBackendFromUrl()
@@ -109,7 +86,7 @@ let detectController: AbortController | null = null
 
 const login = async (backend: SetupForm) => {
   addBackend(backend)
-  await router.push(getPostLoginRoute())
+  await leaveSetupPage()
 
   try {
     await syncSettingsFromCore()

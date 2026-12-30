@@ -7,6 +7,7 @@ import ConnectionsSettings from '@/components/settings/connections/ConnectionsSe
 import ZashboardSettings from '@/components/settings/general/ZashboardSettings.vue'
 import OverviewSettings from '@/components/settings/overview/OverviewSettings.vue'
 import ProxiesSettings from '@/components/settings/proxies/ProxiesSettings.vue'
+import { MOBILE_ROUTES } from '@/composables/use-mobile-tab-navigation'
 import { SETTINGS_CATEGORIES } from '@/config/settings-items'
 import { SETTINGS_MENU_KEY } from '@/constant'
 import type { Component } from 'vue'
@@ -27,7 +28,7 @@ const sectionComponents: Record<SETTINGS_MENU_KEY, Component> = {
 const sectionKey = computed<SETTINGS_MENU_KEY | null>(() => {
   const key = route.params.section
   if (typeof key !== 'string') return null
-  return key in sectionComponents ? (key as SETTINGS_MENU_KEY) : null
+  return Object.hasOwn(sectionComponents, key) ? (key as SETTINGS_MENU_KEY) : null
 })
 
 const category = computed(() => SETTINGS_CATEGORIES.find((item) => item.key === sectionKey.value))
@@ -76,7 +77,7 @@ const revealSetting = async () => {
 
 const ensureValidSection = () => {
   if (!sectionKey.value) {
-    router.replace('/mobile-settings')
+    router.replace(MOBILE_ROUTES.settings)
   }
 }
 
@@ -105,7 +106,7 @@ watch(
         :title="category ? $t(category.label) : '完整设置'"
         :subtitle="category ? $t(category.description) : '继续使用原有设置功能'"
         eyebrow="Full Settings"
-        :back-to="'/mobile-settings'"
+        :back-to="MOBILE_ROUTES.settings"
       />
     </MobileReveal>
 
@@ -164,6 +165,16 @@ watch(
   border-bottom: 0;
 }
 
+@keyframes highlight-setting {
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--zd-primary) 30%, transparent);
+  }
+}
+
+.zd-mobile-legacy-settings :deep(.highlight-flash) {
+  animation: highlight-setting 0.6s ease-out 2;
+}
+
 .zd-mobile-legacy-settings :deep(.setting-item-label) {
   color: var(--zd-text);
   font-size: 12.5px;
@@ -173,13 +184,6 @@ watch(
 
 .zd-mobile-legacy-settings :deep(.setting-item-label svg) {
   color: var(--zd-text-3);
-}
-
-.zd-mobile-legacy-settings :deep(.setting-item-summary) {
-  margin-top: 2px;
-  color: var(--zd-text-3);
-  font-size: 10.5px;
-  line-height: 15px;
 }
 
 .zd-mobile-legacy-settings :deep(.settings-dependent-item) {
@@ -224,18 +228,6 @@ watch(
 .zd-mobile-legacy-settings :deep(.btn-ghost) {
   border-color: transparent;
   background: transparent;
-}
-
-.zd-mobile-legacy-settings :deep(.card),
-.zd-mobile-legacy-settings :deep(.collapse) {
-  border: 1px solid var(--zd-divider);
-  border-radius: var(--zinc-radius);
-  background: var(--zd-glass);
-  box-shadow: none;
-}
-
-.zd-mobile-legacy-settings :deep(.collapse-content) {
-  color: var(--zd-text-2);
 }
 
 /* The optional overview preview uses a shared canvas with baked-in series colors. */

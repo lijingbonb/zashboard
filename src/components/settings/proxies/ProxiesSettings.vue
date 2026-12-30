@@ -102,108 +102,11 @@
         <GroupTestUrlsSettings />
       </div>
     </template>
-    <template v-if="hasVisibleProxyStyleItems">
-      <div class="settings-section-label">
-        {{ $t('settingsSectionProxyDisplay') }}
-      </div>
-      <div class="settings-grid">
-        <SettingItem :setting-key="k.proxyFolderMode">
-          <div class="setting-item-label">
-            {{ $t('proxyFolderMode') }}
-          </div>
-          <SelectInput
-            class="select select-sm min-w-24"
-            v-model="proxyFolderMode"
-            :options="[
-              { value: FOLDER_MODE.AUTO, label: $t('folderModeAuto') },
-              { value: FOLDER_MODE.ON, label: $t('folderModeOn') },
-              { value: FOLDER_MODE.OFF, label: $t('folderModeOff') },
-            ]"
-          />
-        </SettingItem>
-        <SettingItem :setting-key="k.twoColumnProxyGroup">
-          <div class="setting-item-label">
-            {{ $t('twoColumnProxyGroup') }}
-          </div>
-          <input
-            class="toggle"
-            type="checkbox"
-            v-model="twoColumnProxyGroup"
-          />
-        </SettingItem>
-        <SettingItem :setting-key="k.truncateProxyName">
-          <div class="setting-item-label">
-            {{ $t('truncateProxyName') }}
-          </div>
-          <input
-            class="toggle"
-            type="checkbox"
-            v-model="truncateProxyName"
-          />
-        </SettingItem>
-        <SettingItem :setting-key="k.displayGlobalByMode">
-          <div class="setting-item-label">
-            {{ $t('displayGlobalByMode') }}
-          </div>
-          <input
-            class="toggle"
-            type="checkbox"
-            v-model="displayGlobalByMode"
-          />
-        </SettingItem>
-        <SettingItem :setting-key="k.proxyPreviewType">
-          <div class="setting-item-label">
-            {{ $t('proxyPreviewType') }}
-          </div>
-          <SelectInput
-            class="select select-sm min-w-24"
-            v-model="proxyPreviewType"
-            :options="
-              Object.values(PROXY_PREVIEW_TYPE).map((value) => ({
-                value,
-                label: $t(value),
-              }))
-            "
-          />
-        </SettingItem>
-        <SettingItem :setting-key="k.proxyCardSize">
-          <div class="setting-item-label">
-            {{ $t('proxyCardSize') }}
-          </div>
-          <SelectInput
-            class="select select-sm min-w-24"
-            v-model="proxyCardSize"
-            @change="handlerProxyCardSizeChange"
-            :options="Object.values(PROXY_CARD_SIZE).map((value) => ({ value, label: $t(value) }))"
-          />
-        </SettingItem>
-      </div>
-    </template>
-    <template v-if="hasVisibleProxyAdvancedItems">
+    <template v-if="isVisibleIconSettings">
       <div class="settings-section-label">
         {{ $t('settingsSectionProxyAdvanced') }}
       </div>
       <div class="settings-grid">
-        <SettingItem :setting-key="k.proxyGroupIconSize">
-          <div class="setting-item-label">
-            {{ $t('proxyGroupIconSize') }}
-          </div>
-          <input
-            type="number"
-            class="input input-sm w-24"
-            v-model="proxyGroupIconSize"
-          />
-        </SettingItem>
-        <SettingItem :setting-key="k.proxyGroupIconMargin">
-          <div class="setting-item-label">
-            {{ $t('proxyGroupIconMargin') }}
-          </div>
-          <input
-            type="number"
-            class="input input-sm w-24"
-            v-model="proxyGroupIconMargin"
-          />
-        </SettingItem>
         <IconSettings />
       </div>
     </template>
@@ -216,26 +119,16 @@ import SelectInput from '@/components/common/SelectInput.vue'
 import SettingItem from '@/components/settings/SettingItem.vue'
 import { useIsSettingVisible } from '@/composables/use-setting-visibility'
 import { PROXIES_ITEM_KEYS } from '@/config/settings-items'
-import { FOLDER_MODE, PROXY_CARD_SIZE, PROXY_PREVIEW_TYPE, SPEEDTEST_MODE } from '@/constant'
+import { SPEEDTEST_MODE } from '@/constant'
 import { useTooltip } from '@/composables/use-tooltip'
-import { getMinCardWidth } from '@/helper/utils'
 import {
-  displayGlobalByMode,
   independentLatencyTest,
   IPv6test,
   lowLatency,
   mediumLatency,
-  minProxyCardWidth,
-  proxyCardSize,
-  proxyGroupIconMargin,
-  proxyGroupIconSize,
-  proxyPreviewType,
   speedtestMode,
   speedtestTimeout,
   speedtestUrl,
-  truncateProxyName,
-  proxyFolderMode,
-  twoColumnProxyGroup,
 } from '@/store/settings'
 import { QuestionMarkCircleIcon } from '@heroicons/vue/24/outline'
 import { computed } from 'vue'
@@ -253,14 +146,6 @@ const isVisibleMediumLatency = useIsSettingVisible(k.mediumLatencyDesc)
 const isVisibleIpv6Test = useIsSettingVisible(k.ipv6Test)
 const isVisibleIndependentLatencyTest = useIsSettingVisible(k.independentLatencyTest)
 const isVisibleGroupTestUrls = useIsSettingVisible(k.groupTestUrls)
-const isVisibleTwoColumnProxyGroup = useIsSettingVisible(k.twoColumnProxyGroup)
-const isVisibleProxyFolderMode = useIsSettingVisible(k.proxyFolderMode)
-const isVisibleTruncateProxyName = useIsSettingVisible(k.truncateProxyName)
-const isVisibleDisplayGlobalByMode = useIsSettingVisible(k.displayGlobalByMode)
-const isVisibleProxyPreviewType = useIsSettingVisible(k.proxyPreviewType)
-const isVisibleProxyCardSize = useIsSettingVisible(k.proxyCardSize)
-const isVisibleProxyGroupIconSize = useIsSettingVisible(k.proxyGroupIconSize)
-const isVisibleProxyGroupIconMargin = useIsSettingVisible(k.proxyGroupIconMargin)
 const isVisibleIconSettings = useIsSettingVisible(k.icon)
 
 const { showTip } = useTooltip()
@@ -270,10 +155,6 @@ const speedtestModeTip = (e: Event) => {
 }
 const independentLatencyTestTip = (e: Event) => {
   return showTip(e, t('independentLatencyTestTip'))
-}
-
-const handlerProxyCardSizeChange = () => {
-  minProxyCardWidth.value = getMinCardWidth(proxyCardSize.value)
 }
 
 const hasVisibleLatencyItems = computed(() => {
@@ -288,22 +169,4 @@ const hasVisibleLatencyItems = computed(() => {
     (independentLatencyTest.value && isVisibleGroupTestUrls.value)
   )
 })
-
-const hasVisibleProxyStyleItems = computed(() => {
-  return (
-    isVisibleTwoColumnProxyGroup.value ||
-    isVisibleProxyFolderMode.value ||
-    isVisibleTruncateProxyName.value ||
-    isVisibleDisplayGlobalByMode.value ||
-    isVisibleProxyPreviewType.value ||
-    isVisibleProxyCardSize.value
-  )
-})
-
-const hasVisibleProxyAdvancedItems = computed(
-  () =>
-    isVisibleProxyGroupIconSize.value ||
-    isVisibleProxyGroupIconMargin.value ||
-    isVisibleIconSettings.value,
-)
 </script>

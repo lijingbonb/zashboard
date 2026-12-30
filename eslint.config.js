@@ -5,7 +5,7 @@ import pluginVue from 'eslint-plugin-vue'
 export default [
   {
     name: 'app/files-to-lint',
-    files: ['**/*.{ts,mts,tsx,vue}'],
+    files: ['**/*.{ts,mts,vue}'],
   },
 
   {

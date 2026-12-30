@@ -73,28 +73,9 @@ const useIndexedDB = (dbKey: string) => {
     return executeTransaction('readwrite', (store) => store.clear())
   }
 
-  const isExists = async (key: string) => {
-    await dbPromise
-    return cacheMap.has(key)
-  }
-
-  const del = async (key: string) => {
-    await dbPromise
-    cacheMap.delete(key)
-    return executeTransaction('readwrite', (store) => store.delete(key))
-  }
-
-  const getAllKeys = async () => {
-    await dbPromise
-    return Array.from(cacheMap.keys())
-  }
-
   return {
     put,
     get,
-    del,
-    getAllKeys,
-    isExists,
     clear,
   }
 }
@@ -195,48 +176,3 @@ export const backgroundImage = computed(() => {
 
   return `background-image: url('${backgroundImageSource.value}');`
 })
-
-export interface ConnectionHistoryData {
-  key: string
-  download: number
-  upload: number
-  count: number
-}
-
-export enum ConnectionHistoryType {
-  SourceIP = 'sourceIP',
-  Destination = 'destination',
-  Process = 'process',
-  Outbound = 'outbound',
-  ProxyGroup = 'proxyGroup',
-}
-
-const connectionHistoryDB = useIndexedDB('connection-history')
-
-export const saveConnectionHistoryToIndexedDB = async (
-  uuid: string,
-  aggregationType: ConnectionHistoryType,
-  data: ConnectionHistoryData[],
-) => {
-  const jsonData = JSON.stringify(data)
-  return connectionHistoryDB.put(`${uuid}-${aggregationType}`, jsonData)
-}
-
-export const getConnectionHistoryFromIndexedDB = async (
-  uuid: string,
-  aggregationType: ConnectionHistoryType,
-): Promise<ConnectionHistoryData[]> => {
-  const jsonData = await connectionHistoryDB.get(`${uuid}-${aggregationType}`)
-  if (!jsonData) {
-    return []
-  }
-  try {
-    return JSON.parse(jsonData) as ConnectionHistoryData[]
-  } catch {
-    return []
-  }
-}
-
-export const clearConnectionHistoryFromIndexedDB = async () => {
-  return connectionHistoryDB.clear()
-}

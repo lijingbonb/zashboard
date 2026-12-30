@@ -4,6 +4,8 @@ import MobileEmptyState from '@/components/mobile-app/MobileEmptyState.vue'
 import MobileSettingsConfirmSheet from '@/components/mobile-settings/MobileSettingsConfirmSheet.vue'
 import MobileSettingsDnsQuerySheet from '@/components/mobile-settings/MobileSettingsDnsQuerySheet.vue'
 import { Button } from '@/components/ui/button'
+import { mobileSettingsSection } from '@/composables/use-mobile-tab-navigation'
+import { SETTINGS_MENU_KEY } from '@/constant'
 import { BACKEND_ITEM_KEYS } from '@/config/settings-items'
 import { backendActions, type BackendAction } from '@/helper/backend-actions'
 import { activeBackend } from '@/store/setup'
@@ -63,10 +65,7 @@ const pendingActionTone = computed<'default' | 'danger'>(() =>
 )
 
 const openExtendedDns = () => {
-  router.push({
-    path: '/mobile-settings/section/backend',
-    query: { setting: k.dnsQuery },
-  })
+  router.push(mobileSettingsSection(SETTINGS_MENU_KEY.backend, k.dnsQuery))
 }
 
 const requestAction = (action: BackendAction) => {

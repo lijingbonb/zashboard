@@ -22,11 +22,6 @@ export const ipCheckSecondaryResult = ref<IPCheckResult>({
   info: null,
 })
 
-export const getCachedPublicIPInfo = (api: IP_INFO_API) =>
-  [ipCheckPrimaryResult.value, ipCheckSecondaryResult.value].find(
-    (result) => result.api === api && result.info,
-  )?.info ?? null
-
 export const baiduLatency = ref<number[]>([])
 export const githubLatency = ref<number[]>([])
 export const youtubeLatency = ref<number[]>([])

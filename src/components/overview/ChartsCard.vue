@@ -1,6 +1,6 @@
 <template>
   <div class="charts-card base-container w-full p-4">
-    <div class="charts-card-grid grid grid-cols-2 gap-3">
+    <div class="grid grid-cols-2 gap-3">
       <div class="bg-base-200/30 flex flex-col gap-1.5 rounded-xl p-4">
         <div class="text-base-content/60 text-xs font-semibold tracking-wider uppercase">
           {{ $t('upload') }}
@@ -44,9 +44,7 @@
         <div class="text-base-content/50 text-xs">{{ $t('total') }} {{ dlTotalStr }}</div>
       </div>
 
-      <div
-        class="charts-card-connections bg-base-200/30 col-span-2 flex flex-col gap-1.5 rounded-xl p-4"
-      >
+      <div class="bg-base-200/30 col-span-2 flex flex-col gap-1.5 rounded-xl p-4">
         <div class="text-base-content/60 text-xs font-semibold tracking-wider uppercase">
           {{ $t('connections') }}
         </div>
@@ -125,19 +123,3 @@ const connTooltipFormatter = (value: ChartTooltipParam[]) => {
   return value.map((item) => formatTimeSeriesTooltipParam(item, String)).join('\n')
 }
 </script>
-
-<style scoped>
-.charts-card {
-  container-type: inline-size;
-}
-
-@container (min-width: 768px) {
-  .charts-card-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .charts-card-connections {
-    grid-column: span 1 / span 1;
-  }
-}
-</style>

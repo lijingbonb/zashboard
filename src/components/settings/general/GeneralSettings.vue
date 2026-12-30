@@ -82,84 +82,13 @@
           "
         />
       </SettingItem>
-      <SettingItem
-        :setting-key="k.geoipCountryDatabaseURL"
-        class="max-sm:flex-col max-sm:items-start! max-sm:py-3"
-      >
-        <div class="setting-item-label">
-          {{ $t('geoipCountryDatabaseURL') }}
-          <QuestionMarkCircleIcon
-            class="h-4 w-4 cursor-pointer"
-            @mouseenter="showTip($event, $t('geoipDatabaseURLTip'))"
-          />
-        </div>
-        <TextInput
-          v-model="geoipCountryDatabaseURL"
-          class="w-full flex-2"
-          :clearable="true"
-        />
-      </SettingItem>
-      <SettingItem
-        :setting-key="k.geoipASNDatabaseURL"
-        class="max-sm:flex-col max-sm:items-start! max-sm:py-3"
-      >
-        <div class="setting-item-label">
-          {{ $t('geoipASNDatabaseURL') }}
-          <QuestionMarkCircleIcon
-            class="h-4 w-4 cursor-pointer"
-            @mouseenter="showTip($event, $t('geoipDatabaseURLTip'))"
-          />
-        </div>
-        <TextInput
-          v-model="geoipASNDatabaseURL"
-          class="w-full flex-2"
-          :clearable="true"
-        />
-      </SettingItem>
     </div>
   </template>
 
   <template v-if="hasVisibleInteractionItems">
     <div class="settings-section-label">{{ $t('settingsSectionInteraction') }}</div>
     <div class="settings-grid">
-      <SettingItem
-        :setting-key="k.scrollAnimationEffect"
-        :when="isMiddleScreen"
-      >
-        <div class="setting-item-label">{{ $t('scrollAnimationEffect') }}</div>
-        <input
-          v-model="scrollAnimationEffect"
-          type="checkbox"
-          class="toggle"
-        />
-      </SettingItem>
-      <SettingItem
-        :setting-key="k.swipeInPages"
-        :when="isMiddleScreen"
-      >
-        <div class="setting-item-label">{{ $t('swipeInPages') }}</div>
-        <input
-          v-model="swipeInPages"
-          type="checkbox"
-          class="toggle"
-        />
-      </SettingItem>
-      <SettingItem
-        :setting-key="k.swipeInTabs"
-        :when="isMiddleScreen && swipeInPages"
-        class="settings-dependent-item"
-      >
-        <div class="setting-item-label">{{ $t('swipeInTabs') }}</div>
-        <input
-          v-model="swipeInTabs"
-          type="checkbox"
-          class="toggle"
-        />
-      </SettingItem>
-      <SettingItem
-        :setting-key="k.disablePullToRefresh"
-        :when="isMiddleScreen"
-      >
+      <SettingItem :setting-key="k.disablePullToRefresh">
         <div class="setting-item-label">
           {{ $t('disablePullToRefresh') }}
           <QuestionMarkCircleIcon
@@ -173,7 +102,6 @@
           class="toggle"
         />
       </SettingItem>
-      <KeyboardShortcutsSettings v-if="!isMiddleScreen" />
       <SettingItem
         :setting-key="k.displayAllFeatures"
         :when="showDisplayAllFeatures"
@@ -200,8 +128,6 @@ import { can, showDisplayAllFeatures } from '@/assembly/backend'
 import { upgradeUI } from '@/assembly/version'
 import DashboardSettings from '@/components/common/DashboardSettings.vue'
 import SelectInput from '@/components/common/SelectInput.vue'
-import TextInput from '@/components/common/TextInput.vue'
-import KeyboardShortcutsSettings from '@/components/settings/general/KeyboardShortcutsSettings.vue'
 import LanguageSelect from '@/components/settings/general/LanguageSelect.vue'
 import SettingItem from '@/components/settings/SettingItem.vue'
 import { useIsSettingVisible } from '@/composables/use-setting-visibility'
@@ -211,19 +137,13 @@ import { handlerUpgradeSuccess } from '@/helper'
 import { notifyActionPending } from '@/helper/notification'
 import { notifyRequestError } from '@/helper/request-error'
 import { useTooltip } from '@/composables/use-tooltip'
-import { isMiddleScreen } from '@/helper/utils'
 import {
   autoDisconnectIdleUDP,
   autoDisconnectIdleUDPTime,
   autoUpgradeDashboard,
   disablePullToRefresh,
   displayAllFeatures,
-  geoipASNDatabaseURL,
-  geoipCountryDatabaseURL,
   IPInfoAPI,
-  scrollAnimationEffect,
-  swipeInPages,
-  swipeInTabs,
 } from '@/store/settings'
 import { ArrowUpCircleIcon, QuestionMarkCircleIcon } from '@heroicons/vue/24/outline'
 import { twMerge } from 'tailwind-merge'
@@ -238,13 +158,7 @@ const isVisibleAutoUpgrade = useIsSettingVisible(k.autoUpgradeDashboard)
 const isVisibleAutoDisconnectIdleUDP = useIsSettingVisible(k.autoDisconnectIdleUDP)
 const isVisibleAutoDisconnectIdleUDPTime = useIsSettingVisible(k.autoDisconnectIdleUDPTime)
 const isVisibleIPInfoAPI = useIsSettingVisible(k.IPInfoAPI)
-const isVisibleGeoipCountryDatabaseURL = useIsSettingVisible(k.geoipCountryDatabaseURL)
-const isVisibleGeoipASNDatabaseURL = useIsSettingVisible(k.geoipASNDatabaseURL)
-const isVisibleScrollAnimationEffect = useIsSettingVisible(k.scrollAnimationEffect)
-const isVisibleSwipeInPages = useIsSettingVisible(k.swipeInPages)
-const isVisibleSwipeInTabs = useIsSettingVisible(k.swipeInTabs)
 const isVisibleDisablePullToRefresh = useIsSettingVisible(k.disablePullToRefresh)
-const isVisibleShortcuts = useIsSettingVisible(k.keyboardShortcuts)
 const isVisibleDisplayAllFeatures = useIsSettingVisible(k.displayAllFeatures)
 
 const hasVisibleApplicationItems = computed(
@@ -257,18 +171,11 @@ const hasVisibleNetworkItems = computed(
   () =>
     isVisibleAutoDisconnectIdleUDP.value ||
     (autoDisconnectIdleUDP.value && isVisibleAutoDisconnectIdleUDPTime.value) ||
-    isVisibleIPInfoAPI.value ||
-    isVisibleGeoipCountryDatabaseURL.value ||
-    isVisibleGeoipASNDatabaseURL.value,
+    isVisibleIPInfoAPI.value,
 )
 const hasVisibleInteractionItems = computed(
   () =>
-    (isMiddleScreen.value &&
-      (isVisibleScrollAnimationEffect.value ||
-        isVisibleSwipeInPages.value ||
-        (swipeInPages.value && isVisibleSwipeInTabs.value) ||
-        isVisibleDisablePullToRefresh.value)) ||
-    (!isMiddleScreen.value && isVisibleShortcuts.value) ||
+    isVisibleDisablePullToRefresh.value ||
     (showDisplayAllFeatures.value && isVisibleDisplayAllFeatures.value),
 )
 

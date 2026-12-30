@@ -640,7 +640,7 @@ onMounted(() => {
   min-width: 0;
   gap: 6px;
   margin-inline: 0;
-  padding: 4px;
+  padding: 4px 0;
   border-radius: 8px;
   background: var(--zd-muted);
 }

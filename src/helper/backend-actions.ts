@@ -13,7 +13,6 @@ import { BACKEND_ITEM_KEYS } from '@/config/settings-items'
 import { showConfirmDialog } from '@/helper/confirm-dialog'
 import { notifyActionPending, showNotification } from '@/helper/notification'
 import { notifyRequestError } from '@/helper/request-error'
-import { isSettingHidden } from '@/helper/settings'
 import { i18n } from '@/i18n'
 import { activeBackend } from '@/store/setup'
 import {
@@ -34,7 +33,6 @@ export type BackendAction = {
   label: string
   icon: Component
   running: boolean
-  opensModal: boolean
   run: () => void
 }
 
@@ -99,7 +97,6 @@ export const backendActions = computed<BackendAction[]>(() => {
       label: 'upgradeCore',
       icon: ArrowUpCircleIcon,
       running: false,
-      opensModal: true,
       run: () => (showUpgradeCoreModal.value = true),
     })
   }
@@ -110,7 +107,6 @@ export const backendActions = computed<BackendAction[]>(() => {
       label: 'restartCore',
       icon: ArrowPathRoundedSquareIcon,
       running: isCoreRestarting.value,
-      opensModal: false,
       run: () =>
         runOnce(
           'restartCore',
@@ -129,7 +125,6 @@ export const backendActions = computed<BackendAction[]>(() => {
       label: 'reloadConfigs',
       icon: ArrowPathIcon,
       running: isConfigReloading.value,
-      opensModal: false,
       run: () =>
         runOnce(
           'reloadConfigs',
@@ -147,7 +142,6 @@ export const backendActions = computed<BackendAction[]>(() => {
       label: 'updateConfigs',
       icon: PencilSquareIcon,
       running: false,
-      opensModal: true,
       run: () => (showUpdateConfigModal.value = true),
     })
   }
@@ -158,7 +152,6 @@ export const backendActions = computed<BackendAction[]>(() => {
       label: 'updateGeoDatabase',
       icon: ArrowDownTrayIcon,
       running: isGeoUpdating.value,
-      opensModal: false,
       run: () =>
         runOnce('updateGeoDatabase', isGeoUpdating, updateGeoData, 'updateGeoSuccess', reloadAll),
     })
@@ -170,7 +163,6 @@ export const backendActions = computed<BackendAction[]>(() => {
       label: 'flushDNSCache',
       icon: TrashIcon,
       running: isDNSCacheFlushing.value,
-      opensModal: false,
       run: () =>
         runOnce('flushDNSCache', isDNSCacheFlushing, flushDNSCache, 'flushDNSCacheSuccess'),
     })
@@ -182,7 +174,6 @@ export const backendActions = computed<BackendAction[]>(() => {
       label: 'flushFakeIP',
       icon: TrashIcon,
       running: isFakeIPFlushing.value,
-      opensModal: false,
       run: () => runOnce('flushFakeIP', isFakeIPFlushing, flushFakeIP, 'flushFakeIPSuccess'),
     })
   }
@@ -193,7 +184,6 @@ export const backendActions = computed<BackendAction[]>(() => {
       label: 'daeConfigSources',
       icon: DocumentTextIcon,
       running: false,
-      opensModal: true,
       run: () => (showDaeConfigModal.value = true),
     })
   }
@@ -204,7 +194,6 @@ export const backendActions = computed<BackendAction[]>(() => {
       label: 'flushSmartWeights',
       icon: TrashIcon,
       running: isSmartWeightsFlushing.value,
-      opensModal: false,
       run: () =>
         runOnce(
           'flushSmartWeights',
@@ -217,7 +206,3 @@ export const backendActions = computed<BackendAction[]>(() => {
 
   return actions
 })
-
-export const menuBackendActions = computed(() =>
-  backendActions.value.filter((action) => !isSettingHidden(action.key)),
-)

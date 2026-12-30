@@ -3,13 +3,12 @@
     v-if="isReady"
     :model-value="!!confirmDialogState"
     :title="confirmDialogState?.title"
-    box-class="max-w-lg"
     @update:model-value="handleModelValue"
     @enter="handleConfirm"
   >
     <div
       v-if="confirmDialogState"
-      class="flex max-h-[65dvh] min-h-0 flex-col gap-4 p-2 max-md:max-h-[50dvh]"
+      class="flex max-h-[50dvh] min-h-0 flex-col gap-4 p-2"
     >
       <div class="min-h-0 overflow-y-auto overscroll-contain pr-1">
         <p class="text-sm break-all whitespace-pre-wrap">

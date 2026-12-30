@@ -37,21 +37,16 @@ export type Cap =
   | 'configPatch'
   | 'traceLogLevel'
   | 'silentLogLevel'
-  | 'runtimeStats'
   | 'latencyTest'
-  | 'proxyProviderUpdate'
-  | 'proxyProviderHealthCheck'
   | 'ruleProviders'
   | 'flushDNSCache'
   | 'flushFakeIP'
   | 'dnsQuery'
   | 'connectionsClose'
-  | 'connectionsFilterClose'
   | 'customTestUrl'
   | 'nodeLatencyTest'
   | 'metricsHistory'
   | 'backendEvents'
-  | 'flows'
   | 'dnsCache'
   | 'dnsLog'
   | 'dnsRules'
@@ -88,11 +83,7 @@ const clashCaps = computed<Caps>(() => {
     traceLogLevel: honk,
     silentLogLevel: mihomo,
 
-    runtimeStats: honk,
-
     latencyTest: true,
-    proxyProviderUpdate: true,
-    proxyProviderHealthCheck: true,
     ruleProviders: true,
     flushDNSCache: true,
     flushFakeIP: true,
@@ -113,19 +104,12 @@ const daeCaps = computed<Caps>(() => {
 
     traceLogLevel: resources?.logs?.levels?.includes('trace') === true,
 
-    runtimeStats: resources?.runtime_outbounds?.available === true,
-
     latencyTest: resources?.probes?.available === true,
-    proxyProviderUpdate: resources?.providers?.can_refresh === true,
     flushDNSCache: resources?.dns_cache?.flush === true,
     dnsQuery: resources?.dns_query?.available === true,
     connectionsClose: resources?.connections?.can_close === true,
-    connectionsFilterClose: resources?.connections?.can_close === true,
-    metricsHistory:
-      resources?.traffic_history?.available === true ||
-      resources?.memory_history?.available === true,
+    metricsHistory: resources?.traffic_history?.available === true,
     backendEvents: resources?.events?.available === true,
-    flows: resources?.flows?.available === true,
     dnsCache: resources?.dns_cache?.read === true,
     dnsLog: resources?.dns_log?.available === true,
     dnsRules: resources?.dns_rules?.available === true,

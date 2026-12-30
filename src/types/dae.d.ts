@@ -210,11 +210,6 @@ export type DaeGroupConfig = {
   [extension: `x-${string}`]: Record<string, unknown> | undefined
 }
 
-export type DaeGroupConfigDocument = {
-  policy: DaeGroupPolicy
-  config: DaeGroupConfig
-}
-
 export type DaeGroup = {
   id: string
   name: string
@@ -256,15 +251,6 @@ export type DaeProvider = {
   status: 'ok' | 'stale' | 'error'
   last_error: { code: string; message: string } | null
   download?: DaeGeoDataDownload | null
-}
-
-export type DaeProviderCreate = {
-  name: string
-  kind: 'subscription'
-  url: string
-  update_interval?: number
-  user_agent?: string
-  cache?: boolean
 }
 
 export type DaeProviderList = {
@@ -370,22 +356,6 @@ export type DaeRuntimeMemory = {
     limit_bytes?: DaeUInt64 | null
   } | null
   kernel: { ebpf_bytes?: DaeUInt64 | null; sampled_at: DaeTimestamp | null } | null
-}
-
-export type DaeOutboundCounters = {
-  name: string
-  kind: 'group' | 'node' | 'builtin'
-  active_connections: number
-  total_connections: DaeUInt64
-  upload_bytes: DaeUInt64
-  download_bytes: DaeUInt64
-  errors: DaeUInt64
-}
-
-export type DaeRuntimeOutbounds = {
-  observed_at: DaeTimestamp
-  counter_since: DaeTimestamp
-  outbounds: DaeOutboundCounters[]
 }
 
 export type DaeRuleProvenance = 'kernel' | 'userspace' | 'recomputed' | 'unknown'
@@ -599,67 +569,6 @@ export type DaeConnectionRawMessage = {
   process: string
 }
 
-export type DaeFlowSummary = {
-  id: string
-  instance_id: string
-  revision: number
-  network: 'tcp' | 'udp'
-  state: string
-  pname: string | null
-  connection_id: string | null
-  outbound: string | null
-  chain: string[]
-  chain_source: string
-  rule_id: string | null
-  rule_generation_id: string | null
-  rule_expression: string | null
-  rule_source: DaeRuleProvenance
-  domain_source: string | null
-  observed_by: string
-  started_at: DaeTimestamp
-  ended_at: DaeTimestamp | null
-  trace_status: string
-  input?: DaeFlowInput
-}
-
-export type DaeFlowStep = {
-  seq: number
-  observed_at: DaeTimestamp
-  elapsed_us: number | null
-  generation_id: string | null
-  evidence: string
-  stage: string
-  data?: Record<string, unknown>
-}
-
-export type DaeFlowInput = {
-  src?: string
-  dst?: string
-  domain?: string | null
-  domain_source?: string | null
-  pid?: number | null
-  src_mac?: string | null
-  dscp?: number | null
-  mark?: number | null
-}
-
-export type DaeFlowDetail = DaeFlowSummary & {
-  trace?: {
-    status: string
-    missing: string[]
-    steps: DaeFlowStep[]
-  }
-}
-
-export type DaeFlowList = {
-  instance_id: string
-  observed_at: DaeTimestamp
-  coverage: Record<string, string>
-  dropped_records: number
-  flows: DaeFlowSummary[]
-  next_cursor: string | null
-}
-
 export type DaeDnsCacheEntry = {
   entry_id: string
   domain: string
@@ -703,48 +612,6 @@ export type DaeDnsLogList = {
 export type DaeDeleteResult = {
   matched?: number
   deleted: number
-}
-
-export type DaeTraceInput = {
-  network: 'tcp' | 'udp'
-  dst_port: number
-  domain?: string
-  dst_ip?: string
-  src_ip?: string
-  src_port?: number
-  pname?: string
-  dscp?: number
-}
-
-export type DaeTraceCondition = {
-  id: string
-  expression: string
-  result: string
-  missing_inputs: string[]
-}
-
-export type DaeTraceRule = {
-  rule_id: string
-  expression: string
-  result: string
-  missing_inputs: string[]
-  conditions: DaeTraceCondition[]
-}
-
-export type DaeTraceEvaluation = {
-  dst_ip: string | null
-  decision: string
-  outbound: string | null
-  missing_inputs: string[]
-  rules: DaeTraceRule[]
-}
-
-export type DaeRoutingTrace = {
-  mode: string
-  instance_id: string
-  generation_id: string
-  observed_at: DaeTimestamp
-  evaluations: DaeTraceEvaluation[]
 }
 
 export type DaeConfigSourceContent = {
@@ -839,18 +706,6 @@ export type DaeTrafficHistory = {
   }[]
 }
 
-export type DaeMemoryHistory = {
-  observed_at: DaeTimestamp
-  window_seconds: number
-  sampled_every_seconds: number
-  samples: {
-    sampled_at: DaeTimestamp
-    rss_bytes: DaeUInt64 | null
-    cgroup_current_bytes: DaeUInt64 | null
-    kernel_ebpf_bytes?: DaeUInt64 | null
-  }[]
-}
-
 export type DaeSelectionResult = {
   group_id: string
   member_id: string
@@ -859,16 +714,4 @@ export type DaeSelectionResult = {
   source: string
   selection_revision: string
   connections_interrupted: boolean | number
-}
-
-export type DaeJsonPatchOperation = {
-  op: 'add' | 'replace' | 'remove' | 'test' | 'copy' | 'move'
-  path: string
-  value?: unknown
-  from?: string
-}
-
-export type DaeCloseResult = {
-  closed: number
-  skipped: number
 }

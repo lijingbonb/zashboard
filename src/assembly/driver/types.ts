@@ -6,7 +6,6 @@ import type {
   Connection,
   ConnectionRawMessage,
   DNSQuery,
-  HonkStats,
   Log,
   NodeRank,
   Proxy,
@@ -37,7 +36,6 @@ export interface RulesPayload {
 
 export interface ConnectionsPayload {
   connections: ConnectionRawMessage[]
-  closed?: ConnectionRawMessage[]
   downloadTotal?: number
   uploadTotal?: number
 }
@@ -61,13 +59,7 @@ export interface HistorySample {
 export interface MetricsHistory {
   download: HistorySample[]
   upload: HistorySample[]
-  memory: HistorySample[]
   connections: HistorySample[]
-}
-
-export interface ConnectionsFilter {
-  type?: 'tcp' | 'udp'
-  src?: string
 }
 
 export interface ConnectionAccessor {
@@ -81,15 +73,11 @@ export interface ConnectionAccessor {
   sourcePort(connection: Connection): string
   network(connection: Connection): string
   networkType(connection: Connection): string
-  hostname(connection: Connection): string
   host(connection: Connection): string
   process(connection: Connection): string
   destination(connection: Connection): string
   inboundUser(connection: Connection): string
-  sniffHost(connection: Connection): string
   remoteAddress(connection: Connection): string
-  isDirect(connection: Connection): boolean
-  smartBlock(connection: Connection): string | undefined
 }
 
 export interface SystemDriver {
@@ -112,7 +100,6 @@ export interface MetricsDriver {
   traffic(): Stream<TrafficSample>
   memory(): Stream<MemorySample>
   history?(): Promise<MetricsHistory>
-  fetchRuntimeStats(): Promise<HonkStats>
 }
 
 export interface EventsDriver {
@@ -126,8 +113,6 @@ export interface ProxiesDriver {
   testNode(name: string, url: string, timeout: number): Promise<number>
   testProviderNode(provider: string, name: string, url: string, timeout: number): Promise<number>
   testGroup(group: string, url: string, timeout: number): Promise<Record<string, number>>
-  updateProvider(name: string): Promise<void>
-  healthCheckProvider(name: string): Promise<void>
   fetchSmartWeights(): Promise<Record<string, NodeRank[]>>
   flushSmartWeights(): Promise<void>
 }
@@ -157,8 +142,6 @@ export interface ConnectionsDriver {
   accessor: ConnectionAccessor
   subscribe(): Stream<ConnectionsPayload>
   disconnect(id: string): Promise<void>
-  disconnectAll(filter?: ConnectionsFilter): Promise<void>
-  block(id: string): Promise<void>
 }
 
 export interface Driver {

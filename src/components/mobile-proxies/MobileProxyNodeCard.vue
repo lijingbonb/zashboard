@@ -278,6 +278,10 @@ const latencyLabel = computed(() => {
   color: var(--zd-success);
 }
 
+.zd-proxy-node-latency[data-tone='good'] > span:only-of-type {
+  color: var(--zd-proxy-latency-good);
+}
+
 .zd-proxy-node-latency[data-tone='medium'] {
   color: var(--zd-warning);
 }
@@ -285,6 +289,10 @@ const latencyLabel = computed(() => {
 .zd-proxy-node-latency[data-tone='high'] {
   color: var(--zd-text);
   background-color: var(--zd-border);
+}
+
+.zd-proxy-node-latency[data-tone='high'] > span:only-of-type {
+  color: var(--zd-proxy-latency-high);
 }
 
 .zd-proxy-node-spinner {

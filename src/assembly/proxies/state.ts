@@ -126,10 +126,6 @@ export const getHistoryByName = (proxyName: string, groupName?: string) => {
   return nowNode?.history
 }
 
-export const getIPv6ByName = (proxyName: string) => {
-  return IPv6Map.value[getNowProxyNodeName(proxyName)]
-}
-
 export const getNowProxyNodeName = (name: string) => {
   let node = proxyMap.value[name]
 

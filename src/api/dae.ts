@@ -4,7 +4,6 @@ import { activeBackend } from '@/store/setup'
 import type {
   Backend,
   DaeCapabilities,
-  DaeCloseResult,
   DaeConfigSnapshot,
   DaeConfigSourceContent,
   DaeConfigValidation,
@@ -15,35 +14,26 @@ import type {
   DaeDnsLogList,
   DaeDnsQueryResponse,
   DaeDnsRuleList,
-  DaeFlowDetail,
-  DaeFlowList,
   DaeGeoData,
   DaeGroup,
-  DaeGroupConfigDocument,
   DaeGroupSummary,
-  DaeJsonPatchOperation,
-  DaeMemoryHistory,
   DaeNode,
   DaeNodeList,
   DaeOperation,
   DaeOperationAccepted,
   DaeProbeRequest,
   DaeProvider,
-  DaeProviderCreate,
   DaeProviderList,
-  DaeRoutingTrace,
   DaeRuleList,
   DaeRuntime,
   DaeRuntimeMemory,
-  DaeRuntimeOutbounds,
   DaeRuntimeSettings,
   DaeRuntimeSettingsPatch,
   DaeSelectionResult,
-  DaeTraceInput,
   DaeTrafficHistory,
   DaeVersion,
 } from '@/types'
-import axios, { type AxiosRequestConfig, type AxiosResponse } from 'axios'
+import axios, { type AxiosRequestConfig } from 'axios'
 import { createParser } from 'eventsource-parser'
 import {
   DaeAuthError,
@@ -106,16 +96,6 @@ export const waitForDaeOperation = async (
 
 const settled = (accepted: Promise<DaeOperationAccepted>) => accepted.then(waitForDaeOperation)
 
-const settledResult = async <T>(response: Promise<AxiosResponse>) => {
-  const { status, data } = await response
-
-  if (status !== 202) return data as T
-
-  const operation = await waitForDaeOperation(data as DaeOperationAccepted)
-
-  return operation.result as unknown as T
-}
-
 export const fetchDaeVersionAPI = () => get<DaeVersion>('/version')
 
 export const fetchDaeCapabilitiesAPI = () => get<DaeCapabilities>('/capabilities')
@@ -123,8 +103,6 @@ export const fetchDaeCapabilitiesAPI = () => get<DaeCapabilities>('/capabilities
 export const fetchDaeRuntimeAPI = () => get<DaeRuntime>('/runtime')
 
 export const fetchDaeRuntimeMemoryAPI = () => get<DaeRuntimeMemory>('/runtime/memory')
-
-export const fetchDaeRuntimeOutboundsAPI = () => get<DaeRuntimeOutbounds>('/runtime/outbounds')
 
 export const fetchDaeRuntimeSettingsAPI = () => get<DaeRuntimeSettings>('/runtime/settings')
 
@@ -135,11 +113,6 @@ export const fetchDaeTrafficHistoryAPI = (params?: {
   window_seconds?: number
   max_points?: number
 }) => get<DaeTrafficHistory>('/runtime/traffic/history', { params })
-
-export const fetchDaeMemoryHistoryAPI = (params?: {
-  window_seconds?: number
-  max_points?: number
-}) => get<DaeMemoryHistory>('/runtime/memory/history', { params })
 
 export const fetchDaeGroupsAPI = () => get<DaeGroupSummary[]>('/groups')
 
@@ -155,30 +128,10 @@ export const selectDaeGroupMemberAPI = (
     network,
   })
 
-export const patchDaeGroupConfigAPI = (
-  groupId: string,
-  revision: string,
-  operations: DaeJsonPatchOperation[],
-) =>
-  settledResult<DaeGroupConfigDocument | null>(
-    axios.patch(`${V1}/groups/${seg(groupId)}/config`, operations, {
-      headers: {
-        'Content-Type': 'application/json-patch+json',
-        'If-Match': `"${revision}"`,
-      },
-    }),
-  )
-
 export const fetchDaeNodesAPI = (params?: { limit?: number; cursor?: string }) =>
   get<DaeNodeList>('/nodes', { params })
 
 export const fetchDaeNodeAPI = (nodeId: string) => get<DaeNode>(`/nodes/${seg(nodeId)}`)
-
-export const createDaeNodeAPI = (name: string, link: string) =>
-  settledResult<DaeNode>(axios.post(`${V1}/nodes`, { name, link }))
-
-export const deleteDaeNodeAPI = (nodeId: string) =>
-  settledResult<DaeDeleteResult>(axios.delete(`${V1}/nodes/${seg(nodeId)}`))
 
 export const fetchDaeProvidersAPI = (params?: { limit?: number; cursor?: string }) =>
   get<DaeProviderList>('/providers', { params })
@@ -186,42 +139,12 @@ export const fetchDaeProvidersAPI = (params?: { limit?: number; cursor?: string 
 export const fetchDaeProviderAPI = (providerId: string) =>
   get<DaeProvider>(`/providers/${seg(providerId)}`)
 
-export const createDaeProviderAPI = (payload: DaeProviderCreate) =>
-  settledResult<DaeProvider>(axios.post(`${V1}/providers`, payload))
-
-export const deleteDaeProviderAPI = (providerId: string) =>
-  settledResult<DaeDeleteResult>(axios.delete(`${V1}/providers/${seg(providerId)}`))
-
-export const refreshDaeProviderAPI = (providerId: string) =>
-  settled(post<DaeOperationAccepted>(`/providers/${seg(providerId)}/refresh`))
-
 export const fetchDaeRulesAPI = () => get<DaeRuleList>('/rules')
 
 export const fetchDaeConnectionsAPI = (params?: { type?: 'tcp' | 'udp' | 'all'; limit?: number }) =>
   get<DaeConnectionList>('/connections', { params: { detail: 'full', ...params } })
 
 export const closeDaeConnectionAPI = (id: string) => del(`/connections/${seg(id)}`)
-
-export const closeDaeConnectionsAPI = (filter?: { type?: 'tcp' | 'udp'; src?: string }) => {
-  const params: Record<string, string | boolean> = {}
-
-  if (filter?.type) params.type = filter.type
-  if (filter?.src) params.src = filter.src
-  if (!filter?.type && !filter?.src) params.all = true
-
-  return del<DaeCloseResult>('/connections', { params })
-}
-
-export const fetchDaeFlowsAPI = (params?: {
-  network?: 'tcp' | 'udp'
-  state?: string
-  connection_id?: string
-  limit?: number
-  cursor?: string
-  detail?: 'summary' | 'full'
-}) => get<DaeFlowList>('/flows', { params })
-
-export const fetchDaeFlowAPI = (flowId: string) => get<DaeFlowDetail>(`/flows/${seg(flowId)}`)
 
 export const createDaeProbeAPI = (payload: DaeProbeRequest) =>
   post<DaeOperationAccepted>('/probes', payload)
@@ -268,9 +191,6 @@ export const fetchDaeDnsLogAPI = (params?: {
   limit?: number
   cursor?: string
 }) => get<DaeDnsLogList>('/dns/log', { params })
-
-export const traceDaeRoutingAPI = (input: DaeTraceInput) =>
-  post<DaeRoutingTrace>('/routing/trace', { input, resolve: 'none' })
 
 export const fetchDaeDatapathAPI = () =>
   get<DaeDatapath>('/datapath', { params: { detail: 'full' } })

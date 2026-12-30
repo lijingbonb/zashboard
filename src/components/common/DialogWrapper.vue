@@ -24,8 +24,7 @@
 
         <div
           ref="modalBoxRef"
-          class="modal-box bg-base-100 relative flex flex-col overflow-hidden p-0 outline-none max-md:max-h-[85dvh] max-md:min-h-[40dvh]"
-          :class="boxClass"
+          class="modal-box bg-base-100 relative flex max-h-[85dvh] min-h-[40dvh] flex-col overflow-hidden p-0 outline-none"
           :style="boxSwipeStyle"
           tabindex="-1"
           @click.stop
@@ -54,11 +53,11 @@
           </div>
           <div
             v-if="isOpen"
-            class="min-h-0 overflow-y-auto max-md:flex-1 md:max-h-[90dvh]"
+            class="min-h-0 flex-1 overflow-y-auto"
             :class="
               noPadding
-                ? 'p-0 max-md:pb-[env(safe-area-inset-bottom)]'
-                : 'p-4 max-md:pb-[calc(1rem+env(safe-area-inset-bottom))]'
+                ? 'p-0 pb-[env(safe-area-inset-bottom)]'
+                : 'p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]'
             "
           >
             <slot />
@@ -74,7 +73,6 @@ import { useDialogOpenState } from '@/composables/use-dialog-state'
 import { XMarkIcon } from '@heroicons/vue/24/outline'
 import { computed, ref, watch, type CSSProperties } from 'vue'
 
-const MOBILE_MEDIA_QUERY = '(width < 48rem)'
 const DIRECTION_LOCK_DISTANCE = 10
 const VERTICAL_DOMINANCE_RATIO = 1.2
 const MIN_FLING_DISTANCE = 48
@@ -87,7 +85,6 @@ type SwipeState = 'idle' | 'pending' | 'dragging' | 'settling' | 'dismissing' | 
 const isOpen = defineModel<boolean>()
 defineProps<{
   noPadding?: boolean
-  boxClass?: string
   title?: string
 }>()
 const emits = defineEmits<{
@@ -189,7 +186,6 @@ function onTouchStart(event: TouchEvent) {
 
   if (
     !isOpen.value ||
-    !window.matchMedia(MOBILE_MEDIA_QUERY).matches ||
     event.touches.length !== 1 ||
     (event.target instanceof Element && event.target.closest('.sortable-chosen'))
   ) {
@@ -343,14 +339,7 @@ function enter() {
 .modal-enter-from .modal-box,
 .modal-leave-to .modal-box {
   opacity: 0;
-  transform: scale(0.95);
-}
-
-@media (width < 48rem) {
-  .modal-enter-from .modal-box,
-  .modal-leave-to .modal-box {
-    transform: translateY(100%);
-  }
+  transform: translateY(100%);
 }
 
 @media (prefers-reduced-motion: reduce) {

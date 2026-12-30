@@ -295,7 +295,7 @@ const latencyLabel = (latency: number) => (latency > 0 ? `${latency} ms` : 'æœªæ
 }
 
 .zd-proxy-chain-latency[data-tone='good'] {
-  color: var(--zd-success);
+  color: var(--zd-proxy-latency-good);
   background: var(--zd-muted);
 }
 
@@ -305,7 +305,7 @@ const latencyLabel = (latency: number) => (latency > 0 ? `${latency} ms` : 'æœªæ
 }
 
 .zd-proxy-chain-latency[data-tone='high'] {
-  color: var(--zd-primary);
+  color: var(--zd-proxy-latency-high);
   border-color: var(--zd-border-strong);
 }
 

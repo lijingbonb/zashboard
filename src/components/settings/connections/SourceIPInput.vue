@@ -48,7 +48,7 @@ import { checkTruncation } from '@/helper/tooltip'
 import { useTooltip } from '@/composables/use-tooltip'
 import { getLabelFromBackend } from '@/helper/utils'
 import { getConnectionSourceIP } from '@/helper'
-import { connections } from '@/store/connections'
+import { activeConnections } from '@/assembly/connections'
 import { sourceIPLabelList } from '@/store/settings'
 import { backendList } from '@/store/setup'
 import type { SourceIPLabel } from '@/types'
@@ -64,7 +64,7 @@ const sourceIPLabel = defineModel<Partial<SourceIPLabel>>({
   }),
 })
 const sourceList = computed(() => {
-  return uniq(connections.value.map(getConnectionSourceIP))
+  return uniq(activeConnections.value.map(getConnectionSourceIP))
     .filter(Boolean)
     .filter((ip) => !sourceIPLabelList.value.find((item) => item.key === ip))
     .sort()

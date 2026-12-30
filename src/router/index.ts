@@ -1,12 +1,8 @@
-import { ROUTE_NAME } from '@/constant'
-import { resolvePageTransition } from '@/helper/page-transition'
+import { MOBILE_ROUTES } from '@/composables/use-mobile-tab-navigation'
 import { getLabelFromBackend } from '@/helper/utils'
 import { i18n } from '@/i18n'
 import { language } from '@/store/settings'
 import { activeBackend } from '@/store/setup'
-import ConnectionsPage from '@/views/ConnectionsPage.vue'
-import HomePage from '@/views/HomePage.vue'
-import LogsPage from '@/views/LogsPage.vue'
 import MobileConnectionsPage from '@/views/MobileConnectionsPage.vue'
 import MobileDashboardPage from '@/views/MobileDashboardPage.vue'
 import MobileLogsPage from '@/views/MobileLogsPage.vue'
@@ -14,119 +10,59 @@ import MobileProxiesPage from '@/views/MobileProxiesPage.vue'
 import MobileRulesPage from '@/views/MobileRulesPage.vue'
 import MobileSettingsPage from '@/views/MobileSettingsPage.vue'
 import MobileSettingsSectionPage from '@/views/MobileSettingsSectionPage.vue'
-import OverviewPage from '@/views/OverviewPage.vue'
-import ProxiesPage from '@/views/ProxiesPage.vue'
-import RulesPage from '@/views/RulesPage.vue'
-import SettingsPage from '@/views/SettingsPage.vue'
-import SetupPage from '@/views/SetupPage.vue'
+import MobileSetupPage from '@/views/MobileSetupPage.vue'
 import { useTitle } from '@vueuse/core'
 import { watch } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 
-const childrenRouter = [
-  {
-    path: 'proxies',
-    name: ROUTE_NAME.proxies,
-    component: ProxiesPage,
-  },
-  {
-    path: 'overview',
-    name: ROUTE_NAME.overview,
-    component: OverviewPage,
-  },
-  {
-    path: 'connections',
-    name: ROUTE_NAME.connections,
-    component: ConnectionsPage,
-  },
-  {
-    path: 'logs',
-    name: ROUTE_NAME.logs,
-    component: LogsPage,
-  },
-  {
-    path: 'rules',
-    name: ROUTE_NAME.rules,
-    component: RulesPage,
-  },
-  {
-    path: 'settings',
-    name: ROUTE_NAME.settings,
-    component: SettingsPage,
-  },
-]
-
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
   routes: [
+    { path: '/', redirect: MOBILE_ROUTES.dashboard },
+    { path: '/setup', name: 'setup', component: MobileSetupPage },
+    { path: MOBILE_ROUTES.dashboard, name: 'overview', component: MobileDashboardPage },
+    { path: MOBILE_ROUTES.proxies, name: 'proxies', component: MobileProxiesPage },
+    { path: MOBILE_ROUTES.connections, name: 'connections', component: MobileConnectionsPage },
+    { path: MOBILE_ROUTES.rules, name: 'rules', component: MobileRulesPage },
+    { path: MOBILE_ROUTES.logs, name: 'logs', component: MobileLogsPage },
+    { path: MOBILE_ROUTES.settings, name: 'settings', component: MobileSettingsPage },
     {
-      path: '/',
-      redirect: ROUTE_NAME.proxies,
-      component: HomePage,
-      children: childrenRouter,
-    },
-    {
-      path: '/setup',
-      name: ROUTE_NAME.setup,
-      component: SetupPage,
-    },
-    {
-      path: '/mobile-dashboard',
-      component: MobileDashboardPage,
-      meta: { mobile: true },
-    },
-    {
-      path: '/mobile-proxies',
-      component: MobileProxiesPage,
-      meta: { mobile: true },
-    },
-    {
-      path: '/mobile-connections',
-      component: MobileConnectionsPage,
-      meta: { mobile: true },
-    },
-    {
-      path: '/mobile-rules',
-      component: MobileRulesPage,
-      meta: { mobile: true },
-    },
-    {
-      path: '/mobile-logs',
-      component: MobileLogsPage,
-      meta: { mobile: true },
-    },
-    {
-      path: '/mobile-settings',
-      component: MobileSettingsPage,
-      meta: { mobile: true },
-    },
-    {
-      path: '/mobile-settings/section/:section',
+      path: `${MOBILE_ROUTES.settings}/section/:section`,
+      name: 'mobile-settings-section',
       component: MobileSettingsSectionPage,
-      meta: { mobile: true },
     },
-    {
-      path: '/:catchAll(.*)',
-      redirect: ROUTE_NAME.proxies,
-    },
+    { path: '/:catchAll(.*)', redirect: MOBILE_ROUTES.dashboard },
   ],
 })
+
+export const leaveSetupPage = () => {
+  const route = router.currentRoute.value
+  if (route.name !== 'setup') return
+
+  const { redirect } = route.query
+  if (typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')) {
+    const target = router.resolve(redirect)
+    if (target.name !== 'setup' && !target.matched.some((record) => record.redirect)) {
+      return router.replace(redirect)
+    }
+  }
+  return router.replace(MOBILE_ROUTES.dashboard)
+}
 
 const title = useTitle('zashboard')
 const setTitleByName = (name: string | symbol | undefined) => {
   if (typeof name === 'string' && activeBackend.value) {
-    title.value = `${getLabelFromBackend(activeBackend.value)} | ${i18n.global.t(name)}`
+    const label = name === 'mobile-settings-section' ? 'settings' : name
+    title.value = `${getLabelFromBackend(activeBackend.value)} | ${i18n.global.t(label)}`
   } else {
     title.value = 'zashboard'
   }
 }
 
-router.beforeEach((to, from) => {
-  resolvePageTransition(to, from)
-
-  if (!activeBackend.value && to.name !== ROUTE_NAME.setup) {
+router.beforeEach((to) => {
+  if (!activeBackend.value && to.name !== 'setup') {
     return {
-      name: ROUTE_NAME.setup,
+      name: 'setup',
       query: {
         ...to.query,
         redirect: to.fullPath,

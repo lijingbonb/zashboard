@@ -93,7 +93,6 @@
 import { probeBackend } from '@/assembly/probe'
 import { startBackendSession } from '@/assembly/session'
 import { backendProbe } from '@/assembly/version'
-import { ROUTE_NAME } from '@/constant'
 import { describeConnectionError } from '@/helper/connectivity'
 import { showNotification } from '@/helper/notification'
 import { getBackendProbeUrl, getLabelFromBackend } from '@/helper/utils'
@@ -132,7 +131,7 @@ watch(
 
 const route = useRoute()
 const visible = computed(
-  () => failed.value && backendManagerView.value === null && route.name !== ROUTE_NAME.setup,
+  () => failed.value && backendManagerView.value === null && route.name !== 'setup',
 )
 
 const label = computed(() => (activeBackend.value ? getLabelFromBackend(activeBackend.value) : ''))

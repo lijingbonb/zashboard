@@ -5,7 +5,7 @@
  *   node test/mock-server.mjs --groups 150 --nodes 60 --conns 300 --port 9999
  * 然后把面板指到 http://127.0.0.1:9999 即可(密码留空)。
  *
- * 也被 test/bench.mjs 与 test/verify.mjs 当模块用。
+ * 也供移动端滚动、接入和 fixture 测试使用。
  */
 import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
@@ -379,7 +379,7 @@ export const createMockServer = async ({
   const effectiveLogIntervalMs = logIntervalMs ?? logSettings.intervalMs
 
   /*
-   * 两个可在运行时改的开关,verify 会用到:
+   * 测试移动端节点测速时，可以在运行时调整延迟：
    * - stableLatency:关掉「每次拉 /proxies 都换一批延迟」,这样测速时新写进去的值才好辨认;
    * - latencyDelayMs:让单节点测速慢一点,才采得到「乐观写入」的中间态。
    */

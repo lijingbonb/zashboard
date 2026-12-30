@@ -18,7 +18,7 @@ const findScrollable = (target: EventTarget | null, axis: 'x' | 'y') => {
   return null
 }
 
-export const useOverscrollLock = (isMobilePage: () => boolean) => {
+export const useOverscrollLock = () => {
   let startX = 0
   let startY = 0
   let scrollableY: HTMLElement | null = null
@@ -26,7 +26,7 @@ export const useOverscrollLock = (isMobilePage: () => boolean) => {
   let ignored = false
 
   const onTouchStart = (event: TouchEvent) => {
-    ignored = (event.target as Element | null)?.closest?.('input[type="range"], .tab-bar') != null
+    ignored = (event.target as Element | null)?.closest?.('input[type="range"]') != null
     if (ignored) return
     startX = event.touches[0].clientX
     startY = event.touches[0].clientY
@@ -64,7 +64,7 @@ export const useOverscrollLock = (isMobilePage: () => boolean) => {
 
     // Mobile pages contain their nested scrollers in CSS. Keep the browser's
     // native scroll path free of synchronous touchmove handlers when possible.
-    if (isMobilePage() && CSS.supports('overscroll-behavior-y', 'none')) {
+    if (CSS.supports('overscroll-behavior-y', 'none')) {
       const { style } = document.documentElement
       const previous = style.overscrollBehaviorY
       style.overscrollBehaviorY = 'none'

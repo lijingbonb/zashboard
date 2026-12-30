@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import MobileSettingsConfirmSheet from '@/components/mobile-settings/MobileSettingsConfirmSheet.vue'
+import { mobileSettingsSection } from '@/composables/use-mobile-tab-navigation'
 import { SETTINGS_MENU_KEY } from '@/constant'
 import { exportSettings, resetSettings } from '@/helper/utils'
 import {
@@ -28,19 +29,19 @@ const categories = [
   {
     key: SETTINGS_MENU_KEY.overview,
     title: '概览',
-    description: '卡片显隐、启动检查与概览数据',
+    description: '概览预览、网络检测与启动检查',
     icon: LayoutDashboard,
   },
   {
     key: SETTINGS_MENU_KEY.proxies,
     title: '代理',
-    description: '测速、展示方式、卡片尺寸与图标',
+    description: '测速地址、延迟阈值与代理图标',
     icon: Globe2,
   },
   {
     key: SETTINGS_MENU_KEY.connections,
     title: '连接',
-    description: '显示方式、客户端识别与来源 IP 标签',
+    description: '策略链方向、客户端识别与来源 IP 标签',
     icon: Cable,
   },
   {
@@ -52,7 +53,7 @@ const categories = [
 ]
 
 const openSection = (section: SETTINGS_MENU_KEY) => {
-  router.push(`/mobile-settings/section/${section}`)
+  router.push(mobileSettingsSection(section))
 }
 
 const handleExport = () => {

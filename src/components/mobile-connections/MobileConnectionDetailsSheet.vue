@@ -2,8 +2,7 @@
 import MobileSheet from '@/components/mobile-app/MobileSheet.vue'
 import { Button } from '@/components/ui/button'
 import { getConnectionDisplayValue } from '@/assembly/connections'
-import { CONNECTIONS_TABLE_ACCESSOR_KEY as KEY } from '@/constant'
-import { proxyChainDirection } from '@/store/settings'
+import { CONNECTION_FIELD as KEY } from '@/constant'
 import type { Connection } from '@/types'
 import { Cable, X } from '@lucide/vue'
 import { computed, ref } from 'vue'
@@ -22,16 +21,8 @@ defineEmits<{
 
 const showRaw = ref(false)
 
-const displayOptions = computed(() => ({
-  mode: 'table' as const,
-  proxyChainDirection: proxyChainDirection.value,
-  showFullProxyChain: true,
-}))
-
 const valueOf = (key: KEY) =>
-  props.connection
-    ? String(getConnectionDisplayValue(props.connection, key, displayOptions.value) ?? '')
-    : ''
+  props.connection ? String(getConnectionDisplayValue(props.connection, key) ?? '') : ''
 
 const sections = computed(() => {
   if (!props.connection) return []

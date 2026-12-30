@@ -1,8 +1,7 @@
 import { themeColorScheme, type ThemeColorScheme } from '@/helper/theme'
-import { isMiddleScreen } from '@/helper/utils'
 import { emoji, font } from '@/store/settings'
 import { useElementSize } from '@vueuse/core'
-import { BarChart, LineChart, SankeyChart } from 'echarts/charts'
+import { LineChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent } from 'echarts/components'
 import * as echarts from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
@@ -10,7 +9,7 @@ import { debounce } from 'lodash'
 import type { ComputedRef, Ref } from 'vue'
 import { nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
 
-echarts.use([BarChart, LineChart, SankeyChart, GridComponent, TooltipComponent, CanvasRenderer])
+echarts.use([LineChart, GridComponent, TooltipComponent, CanvasRenderer])
 
 export type EChart = echarts.ECharts
 export type EChartOption = echarts.EChartsCoreOption
@@ -72,89 +71,36 @@ export const useChartTheme = (chartRef: ChartElementRef) => {
   return { colors, fontFamily }
 }
 
-interface UseEChartOptions {
-  paused?: Readonly<Ref<boolean>>
-  isEmpty?: Readonly<Ref<boolean>>
-  onInit?: (chart: EChart) => void | (() => void)
-}
-
-export const useEChart = (
-  chartRef: ChartElementRef,
-  options: ComputedRef<EChartOption>,
-  { paused, isEmpty, onInit }: UseEChartOptions = {},
-) => {
+export const useEChart = (chartRef: ChartElementRef, options: ComputedRef<EChartOption>) => {
   const chart = shallowRef<EChart>()
   const { width, height } = useElementSize(chartRef)
-  let removeInitListeners: (() => void) | undefined
   let touchTarget: HTMLElement | null = null
 
-  const render = () => {
-    if (!chart.value || paused?.value) return
-
-    if (isEmpty?.value) {
-      chart.value.clear()
-      return
-    }
-
-    chart.value.setOption(options.value)
-  }
-
+  const render = () => chart.value?.setOption(options.value)
   const resize = debounce(() => chart.value?.resize(), 100)
-
-  const removeTouchListener = () => {
-    touchTarget?.removeEventListener('touchend', hideTooltip)
-    touchTarget = null
-  }
 
   const hideTooltip = () => {
     chart.value?.dispatchAction({ type: 'hideTip' })
   }
 
-  const syncTouchListener = () => {
-    removeTouchListener()
-    if (!isMiddleScreen.value || !chartRef.value) return
-
-    touchTarget = chartRef.value
-    touchTarget.addEventListener('touchend', hideTooltip)
-  }
-
   watch(options, render)
   watch([width, height], resize)
-  watch(isMiddleScreen, syncTouchListener)
-  if (paused) {
-    watch(paused, (value) => {
-      if (!value) render()
-    })
-  }
-  if (isEmpty) {
-    watch(isEmpty, render)
-  }
 
   onMounted(() => {
     if (!chartRef.value) return
 
     chart.value = echarts.init(chartRef.value)
-    removeInitListeners = onInit?.(chart.value) || undefined
-    syncTouchListener()
+    touchTarget = chartRef.value
+    touchTarget.addEventListener('touchend', hideTooltip)
     render()
   })
 
   onUnmounted(() => {
     resize.cancel()
-    removeTouchListener()
-    removeInitListeners?.()
+    touchTarget?.removeEventListener('touchend', hideTooltip)
     chart.value?.dispose()
     chart.value = undefined
   })
-
-  return {
-    chart,
-    render,
-    resize: () => {
-      resize.cancel()
-      chart.value?.resize()
-    },
-  }
 }
 
 export { echarts }

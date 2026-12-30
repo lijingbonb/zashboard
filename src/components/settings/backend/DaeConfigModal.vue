@@ -3,7 +3,6 @@
     v-if="isReady"
     v-model="model"
     :title="$t('daeConfigSources')"
-    box-class="max-w-4xl"
   >
     <div class="p-2">
       <DaeConfigPanel v-if="model" />

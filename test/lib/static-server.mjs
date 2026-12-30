@@ -3,6 +3,8 @@ import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, normalize } from 'node:path'
 
+export const DIST_DIR = join(import.meta.dirname, '..', '..', 'dist')
+
 const MIME = {
   '.css': 'text/css',
   '.html': 'text/html; charset=utf-8',
@@ -13,7 +15,7 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.ttf': 'font/ttf',
   '.webmanifest': 'application/manifest+json',
-  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
 }

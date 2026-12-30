@@ -3,9 +3,8 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { connectBrowser, sleep, waitFor } from './lib/cdp.mjs'
 import { launchChrome } from './lib/chrome.mjs'
-import { DIST_DIR } from './lib/harness.mjs'
 import { findFreePort } from './lib/ports.mjs'
-import { serveDirectory } from './lib/static-server.mjs'
+import { DIST_DIR, serveDirectory } from './lib/static-server.mjs'
 import { createMockServer } from './mock-server.mjs'
 
 const SECRET = 'test-secret'
@@ -141,10 +140,11 @@ const run = async (
     }
 
     if (login) {
+      const target = query.includes('#/mobile-proxies') ? '#/mobile-proxies' : '#/mobile-dashboard'
       assert.notEqual(
         await waitFor(() =>
           page.evaluate(
-            `location.hash.includes('proxies') && !!localStorage.getItem('setup/active-uuid')`,
+            `location.hash.split('?')[0] === '${target}' && !!localStorage.getItem('setup/active-uuid')`,
           ),
         ),
         null,
@@ -242,8 +242,8 @@ try {
   console.log('URL shapes')
   for (const [name, query] of [
     ['search before #/setup', `?${explicit(mock.port)}#/setup`],
-    ['search before #/proxies', `?${explicit(mock.port)}#/proxies`],
-    ['hash query on #/proxies', `#/proxies?${explicit(mock.port)}`],
+    ['search before #/mobile-proxies', `?${explicit(mock.port)}#/mobile-proxies`],
+    ['hash query on #/mobile-proxies', `#/mobile-proxies?${explicit(mock.port)}`],
     ['hash query on #/', `#/?${explicit(mock.port)}`],
     ['index.html with search', `index.html?${explicit(mock.port)}#/setup`],
   ]) {
@@ -261,8 +261,8 @@ try {
     probes: { origin: false },
   })
   for (const [name, query] of [
-    ['search before #/proxies', `?secret=${SECRET}#/proxies`],
-    ['hash query on #/proxies', `#/proxies?secret=${SECRET}`],
+    ['search before #/mobile-proxies', `?secret=${SECRET}#/mobile-proxies`],
+    ['hash query on #/mobile-proxies', `#/mobile-proxies?secret=${SECRET}`],
   ]) {
     await run(`origin secret from ${name}`, {
       origin: 'secret',

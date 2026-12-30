@@ -52,17 +52,5 @@ export const useTooltip = () => {
     currentTarget = event.currentTarget as HTMLElement
   }
 
-  const hideTip = () => {
-    tippyInstance?.hide()
-  }
-
-  const updateTip = (content: string | HTMLElement) => {
-    tippyInstance?.setContent(content)
-  }
-
-  return {
-    showTip,
-    hideTip,
-    updateTip,
-  }
+  return { showTip }
 }

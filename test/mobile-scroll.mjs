@@ -4,9 +4,8 @@ import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { connectBrowser, sleep, waitFor } from './lib/cdp.mjs'
 import { launchChrome } from './lib/chrome.mjs'
-import { DIST_DIR } from './lib/harness.mjs'
 import { findFreePort } from './lib/ports.mjs'
-import { serveDirectory } from './lib/static-server.mjs'
+import { DIST_DIR, serveDirectory } from './lib/static-server.mjs'
 import { createMockServer } from './mock-server.mjs'
 
 const { values } = parseArgs({
@@ -273,11 +272,9 @@ const run = async () => {
   )
   await checkBodyWeight(
     600,
+    '.zd-connection-host',
+    '.zd-connection-network',
     '.zd-connection-chain',
-    '.zd-connection-meta > span',
-    '.zd-connection-process',
-    '.zd-connection-traffic .is-download',
-    '.zd-connection-total',
   )
   for (let i = 0; i < 3; i++) await click('.zd-connection-load-more')
   await until(
@@ -287,43 +284,36 @@ const run = async () => {
     const summary = document.querySelector('.zd-connections-summary')
     const card = document.querySelector('.zd-connection-card')
     const close = document.querySelector('.zd-connection-close')
+    const chain = card.querySelector('.zd-connection-chain')
+    const network = card.querySelector('.zd-connection-network')
     return JSON.stringify({
       summaryHeight: summary?.getBoundingClientRect().height ?? 0,
       cardHeight: card?.getBoundingClientRect().height ?? 0,
       closeWidth: close?.getBoundingClientRect().width ?? 0,
       closeHeight: close?.getBoundingClientRect().height ?? 0,
+      chainBelowNetwork: chain.getBoundingClientRect().top >= network.getBoundingClientRect().bottom,
+      chainClearOfClose: chain.getBoundingClientRect().right <= close.getBoundingClientRect().left,
+      chainSingleLine: getComputedStyle(chain).whiteSpace === 'nowrap' &&
+        getComputedStyle(chain).textOverflow === 'ellipsis',
+      hasTrafficColumns: Boolean(card.querySelector('.zd-connection-traffic, .zd-connection-total')),
       hasSectionLabel: Boolean(document.querySelector('.zd-mobile-section-label')),
     })
   })()`)
   assert.ok(connectionLayout.summaryHeight > 0 && connectionLayout.summaryHeight <= 100)
-  assert.ok(connectionLayout.cardHeight >= 78 && connectionLayout.cardHeight <= 84)
+  assert.ok(
+    Math.abs(connectionLayout.cardHeight - 74) <= 1,
+    `连接行高度: ${connectionLayout.cardHeight}px`,
+  )
   assert.ok(connectionLayout.closeWidth >= 44 && connectionLayout.closeHeight >= 44)
+  assert.ok(connectionLayout.chainBelowNetwork && connectionLayout.chainClearOfClose)
+  assert.ok(connectionLayout.chainSingleLine)
+  assert.equal(connectionLayout.hasTrafficColumns, false)
   assert.equal(connectionLayout.hasSectionLabel, false)
   assert.ok(
     await evaluate(
       `document.querySelector('.zd-connections-summary').textContent.includes('实时') && document.querySelector('.zd-connections-summary').textContent.includes('本次累计')`,
     ),
   )
-  const noProcessLayout = await evaluateJson(`(() => {
-    const meta = document.querySelector('.zd-connection-meta')
-    const rule = meta?.firstElementChild
-    const process = meta?.querySelector('.zd-connection-process')
-    if (!meta || !rule || !process) return JSON.stringify({ valid: false })
-    process.remove()
-    const result = {
-      valid: true,
-      isOnlyChild: rule.matches(':first-child:last-child'),
-      ruleWidth: rule.getBoundingClientRect().width,
-      metaWidth: meta.getBoundingClientRect().width,
-      maxWidth: getComputedStyle(rule).maxWidth,
-    }
-    meta.append(process)
-    return JSON.stringify(result)
-  })()`)
-  assert.equal(noProcessLayout.valid, true)
-  assert.equal(noProcessLayout.isOnlyChild, true)
-  assert.equal(noProcessLayout.maxWidth, 'none')
-  assert.ok(noProcessLayout.ruleWidth >= noProcessLayout.metaWidth - 1)
 
   await evaluate(`(() => {
     const input = document.querySelector('.zd-mobile-search-input')

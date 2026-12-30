@@ -27,7 +27,7 @@
       </div>
     </div>
     <div class="divider">Radius</div>
-    <div class="grid grid-cols-1 gap-2 md:grid-cols-3">
+    <div class="grid grid-cols-1 gap-2">
       <div
         v-for="radius in radiusKey"
         :key="radius"
@@ -41,7 +41,7 @@
       </div>
     </div>
     <div class="divider">Size</div>
-    <div class="grid grid-cols-1 gap-2 md:grid-cols-3">
+    <div class="grid grid-cols-1 gap-2">
       <div
         v-for="size in sizeKey"
         :key="size"
@@ -62,7 +62,7 @@
       </div>
     </div>
     <div class="divider">Effect</div>
-    <div class="grid grid-cols-1 gap-2 pb-12 md:grid-cols-3">
+    <div class="grid grid-cols-1 gap-2 pb-12">
       <div>
         depth
         <input
