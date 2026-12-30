@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { proxyProviederList } from '@/assembly/proxies'
+import { proxyGroupList, proxyProviederList } from '@/assembly/proxies'
 import { useCollapseTransition } from '@/composables/use-collapse-transition'
 import { formatProviderSubscription, groupProxiesByProviderName } from '@/helper/render-proxies'
-import { chunk } from 'lodash'
+import { chunk, partition } from 'lodash'
 import { computed, ref, watchPostEffect } from 'vue'
 import MobileProxyNodeBatch from './MobileProxyNodeBatch.vue'
 
@@ -14,22 +14,32 @@ const prefetchStep = 4
 const providerOrder = new Intl.Collator('zh-CN', { numeric: true })
 const sections = computed(() => {
   const providers = new Map(proxyProviederList.value.map((provider) => [provider.name, provider]))
-  const groups = groupProxiesByProviderName(props.nodes)
-  // Keep the existing node sort within each provider. Built-ins and subgroups go last.
+  // Match MobileProxyNodeCard: DIRECT and REJECT are not selectable subgroups.
+  const groupNames = new Set(proxyGroupList.value)
+  const [subgroups, nodes] = partition(props.nodes, (name) => groupNames.has(name))
+  const groups = groupProxiesByProviderName(nodes)
   groups.sort((a, b) => {
     if (!a.providerName) return 1
     if (!b.providerName) return -1
     return providerOrder.compare(a.providerName, b.providerName)
   })
 
-  // Share the first-paint budget across providers, including groups with only a few nodes.
+  // null denotes the subgroup section; an empty name denotes unassigned nodes.
+  const ordered = subgroups.length
+    ? [{ providerName: null, proxies: subgroups }, ...groups]
+    : groups
+
+  // Share the first-paint budget across all sections.
   let offset = 0
-  return groups.map(({ providerName, proxies }) => {
+  return ordered.map(({ providerName, proxies }) => {
     const initial = offset < batchSize
     offset += proxies.length
     return {
       providerName,
-      subscription: formatProviderSubscription(providers.get(providerName)?.subscriptionInfo),
+      title: providerName === null ? '策略组' : providerName || '其他',
+      subscription: providerName
+        ? formatProviderSubscription(providers.get(providerName)?.subscriptionInfo)
+        : null,
       count: proxies.length,
       batches: chunk(proxies, batchSize),
       initial,
@@ -115,13 +125,13 @@ watchPostEffect((onCleanup) => {
   >
     <section
       v-for="section in sections"
-      :key="section.providerName"
+      :key="section.providerName ?? 0"
       class="zd-proxy-provider-section"
-      :aria-label="section.providerName || (providerSummary ? '其他' : '节点')"
+      :aria-label="section.title"
     >
-      <header v-if="providerSummary">
+      <header v-if="section.providerName !== '' || sections.length > 1">
         <div class="zd-proxy-provider-heading">
-          <strong>{{ section.providerName || '其他' }}</strong>
+          <strong>{{ section.title }}</strong>
           <span>{{ section.count }} {{ section.providerName ? '个节点' : '项' }}</span>
         </div>
         <div

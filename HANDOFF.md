@@ -1,4 +1,41 @@
-# HANDOFF · 移动端页面（2026-12-29）
+# HANDOFF · 移动代理页（2026-12-30）
+
+## 1. 当前总目标与验收标准
+
+代理页展开后，所有子策略组统一在最前，普通节点再按提供商分组排序，未归属节点留在末尾“其他”；提供商总结只统计归属提供商的普通节点。390×844、320×640 浅深色正式构建预览均通过。按用户要求停下，未提交。
+
+## 2. 已完成改动清单
+
+- 最新 `src/components/mobile-proxies/MobileProxyNodeGrid.vue`：`sections` 使用 `proxyGroupList` 的集合及 `partition` 稳定分离子策略组，普通节点再交给 `groupProxiesByProviderName`。子策略组单列“策略组”，不计入 `providerSummary`，保留节点卡片、选中状态和原批次懒渲染。只有无归属节点时不显示冗余标题。
+- 此前提供商功能：同文件的提供商自然排序、节点计数、流量及到期信息；`src/helper/render-proxies.ts` 保留原有分组并兼容缺失节点，抽取 `formatProviderSubscription`；`src/components/proxies/ProxyProvider.vue` 与移动端共用该格式化逻辑。
+- 此前 `src/components/mobile-proxies/MobileProxyGroupCard.vue`：`groupIconSize` 统一为 24px，保留原框及卡片尺寸。用户已验收。`src/components/mobile-rules/MobileRuleCard.vue`：规则名、箭头、策略间距 6px，开关轨道 34×21，圆点改用相对中心的 ±6.5px 位移，两端内距 3px。
+- `HANDOFF.md`：本次交接。旧设置、连接页等历史记录保留在文件下半部分。
+
+## 3. 已运行验证与真实结果
+
+在 `/workspace` 运行以下命令通过。格式化已处理混合换行。环境没有 Git，Vite 读提交号提示 `/bin/sh: 1: git: not found`，构建退出码为 0。
+
+```sh
+node node_modules/prettier/bin/prettier.cjs --check src/components/mobile-proxies/MobileProxyNodeGrid.vue
+node node_modules/eslint/bin/eslint.js src/components/mobile-proxies/MobileProxyNodeGrid.vue
+node node_modules/vue-tsc/bin/vue-tsc.js --noEmit -p tsconfig.app.json --tsBuildInfoFile /tmp/opencode/provider-groups-live.tsbuildinfo
+NODE_PATH=/tmp/opencode/node_modules node node_modules/vite/bin/vite.js build --configLoader native --outDir /tmp/opencode/provider-groups-live --emptyOutDir --logLevel error
+node /tmp/opencode/provider-groups-verify.mjs
+```
+
+Chrome 160、DPR 2、项目模拟后端：Telegram 样例专门混排输入，包含有提供商标记的子组。实测四种视口/主题均为策略组 3 项 → 4 家提供商各 2 个节点 → 其他 DIRECT、REJECT；总结 4 家 · 8 个节点；无横向溢出。总模式 12 个子组与 2 项其他分开；ALL·延迟最低 74 项完整滚动、独立测速与切换通过。还覆盖提供商名称自然排序、无订阅、长名和筛选。截图 `/mnt/data/providers-{390,320}-{dark,light}-telegram{,-bottom}.png`，数据 `/tmp/opencode/providers-verified.json`。上一项图标实测两宽卡片 174×88、143×88，图标外像素差为 0。
+
+## 4. 未完成事项与下一步第一条指令
+
+开发和预览验收均已完成，等待用户反馈。新会话阅读本文件后按用户最新明确指令继续，无新任务则停下。不要重复改动或提交。若要求提交，先在具备 Git 的环境确认差异、暂存区和提交范围。
+
+## 5. 关键约束与已排雷结论
+
+`isProxyGroup` 也把 DIRECT、REJECT 等特殊类型视为组，因此这里必须沿用 `MobileProxyNodeCard` 的 `proxyGroupList` 判定。`null` 表示子策略组，空字符串表示无提供商。不要把子组映射到其当前叶节点的提供商。外部浏览器、脚本和构建位于 `/tmp/opencode`，可能不跨环境保留。项目内旧 `dist` 不是本次构建。未暂存、提交或推送。
+
+---
+
+# 历史记录 · 移动端页面（2026-12-29，以下为前序任务，以文首最新记录为准）
 
 ## 1. 当前总目标与验收标准
 
