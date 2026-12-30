@@ -68,13 +68,14 @@ const indicatorTransition = computed(() =>
 
 <style scoped>
 .zd-bottom-nav {
-  position: fixed;
+  /* The page shell follows the visible app height; only its scroll pane moves. */
+  position: absolute;
   bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   z-index: 30;
   display: grid;
   grid-template-columns: repeat(var(--nav-count), minmax(0, 1fr));
-  width: min(calc(100vw - 24px), 436px);
+  width: calc(var(--zd-shell-width) - 2 * var(--zd-shell-inset));
   height: 64px;
   padding: 4px;
   overflow: hidden;
@@ -106,8 +107,7 @@ const indicatorTransition = computed(() =>
   z-index: 1;
   display: flex;
   min-width: 0;
-  height: 56px;
-  min-height: 56px;
+  height: auto;
   flex-direction: column;
   align-items: center;
   justify-content: center;

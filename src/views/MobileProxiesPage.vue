@@ -246,6 +246,7 @@ onMounted(() => {
   <MobileAppPage active="proxies">
     <MobileReveal :index="0">
       <MobilePageHeader
+        class="zd-proxies-header"
         title="代理"
         subtitle="切换策略节点、查看代理链与延迟"
         :icon="Globe2"
@@ -400,14 +401,56 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.zd-proxies-header {
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.zd-proxies-header :deep(.zd-mobile-page-heading) {
+  flex: 1;
+  gap: 8px;
+}
+
+.zd-proxies-header :deep(.zd-mobile-page-title) {
+  font-size: 18px;
+  line-height: 22px;
+}
+
+.zd-proxies-header :deep(.zd-mobile-page-subtitle) {
+  margin-top: 1px;
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.zd-proxies-header :deep(.zd-mobile-page-actions) {
+  gap: 6px;
+}
+
+.zd-proxies-header .zd-mobile-pill {
+  padding-inline: 6px;
+}
+
+.zd-proxies-header :deep(.zd-mobile-page-mark),
 .zd-proxies-refresh {
-  width: 42px;
-  height: 42px;
+  width: 36px;
+  height: 36px;
+}
+
+.zd-proxies-refresh {
+  position: relative;
   border: 1px solid var(--zd-border);
   border-radius: var(--zinc-control);
   color: var(--zd-text-2);
   background: var(--zd-glass);
   box-shadow: none;
+}
+
+/* Keep the refresh target at 44px around the compact button. */
+.zd-proxies-refresh::after {
+  position: absolute;
+  inset: -5px;
+  content: '';
 }
 
 .zd-proxies-refresh svg {
@@ -427,9 +470,30 @@ onMounted(() => {
 }
 
 .zd-proxies-section > .zd-mobile-chip-scroll {
+  min-width: 0;
+  gap: 4px;
   margin: -6px 0 0;
-  padding: 0 0 6px;
-  border-bottom: 1px solid var(--zd-divider);
+  padding: 2px;
+  scroll-padding-inline: 2px;
+}
+
+.zd-proxies-section :deep(.zd-mobile-chip) {
+  flex: 1 0 auto;
+  justify-content: center;
+  gap: 4px;
+  padding-inline: 6px;
+}
+
+@media (max-width: 360px) {
+  .zd-proxies-section :deep(.zd-mobile-chip) {
+    padding-inline: 4px;
+    font-size: 11px;
+  }
+
+  .zd-proxies-section :deep(.zd-mobile-chip-count) {
+    min-width: 16px;
+    padding-inline: 3px;
+  }
 }
 
 .zd-proxies-inline-error {

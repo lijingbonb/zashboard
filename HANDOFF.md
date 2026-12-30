@@ -1,4 +1,50 @@
-# HANDOFF · 连接行已通过 Windows Chrome 验收，规则筛选条已修复，待主机复验（2026-12-30，最新）
+# HANDOFF · 手机代理页顶栏、策略筛选和底栏尺寸已调整，待主机构建与回归（2026-12-30，最新）
+
+## 1. 当前总目标与验收标准
+
+按用户提供的 `node_modules/.cache/codex-mobile-task.jpg` 调整手机端：代理页顶栏更紧凑，底栏收在屏内并与卡片对齐，策略组总览下方筛选条留白均衡。保留双列布局、筛选、横滑、展开、测速、切换及底部导航功能。新生产构建需通过 `test/mobile-scroll.mjs`、`test/setup.mjs`。
+
+## 2. 已完成改动清单
+
+- `src/views/MobileProxiesPage.vue`：在原 `MobilePageHeader` 添加 `.zd-proxies-header`，标题区可收缩，左右居中对齐，图标与刷新按钮均为 36px，刷新热区用伪元素扩至 44px。`.zd-proxies-section` 内筛选条取消单侧底线与底部额外留白，内边距四边各 2px，选项间隔 4px；选项按内容分配剩余空间，多项可横滚，≤360px 时收紧文字和计数间距。
+- `src/assets/styles/mobile-dashboard.css`：手机容器用 `--zd-shell-width`、`--zd-shell-gutter`、`--zd-shell-inset` 统一内容区和底栏宽度及水平安全区。常规边距 16px，≤340px 为 12px。
+- `src/components/mobile-dashboard/MobileBottomNav.vue`：底栏相对实际手机外壳定位，作为独立滚动区的同级元素悬浮，与卡片两侧对齐。按钮高度随可用网格空间伸展，去掉原 56px 按钮挤入 54px 内区的问题；保留 64px 栏高和底部 10px 加安全区。
+- `HANDOFF.md`：本次记录。未改业务脚本、测试断言或依赖。
+
+## 3. 已运行验证与真实结果
+
+以下均通过：
+
+```sh
+node node_modules/prettier/bin/prettier.cjs --check src/views/MobileProxiesPage.vue src/assets/styles/mobile-dashboard.css src/components/mobile-dashboard/MobileBottomNav.vue
+node node_modules/eslint/bin/eslint.js src/views/MobileProxiesPage.vue src/components/mobile-dashboard/MobileBottomNav.vue
+node node_modules/vue-tsc/bin/vue-tsc.js --build --force
+```
+
+- Vue SFC 脚本、模板、scoped CSS 编译及 PostCSS 解析通过。静态盒模型核对：页头 59→52px，筛选条 42px，总览卡到首个筛选按钮 8px；无横向安全区时，320/360/390/412/460/768px 下内容及底栏宽度分别为 296/328/358/380/428/428px。以上不是浏览器实测。
+- `NODE_PATH=/tmp/opencode/node_modules node node_modules/vite/bin/vite.js build --configLoader native --logLevel error` 退出 1：`Cannot find native binding.`，缺 `@rolldown/binding-linux-x64-gnu` 与 `@rolldown/binding-wasm32-wasi`。本轮未生成新 `dist/`。
+- 用用户给出的 `CHROME_BIN` 分别执行 `node test/mobile-scroll.mjs`、`node test/setup.mjs`，均退出 1：`Error: spawn google-chrome-stable ENOENT`。当前 Linux 环境无法访问 Windows 主机 Chrome，未进入页面断言，未验证新布局的实际渲染。
+
+## 4. 未完成事项与下一步第一条指令
+
+按要求停下。后续在 Windows 主机项目根目录用 PowerShell 先构建，成功后复跑两套回归：
+
+```powershell
+$env:CHROME_BIN = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+npm run build
+node test/mobile-scroll.mjs
+node test/setup.mjs
+```
+
+建议核对 320px 和截图相近宽度下的标题、末项计数、横滑及滚动到底时末行与底栏的间隔。
+
+## 5. 关键约束与已排雷结论
+
+仅手机端。原图中底栏边缘比卡片各宽约 4 个 CSS 像素，策略筛选条原为 `padding: 0 0 6px` 加底边框。`checkSummaryGap` 量到首个筛选按钮而非滚动容器，需保留 ≤8px。连接行的 Windows 验收与规则页历史见下。未联网安装依赖、未暂存、提交或推送。
+
+---
+
+# 上轮记录 · 连接行已通过 Windows Chrome 验收，规则筛选条已修复，待主机复验（2026-12-30）
 
 ## 1. 当前总目标与验收标准
 

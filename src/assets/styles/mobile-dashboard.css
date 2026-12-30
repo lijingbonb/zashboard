@@ -1,4 +1,12 @@
 .mobile-dashboard {
+  --zd-shell-width: min(100%, 460px);
+  --zd-shell-gutter: 16px;
+  --zd-shell-inset: max(
+    var(--zd-shell-gutter),
+    env(safe-area-inset-left, 0px),
+    env(safe-area-inset-right, 0px)
+  );
+
   position: relative;
   display: block;
   flex: 1 1 auto;
@@ -56,10 +64,9 @@
 }
 
 .zd-dashboard-shell {
-  width: 100%;
-  max-width: 460px;
+  width: var(--zd-shell-width);
   margin: 0 auto;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px
+  padding: calc(12px + env(safe-area-inset-top, 0px)) var(--zd-shell-inset)
     calc(108px + env(safe-area-inset-bottom, 0px));
 }
 
@@ -262,9 +269,8 @@
 }
 
 @media (max-width: 340px) {
-  .zd-dashboard-shell {
-    padding-right: 12px;
-    padding-left: 12px;
+  .mobile-dashboard {
+    --zd-shell-gutter: 12px;
   }
 
   .mobile-dashboard .zd-speed-number {
