@@ -375,6 +375,7 @@ const latencyButtonLabel = computed(() => {
           v-else
           v-slot="{ node }"
           :nodes="renderProxies"
+          :current-name="currentName"
         >
           <MobileProxyNodeCard
             :name="node"

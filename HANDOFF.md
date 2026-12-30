@@ -1,4 +1,43 @@
-# HANDOFF · 移动代理页（2026-12-30）
+# HANDOFF · 代理页「选中普通节点置顶」（2026-12-30，最新）
+
+## 1. 当前总目标与验收标准
+
+展开移动代理页策略组时，只有当前直接选中的普通节点移到所有子策略组之前，且只出现一次；选中子策略组时保持其原位置，不能提升其叶节点。其余子策略组、提供商组内节点和“其他”条目的相对顺序、提供商统计、选中高亮、切换和测速应保持正常。用户要求改完后用 390×844、320×640 真实预览验收，再汇报，不提交。用户最新指令是先收尾到可编译状态，更新此文件并停止，另开会话完成验收。
+
+## 2. 已完成改动清单
+
+- `src/components/mobile-proxies/MobileProxyGroupCard.vue`：展开面板中的 `MobileProxyNodeGrid` 新增 `:current-name="currentName"`，传 `proxyGroup.now` 的直接选择，不用代理链末端。
+- `src/components/mobile-proxies/MobileProxyNodeGrid.vue`：新增 `currentName` 属性及 `currentNode` 计算值。只提升在 `props.nodes`（已筛选列表）中的普通节点，`isProxyGroup` 在这里用于排除子组及内置动作。`sections` 先按原方式分组，保留原始 `count`，仅在 `chunk` 前从批次中排除置顶项；首屏预渲染预算计入置顶项。`visibleSections` 跳过没有剩余批次的分组。`.zd-proxy-current-node` 在同一滚动列表最前用原节点插槽显示一行 52px 的当前节点。提供商总结仍从完整 `sections` 统计。
+- 项目外已准备 `/tmp/opencode/current-node-review.mjs` 验收脚本，**尚未执行**；本次生产构建目录 `/tmp/opencode/current-node-live`。本次只改了以上两个源码文件和交接记录 `HANDOFF.md`，没有暂存、提交或推送。
+
+## 3. 已运行验证与真实结果
+
+工作目录 `/workspace`。以下均已在本次修改后执行成功：
+
+```sh
+node node_modules/prettier/bin/prettier.cjs --write src/components/mobile-proxies/MobileProxyGroupCard.vue src/components/mobile-proxies/MobileProxyNodeGrid.vue
+node node_modules/prettier/bin/prettier.cjs --check src/components/mobile-proxies/MobileProxyGroupCard.vue src/components/mobile-proxies/MobileProxyNodeGrid.vue
+node node_modules/eslint/bin/eslint.js src/components/mobile-proxies/MobileProxyGroupCard.vue src/components/mobile-proxies/MobileProxyNodeGrid.vue
+node node_modules/vue-tsc/bin/vue-tsc.js --noEmit -p tsconfig.app.json --tsBuildInfoFile /tmp/opencode/current-node.tsbuildinfo
+NODE_PATH=/tmp/opencode/node_modules node node_modules/vite/bin/vite.js build --configLoader native --outDir /tmp/opencode/current-node-live --logLevel error
+```
+
+Prettier、ESLint、TypeScript、Vite 生产构建通过。Vite 读取提交号有 `/bin/sh: 1: git: not found`，另有 `ExperimentalWarning: WASI is an experimental feature`，构建退出码 0。`/tmp/opencode/chrome-headless-wrapper --version` 返回 `Google Chrome for Testing 160.0.8195.19`。**本次 390/320 真实浏览器验收尚未运行，没有本次置顶效果截图。下方历史验收仅对应此前版本。**
+
+## 4. 未完成事项与下一步第一条指令
+
+1. 新会话完整阅读本文件和上述两个源码文件后，第一条验收命令：`node /tmp/opencode/current-node-review.mjs`。先确认临时脚本和构建仍在；如构建丢失，使用第 3 节 Vite 命令重建。不要重做源码改动或做改动前预览。
+2. 脚本用项目 `test/mock-server.mjs`、`test/fixtures/clash-demo.json`、`test/lib/static-server.mjs` 和 Puppeteer，访问 `#/mobile-proxies`，DPR 2、移动触摸，390×844 和 320×640 各验深浅色。若临时脚本丢失，按以下场景重建：Telegram 混排 3 个子组、4 家各 2 个订阅节点、DIRECT/本地普通节点/REJECT。选后面的普通节点应排第一且唯一，后续顺序应等于原列表剔除该节点；点第 2 个子组并重开后它仍在第 2 位；切换另一普通节点与本地节点应恢复前一节点位置，统计仍为 4 家 8 节点。确认独立测速不切换、横向溢出为 0；大组 ALL·延迟最低选择末端普通节点后，滚到底应有 74 个不重复条目。检查唯一成员被提走时是否仍符合预期：目前会隐藏空分区，保留总计。
+3. 脚本预期截图 `/mnt/data/selected-{390,320}-{dark,light}-{node,group,bottom}.png`。按真实结果汇报，未通过则定位原因，遵守用户指令，不提交。
+
+## 5. 关键约束与已排雷结论
+
+- `proxyGroupList` 继续用于策略组与普通节点的分区；`isProxyGroup` 还包含 DIRECT/REJECT 等特殊类型，不应用它替换原分区判断。置顶用直接选中项，不能借助 `getNowProxyNodeName` 提取子组的叶节点，不能让筛选隐藏的项目重新出现。
+- 临时浏览器和 Linux 构建绑定放在 `/tmp/opencode`，跨会话可能丢失；当前已有 Chrome，无需重新安装。旧 `dist/`、旧截图和旧脚本不是本轮结果。不要修改已验收的卡片图标、其他页面、依赖或锁文件。环境缺 Git，不能据此判断整个工作树状态。用户明确先不要提交。
+
+---
+
+# 历史记录 · 移动代理页子策略组优先（2026-12-30，以下为上一版）
 
 ## 1. 当前总目标与验收标准
 

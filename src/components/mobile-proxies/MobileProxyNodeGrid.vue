@@ -1,17 +1,24 @@
 <script setup lang="ts">
 import { proxyGroupList, proxyProviederList } from '@/assembly/proxies'
 import { useCollapseTransition } from '@/composables/use-collapse-transition'
+import { isProxyGroup } from '@/helper'
 import { formatProviderSubscription, groupProxiesByProviderName } from '@/helper/render-proxies'
 import { chunk, partition } from 'lodash'
 import { computed, ref, watchPostEffect } from 'vue'
 import MobileProxyNodeBatch from './MobileProxyNodeBatch.vue'
 
-const props = defineProps<{ nodes: string[] }>()
+const props = defineProps<{ nodes: string[]; currentName: string }>()
 const grid = ref<HTMLElement>()
 const moving = useCollapseTransition()
 const batchSize = 12
 const prefetchStep = 4
 const providerOrder = new Intl.Collator('zh-CN', { numeric: true })
+// Use only the direct selection. Never promote a subgroup's leaf or a built-in action.
+const currentNode = computed(() => {
+  const name = props.currentName
+  return name && !isProxyGroup(name) && props.nodes.includes(name) ? name : ''
+})
+
 const sections = computed(() => {
   const providers = new Map(proxyProviederList.value.map((provider) => [provider.name, provider]))
   // Match MobileProxyNodeCard: DIRECT and REJECT are not selectable subgroups.
@@ -30,10 +37,14 @@ const sections = computed(() => {
     : groups
 
   // Share the first-paint budget across all sections.
-  let offset = 0
+  let offset = currentNode.value ? 1 : 0
   return ordered.map(({ providerName, proxies }) => {
+    // Move the selected card out of its batch, but keep it in the provider counts.
+    const remaining = currentNode.value
+      ? proxies.filter((name) => name !== currentNode.value)
+      : proxies
     const initial = offset < batchSize
-    offset += proxies.length
+    offset += remaining.length
     return {
       providerName,
       title: providerName === null ? '策略组' : providerName || '其他',
@@ -41,11 +52,13 @@ const sections = computed(() => {
         ? formatProviderSubscription(providers.get(providerName)?.subscriptionInfo)
         : null,
       count: proxies.length,
-      batches: chunk(proxies, batchSize),
+      batches: chunk(remaining, batchSize),
       initial,
     }
   })
 })
+
+const visibleSections = computed(() => sections.value.filter((section) => section.batches.length))
 
 const providerSummary = computed(() => {
   const named = sections.value.filter((section) => section.providerName)
@@ -123,8 +136,14 @@ watchPostEffect((onCleanup) => {
     ref="grid"
     class="zd-proxy-node-list"
   >
+    <div
+      v-if="currentNode"
+      class="zd-proxy-current-node"
+    >
+      <slot :node="currentNode" />
+    </div>
     <section
-      v-for="section in sections"
+      v-for="section in visibleSections"
       :key="section.providerName ?? 0"
       class="zd-proxy-provider-section"
       :aria-label="section.title"
@@ -169,6 +188,12 @@ watchPostEffect((onCleanup) => {
   overflow-y: auto;
   overscroll-behavior-y: contain;
   scrollbar-width: thin;
+}
+
+.zd-proxy-current-node {
+  display: grid;
+  flex: none;
+  grid-auto-rows: 52px;
 }
 
 .zd-proxy-provider-section {
