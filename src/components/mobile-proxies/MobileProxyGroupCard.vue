@@ -43,6 +43,7 @@ const emit = defineEmits<{
   openChain: []
 }>()
 
+const groupIconSize = 24
 const proxyGroup = computed(() => proxyMap.value[props.name])
 const allProxies = computed(() => proxyGroup.value?.all ?? [])
 const { renderProxies, proxiesCount } = useRenderProxyList(allProxies, props.name)
@@ -152,13 +153,13 @@ const latencyButtonLabel = computed(() => {
           <ProxyIcon
             v-if="proxyGroup.icon"
             :icon="proxyGroup.icon"
-            :size="21"
+            :size="groupIconSize"
             :margin="0"
             fill="fill-[var(--zd-cyan)]"
           />
           <Layers3
             v-else
-            class="size-[19px]"
+            :size="groupIconSize"
           />
         </span>
 
@@ -237,13 +238,13 @@ const latencyButtonLabel = computed(() => {
             <ProxyIcon
               v-if="proxyGroup.icon"
               :icon="proxyGroup.icon"
-              :size="21"
+              :size="groupIconSize"
               :margin="0"
               fill="fill-[var(--zd-cyan)]"
             />
             <Layers3
               v-else
-              class="size-[19px]"
+              :size="groupIconSize"
             />
           </span>
 
@@ -468,6 +469,12 @@ const latencyButtonLabel = computed(() => {
   color: var(--zd-cyan);
   background: var(--zd-selected);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Inline SVG icons can specify their own dimensions inside ProxyIcon. */
+.zd-proxy-group-icon :deep(div > svg) {
+  width: 100%;
+  height: 100%;
 }
 
 .zd-proxy-group-copy {
