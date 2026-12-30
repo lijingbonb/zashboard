@@ -50,7 +50,7 @@
           </div>
           <div class="text-base-content/60 flex justify-between text-xs">
             <span>{{ subscriptionInfo.usageStr }}</span>
-            <span>{{ subscriptionInfo.expireStr }}</span>
+            <span>{{ $t('expire') }}: {{ subscriptionInfo.expireDate ?? $t('noExpire') }}</span>
           </div>
         </div>
         <div class="text-base-content/60 text-xs">
@@ -72,16 +72,14 @@ import { can } from '@/assembly/backend'
 import { proxyProviderHealthCheck, updateProxyProvider } from '@/assembly/proxies'
 import { useBounceOnVisible } from '@/composables/use-bounce-on-visible'
 import { useRenderProxyList } from '@/composables/use-render-proxy-list'
+import { formatProviderSubscription } from '@/helper/render-proxies'
 import { notifyRequestError } from '@/helper/request-error'
-import { fromNow, prettyBytesHelper } from '@/helper/utils'
+import { fromNow } from '@/helper/utils'
 import { fetchProxies } from '@/assembly/proxies'
 import { proxyProviederList } from '@/assembly/proxies'
 import { ArrowPathIcon, BoltIcon } from '@heroicons/vue/24/outline'
-import dayjs from 'dayjs'
-import { toFinite } from 'lodash'
 import { twMerge } from 'tailwind-merge'
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 import CollapseCard from '../common/CollapseCard.vue'
 import ProxiesContent from './ProxiesContent.vue'
 import ProxyPreview from './ProxyPreview.vue'
@@ -96,37 +94,9 @@ const proxyProvider = computed(() =>
 const allProxies = computed(() => proxyProvider.value.proxies.map((node) => node.name) ?? [])
 const { renderProxies, proxiesCount } = useRenderProxyList(allProxies)
 
-const subscriptionInfo = computed(() => {
-  const info = proxyProvider.value.subscriptionInfo
-
-  if (info) {
-    const { Download = 0, Upload = 0, Total = 0, Expire = 0 } = info
-
-    if (Download === 0 && Upload === 0 && Total === 0 && Expire === 0) {
-      return null
-    }
-
-    const { t } = useI18n()
-    const total = prettyBytesHelper(Total, { binary: true })
-    const used = prettyBytesHelper(Download + Upload, { binary: true })
-    const percentage = toFinite((((Download + Upload) / Total) * 100).toFixed(2))
-    const expireStr =
-      Expire === 0
-        ? `${t('expire')}: ${t('noExpire')}`
-        : `${t('expire')}: ${dayjs(Expire * 1000).format('YYYY-MM-DD')}`
-
-    const usedStr = `${used} / ${total}`
-    const usageStr = Total === 0 ? usedStr : `${usedStr} ( ${percentage}% )`
-
-    return {
-      expireStr,
-      usageStr,
-      percentage: Math.min(percentage, 100),
-    }
-  }
-
-  return null
-})
+const subscriptionInfo = computed(() =>
+  formatProviderSubscription(proxyProvider.value.subscriptionInfo),
+)
 
 const usageBarColor = computed(() => {
   const pct = subscriptionInfo.value?.percentage ?? 0

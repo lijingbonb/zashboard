@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { proxyProviederList } from '@/assembly/proxies'
 import { useCollapseTransition } from '@/composables/use-collapse-transition'
+import { formatProviderSubscription, groupProxiesByProviderName } from '@/helper/render-proxies'
+import { chunk } from 'lodash'
 import { computed, ref, watchPostEffect } from 'vue'
 import MobileProxyNodeBatch from './MobileProxyNodeBatch.vue'
 
@@ -8,12 +11,37 @@ const grid = ref<HTMLElement>()
 const moving = useCollapseTransition()
 const batchSize = 12
 const prefetchStep = 4
-const batches = computed(() => {
-  const batches: string[][] = []
-  for (let i = 0; i < props.nodes.length; i += batchSize) {
-    batches.push(props.nodes.slice(i, i + batchSize))
-  }
-  return batches
+const providerOrder = new Intl.Collator('zh-CN', { numeric: true })
+const sections = computed(() => {
+  const providers = new Map(proxyProviederList.value.map((provider) => [provider.name, provider]))
+  const groups = groupProxiesByProviderName(props.nodes)
+  // Keep the existing node sort within each provider. Built-ins and subgroups go last.
+  groups.sort((a, b) => {
+    if (!a.providerName) return 1
+    if (!b.providerName) return -1
+    return providerOrder.compare(a.providerName, b.providerName)
+  })
+
+  // Share the first-paint budget across providers, including groups with only a few nodes.
+  let offset = 0
+  return groups.map(({ providerName, proxies }) => {
+    const initial = offset < batchSize
+    offset += proxies.length
+    return {
+      providerName,
+      subscription: formatProviderSubscription(providers.get(providerName)?.subscriptionInfo),
+      count: proxies.length,
+      batches: chunk(proxies, batchSize),
+      initial,
+    }
+  })
+})
+
+const providerSummary = computed(() => {
+  const named = sections.value.filter((section) => section.providerName)
+  if (!named.length) return ''
+  const count = named.reduce((total, section) => total + section.count, 0)
+  return `${named.length} 家 · ${count} 个节点`
 })
 
 // Each batch owns its render effect. Filling one row doesn't diff the cards already on screen.
@@ -75,19 +103,50 @@ watchPostEffect((onCleanup) => {
 
 <template>
   <div
+    v-if="providerSummary"
+    class="zd-proxy-provider-summary"
+  >
+    <strong>提供商总结</strong>
+    <span>{{ providerSummary }}</span>
+  </div>
+  <div
     ref="grid"
     class="zd-proxy-node-list"
   >
-    <MobileProxyNodeBatch
-      v-for="(batch, index) in batches"
-      :key="index"
-      v-slot="{ node }"
-      :initial="index === 0"
-      :nodes="batch"
-      :register="register"
+    <section
+      v-for="section in sections"
+      :key="section.providerName"
+      class="zd-proxy-provider-section"
+      :aria-label="section.providerName || (providerSummary ? '其他' : '节点')"
     >
-      <slot :node="node" />
-    </MobileProxyNodeBatch>
+      <header v-if="providerSummary">
+        <div class="zd-proxy-provider-heading">
+          <strong>{{ section.providerName || '其他' }}</strong>
+          <span>{{ section.count }} {{ section.providerName ? '个节点' : '项' }}</span>
+        </div>
+        <div
+          v-if="section.subscription"
+          class="zd-proxy-provider-usage"
+        >
+          <span>{{ section.subscription.usageStr }}</span>
+          <span>
+            {{
+              section.subscription.expireDate ? `${section.subscription.expireDate} 到期` : '不限期'
+            }}
+          </span>
+        </div>
+      </header>
+      <MobileProxyNodeBatch
+        v-for="(batch, index) in section.batches"
+        :key="index"
+        v-slot="{ node }"
+        :initial="section.initial && index === 0"
+        :nodes="batch"
+        :register="register"
+      >
+        <slot :node="node" />
+      </MobileProxyNodeBatch>
+    </section>
   </div>
 </template>
 
@@ -100,6 +159,53 @@ watchPostEffect((onCleanup) => {
   overflow-y: auto;
   overscroll-behavior-y: contain;
   scrollbar-width: thin;
+}
+
+.zd-proxy-provider-section {
+  display: flex;
+  min-width: 0;
+  flex: none;
+  flex-direction: column;
+  gap: inherit;
+}
+
+.zd-proxy-provider-section + .zd-proxy-provider-section {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--zd-divider);
+}
+
+.zd-proxy-provider-summary,
+.zd-proxy-provider-heading,
+.zd-proxy-provider-usage {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 6px;
+  color: var(--zd-text-2);
+  font-size: 11px;
+  line-height: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.zd-proxy-provider-summary strong,
+.zd-proxy-provider-heading strong {
+  color: var(--zd-text);
+  font-size: 12px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.zd-proxy-provider-heading span {
+  flex: none;
+  color: var(--zd-cyan);
+}
+
+.zd-proxy-provider-usage {
+  flex-wrap: wrap;
+  font-size: 10px;
+  line-height: 15px;
 }
 
 @media (max-height: 520px) {
