@@ -27,7 +27,6 @@ watch(supportedLogLevels, (levels) => {
   if (levels.includes(logLevel.value as LOG_LEVEL)) return
 
   logLevel.value = LOG_LEVEL.Info
-  if (cancel) initLogs()
 })
 
 const createSourceIPMatchers = () => {
@@ -67,7 +66,7 @@ export const initLogs = () => {
     { deep: true },
   )
 
-  const subscription = driver().logs.subscribe(logLevel.value, (batch: Log[]) => {
+  const onBatch = (batch: Log[]) => {
     for (const data of batch) {
       if (isPaused.value) {
         seq++
@@ -88,12 +87,22 @@ export const initLogs = () => {
     }
 
     flush()
-  })
+  }
+
+  // A level change replaces only the feed. The queue and sequence belong to the session.
+  const stopSubscription = watch(
+    logLevel,
+    (level, _, onCleanup) => {
+      const subscription = driver().logs.subscribe(level, onBatch)
+      onCleanup(() => subscription.close())
+    },
+    { immediate: true },
+  )
 
   cancel = () => {
     stopWatch()
     flush.cancel()
-    subscription.close()
+    stopSubscription()
   }
 }
 

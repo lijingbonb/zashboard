@@ -29,6 +29,20 @@ const LEVEL_LABELS: Record<string, string> = {
   [LOG_LEVEL.Silent]: 'SILENT',
 }
 
+// Apply the backend's minimum severity to records already in the buffer, too.
+const LEVEL_PRIORITY: Record<string, number> = {
+  [LOG_LEVEL.Trace]: 0,
+  [LOG_LEVEL.Debug]: 1,
+  [LOG_LEVEL.Info]: 2,
+  [LOG_LEVEL.Warning]: 3,
+  warn: 3,
+  [LOG_LEVEL.Error]: 4,
+  [LOG_LEVEL.Fatal]: 5,
+  [LOG_LEVEL.Panic]: 6,
+}
+const priority = (level: string) =>
+  LEVEL_PRIORITY[level.toLowerCase()] ?? LEVEL_PRIORITY[LOG_LEVEL.Info]
+
 const query = ref('')
 const controlsRef = ref<HTMLElement>()
 let page: HTMLElement | null = null
@@ -43,9 +57,12 @@ const levelOptions = computed<MobileFilterOption<string>[]>(() =>
   })),
 )
 const filteredLogs = computed(() => {
+  if (logLevel.value === LOG_LEVEL.Silent) return []
+  const minimum = priority(logLevel.value)
   const keyword = normalizedQuery.value
-  if (!keyword) return logs.value
   return logs.value.filter((log) => {
+    if (priority(log.type) < minimum) return false
+    if (!keyword) return true
     return (
       log.payload.toLowerCase().includes(keyword) ||
       log.type.toLowerCase().includes(keyword) ||
@@ -83,7 +100,6 @@ const setFollowLatest = (value: boolean) => {
 const changeLevel = (level: string) => {
   if (level === logLevel.value) return
   logLevel.value = level
-  initLogs()
   scrollToLatest()
 }
 
@@ -92,7 +108,6 @@ const togglePause = () => {
 }
 
 const clearLogs = () => {
-  logs.value = []
   initLogs()
   scrollToLatest()
 }
@@ -256,10 +271,12 @@ watch(query, scrollToLatest)
         <MobileEmptyState
           :icon="logs.length ? SearchX : Logs"
           :title="logs.length ? '没有匹配的日志' : '暂无实时日志'"
-          :description="logs.length ? '换个关键词再试试。' : '后端产生新日志后会实时显示在这里。'"
+          :description="
+            logs.length ? '换个日志级别或关键词再试试。' : '后端产生新日志后会实时显示在这里。'
+          "
         >
           <Button
-            v-if="logs.length"
+            v-if="logs.length && normalizedQuery"
             type="button"
             variant="glass"
             size="sm"

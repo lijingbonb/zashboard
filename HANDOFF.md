@@ -1,4 +1,48 @@
-# HANDOFF · 代理页「选中普通节点置顶」（2026-12-30，最新）
+# HANDOFF · 移动日志页切换级别保留历史（2026-12-30，最新）
+
+## 1. 当前总目标与验收标准
+
+只修复移动日志页：从默认 INFO 切到 DEBUG、WARN、ERROR、SILENT 或后端支持的 TRACE 时，已收到的日志及尚未刷入列表的批次都要保留，切回 INFO 可恢复原来符合条件的记录，没匹配项时只显示空态。级别与关键词共同筛选，原序号、暂停、手动清空和后端会话隔离应正常。用户已在 172K 上下文要求立即交接，写完即停，不跑真实浏览器、不提交。
+
+## 2. 已完成改动文件与关键符号
+
+- `src/assembly/logs.ts`：`initLogs` 将接收回调提为 `onBatch`；`stopSubscription = watch(logLevel, …, { immediate: true })` 用 `onCleanup` 关闭旧订阅并按新级别订阅。`seq`、`pending`、500ms 节流的 `flush` 和已显示的 `logs` 留在同一个日志会话中。`watch(supportedLogLevels)` 在能力变化时仅回退 INFO。`cancel` 停掉订阅监听；`stopLogs()` 仍负责结束会话并清空。
+- `src/views/MobileLogsPage.vue`：`changeLevel` 只设 `logLevel` 和调用 `scrollToLatest()`，不再调用 `initLogs()`。`LEVEL_PRIORITY`、`priority`、`filteredLogs` 对缓存按最低级别和关键词共同过滤，兼容 `warn` / `warning`、FATAL、PANIC，SILENT 返回空列表。空态提示可切换级别或关键词，只有实际有搜索词时才提供清空搜索。`clearLogs` 仍显式调用 `initLogs()`，移除了重复的数组清空。
+- 项目外的 `/tmp/opencode/mobile-logs-check.cjs` 是 Node 定向复现脚本，使用项目的 TypeScript、Vue 响应式和 Vue SFC 解析器加载实际日志模块与页面脚本，模拟驱动收包和订阅，不启动浏览器。`HANDOFF.md` 为本次交接记录。
+
+## 3. 已运行验证与真实结果
+
+工作目录 `/workspace`，按时间顺序：
+
+1. 修改前 `node /tmp/opencode/mobile-logs-check.cjs` 确认 INFO → DEBUG 后新消息尚未到达时 `history: [], shown: []`，失败为 `AssertionError [ERR_ASSERTION]: switch discarded already received INFO`。证明原数组确实被清空。
+2. 修改后同一命令通过，INFO → DEBUG 后 `history: [1], shown: [1], subscription: 'debug'`。验证了已显示及节流等待中的记录、序号连续、各阈值及 WARN 别名、静默、切回 INFO、关键词、暂停、后端能力回退、手动清空、会话隔离及任一时刻仅一个有效订阅。该测试在格式化前运行，未接真实后端。
+3. `node node_modules/prettier/bin/prettier.cjs --check src/assembly/logs.ts src/views/MobileLogsPage.vue` 初检两个文件均有格式警告，随后 `node node_modules/prettier/bin/prettier.cjs --write src/assembly/logs.ts src/views/MobileLogsPage.vue` 成功。**未复跑 `--check`，尚未运行日志文件的 ESLint。**
+4. 格式化后已完成以下编译检查，两条命令退出码均为 0。类型检查无报错；Vite 因环境缺 Git 输出 `/bin/sh: 1: git: not found`，仅影响读取提交号，生产构建成功。
+
+```sh
+node node_modules/vue-tsc/bin/vue-tsc.js --noEmit -p tsconfig.app.json --tsBuildInfoFile /tmp/opencode/mobile-logs-level.tsbuildinfo
+NODE_PATH=/tmp/opencode/node_modules node node_modules/vite/bin/vite.js build --configLoader native --outDir /tmp/opencode/mobile-logs-level --logLevel error
+```
+
+没有已知编译失败。未运行日志页浏览器验收、全套 `test/mobile-scroll.mjs` 或真机测试；未暂存、提交或推送。
+
+## 4. 未完成事项及新会话下一步第一条指令
+
+日志修复已可编译，尚未由用户验收。**当前按用户要求停止。** 新会话首句：`阅读 HANDOFF.md 继续执行`。
+
+1. 先完整阅读本文件、`src/assembly/logs.ts` 和 `src/views/MobileLogsPage.vue`，以本节及用户最新指令为准。不要重做已完成的逻辑。
+2. 用户明确继续收尾时，剩余静态检查第一条命令为 `node node_modules/prettier/bin/prettier.cjs --check src/assembly/logs.ts src/views/MobileLogsPage.vue`，随后 `node node_modules/eslint/bin/eslint.js src/assembly/logs.ts src/views/MobileLogsPage.vue`。按结果汇报；没有新的要求时不扩展任务，不做浏览器验收，不提交。
+
+## 5. 关键约束与已排雷结论
+
+- 根因是旧 `changeLevel → initLogs → stopLogs` 执行 `logs.value = []`、取消待刷批次并重置序号，旧 `filteredLogs` 只筛关键词。不能仅恢复旧数组或只去掉清空语句，那会丢失待刷日志或复用序号。也不能只做本地过滤而不更新订阅，否则原 INFO 订阅拿不到新的 DEBUG 消息。
+- 级别语义沿用 `test/mock-server.mjs` 的最低严重度阈值，而非严格相等。DEBUG 包含 INFO 及更高级别，WARN 包含 ERROR 等，SILENT 不展示。切换保留已接收的数据，之后新消息仍取决于后端订阅，原 `logRetentionLimit` 和暂停语义继续生效。后端切换时 `src/assembly/session.ts` 仍须清空上一会话。不要改桌面日志控件或其他页面。
+- 本轮日志任务只动了上述两个日志源码文件和此记录。此前用户已确认移动代理页**移除提供商总结、普通节点只在所属分组内前置**，以及移动规则页**顶部仅搜索、直接展示规则集列表、优先 Monet 并以薄荷青兜底**。两项均已结束，禁止依据下方旧记录恢复全局置顶、补跑预览或调整规则页。所有改动均未提交。
+- `/tmp/opencode` 的脚本、Linux 原生绑定、构建目录可能不跨会话保留；项目内旧 `dist/` 不是本次构建。不要改项目依赖或锁文件。环境没有 Git，不能据此断言工作树状态。
+
+---
+
+# 历史记录 · 代理页「选中普通节点置顶」（2026-12-30，已被后续分组内置顶替代）
 
 ## 1. 当前总目标与验收标准
 
