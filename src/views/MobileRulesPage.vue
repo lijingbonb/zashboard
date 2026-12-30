@@ -508,14 +508,108 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.mobile-dashboard {
+  --zd-bg: #fafafa;
+  --zd-canvas: none;
+}
+
+/* Keep the shared floating navigation on its own theme. */
+.mobile-dashboard :deep(.zd-dashboard-scroll) {
+  --zd-glass: #ffffff;
+  --zd-glass-strong: var(--zd-glass);
+  --zd-text: #09090b;
+  --zd-muted: #f4f4f5;
+  --zd-text-2: #71717a;
+  --zd-text-3: var(--zd-text-2);
+  --zd-border: #e4e4e7;
+  --zd-divider: var(--zd-border);
+  --zd-primary: #18181b;
+  --zd-on-primary: var(--zd-bg);
+  --zd-cyan: var(--zd-primary);
+  --zd-danger: #dc2626;
+  --zd-shadow-sm: 0 1px 2px rgb(0 0 0 / 5%);
+  --zd-shadow: var(--zd-shadow-sm);
+  color-scheme: light;
+  color: var(--zd-text);
+}
+
+.mobile-dashboard :deep(.zd-dashboard-scroll .zd-mobile-card) {
+  border-color: var(--zd-border);
+  border-radius: 8px;
+}
+
+.mobile-dashboard :deep(.zd-mobile-card::before) {
+  content: none;
+}
+
+.mobile-dashboard :deep(.zd-mobile-page-mark) {
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+.mobile-dashboard :deep(.zd-mobile-empty-icon) {
+  border-color: var(--zd-border);
+  border-radius: 8px;
+  background: var(--zd-muted);
+}
+
+.mobile-dashboard :deep(.zd-mobile-pill) {
+  border-color: var(--zd-border);
+  border-radius: 6px;
+  color: var(--zd-primary);
+  background: transparent;
+}
+
+.zd-rules-results :deep(.zd-rule-type) {
+  border-color: transparent;
+  background: var(--zd-muted);
+}
+
+.mobile-dashboard :deep(.zd-dashboard-scroll button:focus-visible) {
+  outline: 2px solid var(--zd-text-2);
+  outline-offset: 1px;
+}
+
+.zd-rules-refresh,
+.zd-rules-results :deep(.zd-rule-strip .zd-rule-update),
+.mobile-dashboard :deep(.zd-mobile-button-soft) {
+  height: 36px;
+  border-radius: 6px;
+  color: var(--zd-text);
+  background: transparent;
+  box-shadow: none;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+/* Preserve the original 42px header and 44px row action footprints. */
 .zd-rules-refresh {
-  width: 42px;
-  height: 42px;
+  position: relative;
+  width: 36px;
+  margin: 3px;
+  border: 0;
+}
+
+.zd-rules-results :deep(.zd-rule-strip .zd-rule-update) {
+  position: relative;
+  margin-block: 4px;
+  border: 0;
+  line-height: 16px;
+}
+
+.mobile-dashboard :deep(.zd-mobile-button-soft) {
+  margin-block: -2px;
+  padding-inline: 8px;
   border: 1px solid var(--zd-border);
-  border-radius: 15px;
-  color: var(--zd-text-2);
-  background: var(--zd-glass-strong);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background: var(--zd-glass);
+}
+
+.zd-rules-refresh:active,
+.zd-rules-results :deep(.zd-rule-update:active),
+.zd-rules-results :deep(.zd-mobile-button-soft:active),
+.zd-rules-controls :deep(.zd-mobile-search-clear:active) {
+  background: var(--zd-muted);
 }
 
 .zd-rules-controls {
@@ -528,21 +622,67 @@ onMounted(() => {
 .zd-rules-controls :deep(.zd-mobile-search) {
   min-width: 0;
   min-height: 36px;
-  border-radius: 14px;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.zd-rules-controls :deep(.zd-mobile-search:focus-within) {
+  border-color: var(--zd-primary);
+  box-shadow: 0 0 0 2px var(--zd-border);
+}
+
+.zd-rules-controls :deep(.zd-mobile-search-clear) {
+  border-radius: 6px;
+  background: transparent;
 }
 
 .zd-rules-controls :deep(.zd-mobile-chip-scroll) {
   min-width: 0;
   gap: 6px;
   margin-inline: 0;
-  padding: 0;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--zd-muted);
 }
 
 .zd-rules-controls :deep(.zd-mobile-chip) {
-  min-height: 32px;
+  position: relative;
+  min-height: 24px;
   gap: 4px;
-  padding-inline: 9px;
-  border-radius: 12px;
+  padding-inline: 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-weight: 500;
+}
+
+.zd-rules-controls :deep(.zd-mobile-chip.is-active) {
+  color: var(--zd-text);
+  background: var(--zd-glass);
+  box-shadow: var(--zd-shadow-sm);
+}
+
+.zd-rules-controls :deep(.zd-mobile-chip-count) {
+  border-radius: 4px;
+  color: var(--zd-primary);
+  background: var(--zd-border);
+}
+
+.zd-rules-controls :deep(.zd-mobile-chip.is-active .zd-mobile-chip-count) {
+  background: var(--zd-muted);
+}
+
+/* Keep the full touch targets around the inset tabs and ghost buttons. */
+.zd-rules-refresh::after,
+.zd-rules-results :deep(.zd-rule-update::after),
+.zd-rules-controls :deep(.zd-mobile-chip::after) {
+  position: absolute;
+  inset: -4px 0;
+  content: '';
+}
+
+.zd-rules-refresh::after {
+  inset: -3px;
 }
 
 .zd-rules-provider-tools {
@@ -573,13 +713,30 @@ onMounted(() => {
   line-height: 15px;
 }
 
-.zd-rules-update-all {
-  min-height: 32px;
+.zd-rules-controls .zd-rules-update-all {
   flex: 0 0 auto;
-  border-radius: 13px;
+  border-color: var(--zd-primary);
+  color: var(--zd-on-primary);
+  background: var(--zd-primary);
 }
 
 .zd-rules-results {
   min-width: 0;
+}
+
+.zd-rules-results :deep(.zd-rule-card-toggle .zd-mobile-switch::before) {
+  border-color: var(--zd-border);
+  border-radius: 8px;
+  background: var(--zd-border);
+}
+
+.zd-rules-results :deep(.zd-rule-card-toggle .zd-mobile-switch[data-state='checked']::before) {
+  border-color: var(--zd-primary);
+  background: var(--zd-primary);
+}
+
+.zd-rules-results :deep(.zd-mobile-switch-thumb) {
+  background: var(--zd-glass);
+  box-shadow: var(--zd-shadow-sm);
 }
 </style>
