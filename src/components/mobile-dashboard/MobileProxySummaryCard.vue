@@ -51,13 +51,11 @@ const detailLabel = computed(() => {
     type="button"
     variant="glass"
     size="lg"
-    class="zd-glass zd-card zd-proxy-card min-h-[94px] w-full justify-start rounded-[22px] px-4 py-3.5 text-left"
+    class="zd-glass zd-card zd-proxy-card min-h-[94px] w-full justify-start px-4 py-3.5 text-left"
     :aria-label="groupName ? `当前代理组 ${groupName}，节点 ${chainLabel}` : '尚未发现代理组'"
     @click="$emit('openProxies')"
   >
-    <span
-      class="zd-proxy-icon grid size-11 shrink-0 place-items-center overflow-hidden rounded-[15px]"
-    >
+    <span class="zd-proxy-icon grid size-11 shrink-0 place-items-center overflow-hidden">
       <ProxyIcon
         v-if="icon && !iconFailed"
         :icon="icon"
@@ -79,7 +77,7 @@ const detailLabel = computed(() => {
         </span>
         <span
           v-if="groupType"
-          class="zd-mini-badge max-w-[92px] truncate rounded-full px-1.5 py-0.5 text-[9px] leading-none font-semibold"
+          class="zd-mini-badge max-w-[92px] truncate px-1.5 py-0.5 text-[9px] leading-none font-semibold"
         >
           {{ groupType }}
         </span>
@@ -101,7 +99,7 @@ const detailLabel = computed(() => {
     <span class="ml-2 flex shrink-0 items-center gap-1">
       <span
         v-if="groupName"
-        class="zd-latency-pill rounded-full px-2 py-1 text-[10px] leading-none font-semibold tabular-nums"
+        class="zd-latency-pill px-2 py-1 text-[10px] leading-none font-semibold tabular-nums"
         :data-tone="latencyTone"
       >
         {{ latency > 0 ? `${latency} ms` : '未测速' }}

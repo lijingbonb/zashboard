@@ -262,8 +262,8 @@ const useHistoryName = (name: string) => {
   min-width: 0;
   height: 44px;
   padding: 0 12px;
-  border: 1px solid var(--zd-border-strong);
-  border-radius: 14px;
+  border: 1px solid var(--zd-border);
+  border-radius: var(--zinc-control);
   outline: none;
   color: var(--zd-text);
   background: var(--zd-field);
@@ -281,7 +281,7 @@ const useHistoryName = (name: string) => {
 
 .zd-mobile-settings-input:focus {
   border-color: var(--zd-selected-border);
-  box-shadow: 0 0 0 3px rgba(102, 224, 255, 0.08);
+  box-shadow: 0 0 0 2px var(--zd-border);
 }
 
 .zd-mobile-settings-chip-row {
@@ -294,9 +294,9 @@ const useHistoryName = (name: string) => {
   min-height: 36px;
   padding: 0 13px;
   border: 1px solid var(--zd-border);
-  border-radius: 12px;
+  border-radius: var(--zinc-control);
   color: var(--zd-text-2);
-  background: rgba(137, 165, 255, 0.055);
+  background: var(--zd-muted);
   font-size: 11.5px;
   font-weight: 570;
 }
@@ -304,8 +304,8 @@ const useHistoryName = (name: string) => {
 .zd-mobile-settings-chip.is-active {
   border-color: var(--zd-selected-border);
   color: var(--zd-selected-text);
-  background: var(--zd-selected);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background: var(--zd-glass);
+  box-shadow: var(--zd-shadow-sm);
 }
 
 .zd-mobile-settings-history {
@@ -332,9 +332,9 @@ const useHistoryName = (name: string) => {
   flex: 0 0 auto;
   padding: 0 10px;
   border: 1px solid var(--zd-border);
-  border-radius: 10px;
+  border-radius: var(--zinc-control);
   color: var(--zd-text-3);
-  background: rgba(137, 165, 255, 0.05);
+  background: var(--zd-muted);
   font-size: 10.5px;
 }
 
@@ -346,7 +346,7 @@ const useHistoryName = (name: string) => {
 
 .zd-mobile-settings-dns-submit {
   min-height: 46px;
-  border-radius: 15px;
+  border-radius: var(--zinc-control);
   font-size: 13px;
   font-weight: 620;
 }
@@ -354,10 +354,10 @@ const useHistoryName = (name: string) => {
 .zd-mobile-settings-dns-error {
   margin: 0;
   padding: 11px 12px;
-  border: 1px solid rgba(255, 116, 137, 0.18);
-  border-radius: 14px;
+  border: 1px solid var(--zd-border);
+  border-radius: var(--zinc-radius);
   color: var(--zd-danger);
-  background: rgba(255, 116, 137, 0.07);
+  background: var(--zd-muted);
   font-size: 11px;
   line-height: 17px;
   overflow-wrap: anywhere;
@@ -394,8 +394,8 @@ const useHistoryName = (name: string) => {
 .zd-mobile-settings-dns-answer {
   padding: 11px;
   border: 1px solid var(--zd-divider);
-  border-radius: 15px;
-  background: rgba(137, 165, 255, 0.055);
+  border-radius: var(--zinc-radius);
+  background: var(--zd-muted);
 }
 
 .zd-mobile-settings-dns-answer-heading {
@@ -434,7 +434,7 @@ const useHistoryName = (name: string) => {
   gap: 9px;
   padding: 12px;
   border: 1px dashed var(--zd-border);
-  border-radius: 15px;
+  border-radius: var(--zinc-radius);
   color: var(--zd-text-3);
 }
 

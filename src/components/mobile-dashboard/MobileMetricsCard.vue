@@ -19,7 +19,7 @@ defineEmits<{
 
 <template>
   <section
-    class="zd-glass zd-card rounded-[22px] px-1 py-3"
+    class="zd-glass zd-card px-1 py-3"
     aria-label="流量与连接统计"
   >
     <div class="grid grid-cols-3">
@@ -28,9 +28,7 @@ defineEmits<{
           class="flex items-center gap-1 text-[10px] leading-4 font-medium text-[var(--zd-text-3)]"
         >
           <span>今日流量</span>
-          <span class="rounded-full bg-[rgba(137,165,255,0.09)] px-1 text-[8px] leading-3">
-            本机
-          </span>
+          <span class="bg-base-200 rounded-md px-1 text-[8px] leading-3"> 本机 </span>
         </p>
         <p
           class="mt-1 truncate text-[17px] leading-6 font-semibold tracking-[-0.02em] text-[var(--zd-text)] tabular-nums"

@@ -206,14 +206,14 @@ const handleRefresh = () => {
   gap: 10px;
   padding: 11px;
   border: 1px solid var(--zd-border);
-  border-radius: 17px;
+  border-radius: var(--zinc-radius);
   background: var(--zd-muted);
 }
 
 .zd-mobile-settings-backend-option.is-active {
   border-color: var(--zd-selected-border);
   background: var(--zd-selected);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: var(--zd-shadow-sm);
 }
 
 .zd-mobile-settings-status-dot {
@@ -226,9 +226,6 @@ const handleRefresh = () => {
 
 .zd-mobile-settings-status-dot[data-status='online'] {
   background: var(--zd-success);
-  box-shadow:
-    0 0 0 4px rgba(99, 230, 180, 0.1),
-    0 0 10px rgba(99, 230, 180, 0.55);
 }
 
 .zd-mobile-settings-status-dot[data-status='offline'] {
@@ -292,16 +289,16 @@ const handleRefresh = () => {
   width: 36px;
   height: 36px;
   border: 1px solid var(--zd-border);
-  border-radius: 12px;
+  border-radius: var(--zinc-control);
   color: var(--zd-text-2);
-  background: rgba(137, 165, 255, 0.06);
+  background: var(--zd-glass);
 }
 
 .zd-mobile-settings-small-button {
   min-width: 54px;
   height: 36px;
   padding: 0 11px;
-  border-radius: 12px;
+  border-radius: var(--zinc-control);
   font-size: 11.5px;
 }
 
@@ -314,7 +311,7 @@ const handleRefresh = () => {
 .zd-mobile-settings-sheet-button,
 .zd-mobile-settings-empty-button {
   min-height: 46px;
-  border-radius: 15px;
+  border-radius: var(--zinc-control);
   font-size: 13px;
   font-weight: 620;
 }

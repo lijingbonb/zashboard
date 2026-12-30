@@ -1,80 +1,114 @@
-/* The app shell and the sheets portalled to body share the active theme's color scheme. */
-[data-mobile-scheme='dark'] {
-  color-scheme: dark;
-  --zd-bg: #05070d;
-  --zd-canvas:
-    radial-gradient(circle at 88% -8%, rgba(124, 100, 255, 0.34), transparent 34%),
-    radial-gradient(circle at -10% 58%, rgba(70, 190, 255, 0.18), transparent 38%),
-    linear-gradient(165deg, #05070d, #080d1b 52%, #0a0b16);
-  --zd-glass: linear-gradient(145deg, rgba(22, 31, 56, 0.78), rgba(9, 14, 28, 0.62));
-  --zd-glass-strong: linear-gradient(145deg, rgba(24, 35, 64, 0.84), rgba(9, 14, 28, 0.72));
-  --zd-solid: #111a31;
-  --zd-inset: rgba(7, 12, 25, 0.32);
-  --zd-field: rgba(5, 10, 23, 0.48);
-  --zd-muted: rgba(137, 165, 255, 0.06);
-  --zd-border: rgba(166, 188, 255, 0.14);
-  --zd-border-strong: rgba(143, 180, 255, 0.28);
-  --zd-divider: rgba(166, 188, 255, 0.085);
-  --zd-shadow: 0 18px 48px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --zd-shadow-sm: 0 8px 22px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --zd-nav: linear-gradient(145deg, rgba(25, 35, 64, 0.97), rgba(8, 13, 27, 0.96));
-  --zd-nav-shadow: 0 20px 54px rgba(0, 0, 0, 0.42);
-  --zd-sheet: linear-gradient(155deg, rgba(23, 33, 62, 0.97), rgba(8, 13, 28, 0.98));
-  --zd-sheet-shadow: 0 -22px 64px rgba(0, 0, 0, 0.48);
-  --zd-overlay: rgba(2, 5, 12, 0.7);
-  --zd-text: #f5f7ff;
-  --zd-text-2: rgba(219, 228, 255, 0.68);
-  --zd-text-3: rgba(184, 197, 228, 0.68);
-  --zd-cyan: #66e0ff;
-  --zd-blue: #6b8cff;
-  --zd-violet: #a184ff;
-  --zd-success: #63e6b4;
-  --zd-warning: #ffcf70;
-  --zd-danger: #ff7489;
-  --zd-selected: linear-gradient(145deg, rgba(102, 224, 255, 0.14), rgba(129, 108, 255, 0.18));
+/* Only the mobile route shell and its portalled sheets carry this attribute. */
+[data-mobile-scheme] {
+  --zinc-background: #fafafa;
+  --zinc-card: #ffffff;
+  --zinc-foreground: #09090b;
+  --zinc-muted: #f4f4f5;
+  --zinc-muted-foreground: #71717a;
+  --zinc-border: #e4e4e7;
+  --zinc-primary: #18181b;
+  --zinc-primary-foreground: #fafafa;
+  --zinc-destructive: #dc2626;
+  --zinc-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+  --zinc-radius: 8px;
+  --zinc-control: 6px;
+
+  --zd-bg: var(--zinc-background);
+  --zd-canvas: none;
+  --zd-glass: var(--zinc-card);
+  --zd-glass-strong: var(--zd-glass);
+  --zd-solid: var(--zinc-card);
+  --zd-inset: var(--zinc-muted);
+  --zd-field: var(--zinc-card);
+  --zd-muted: var(--zinc-muted);
+  --zd-border: var(--zinc-border);
+  --zd-border-strong: var(--zinc-muted-foreground);
+  --zd-divider: var(--zd-border);
+  --zd-shadow: var(--zinc-shadow);
+  --zd-shadow-sm: var(--zinc-shadow);
+  --zd-nav: var(--zinc-card);
+  --zd-nav-shadow: var(--zinc-shadow);
+  --zd-sheet: var(--zinc-card);
+  --zd-sheet-shadow: var(--zinc-shadow);
+  --zd-overlay: rgb(9 9 11 / 50%);
+  --zd-text: var(--zinc-foreground);
+  --zd-text-2: var(--zinc-muted-foreground);
+  --zd-text-3: var(--zd-text-2);
+  --zd-primary: var(--zinc-primary);
+  --zd-on-primary: var(--zinc-primary-foreground);
+  --zd-selected: var(--zinc-muted);
   --zd-selected-text: var(--zd-text);
-  --zd-selected-border: rgba(102, 224, 255, 0.3);
-  --zd-primary: linear-gradient(145deg, #78e7ff, #6b8cff 52%, #9b84ff);
-  --zd-on-primary: #07101e;
-  --zd-switch: rgba(137, 165, 255, 0.1);
+  --zd-selected-border: var(--zd-primary);
+  --zd-switch: var(--zd-border);
+  --zd-cyan: var(--zd-primary);
+  --zd-blue: var(--zd-primary);
+  --zd-violet: var(--zd-text-2);
+  --zd-success: var(--zd-primary);
+  --zd-warning: var(--zd-text-2);
+  --zd-danger: var(--zinc-destructive);
+
+  /* Shared controls inherit these here, including menus teleported to #app-content. */
+  --color-base-100: var(--zd-glass);
+  --color-base-150: var(--zd-bg);
+  --color-base-200: var(--zd-muted);
+  --color-base-300: var(--zd-border);
+  --color-base-border: var(--zd-border);
+  --color-base-content: var(--zd-text);
+  --color-primary: var(--zd-primary);
+  --color-primary-content: var(--zd-on-primary);
+  --color-secondary: var(--zd-text-2);
+  --color-secondary-content: var(--zd-glass);
+  --color-accent: var(--zd-muted);
+  --color-accent-content: var(--zd-text);
+  --color-neutral: var(--zd-primary);
+  --color-neutral-content: var(--zd-on-primary);
+  --color-info: var(--zd-primary);
+  --color-info-content: var(--zd-on-primary);
+  --color-success: var(--zd-success);
+  --color-success-content: var(--zd-on-primary);
+  --color-warning: var(--zd-warning);
+  --color-warning-content: var(--zd-glass);
+  --color-error: var(--zd-danger);
+  --color-error-content: var(--zd-glass);
+  --color-backend-online: var(--zd-success);
+  --color-low-latency: var(--zd-primary);
+  --color-medium-latency: var(--zd-text-2);
+  --color-high-latency: var(--zd-text);
+  --radius-selector: var(--zinc-control);
+  --radius-box: var(--zinc-radius);
+  --radius-md: var(--zinc-control);
+  --radius-lg: var(--zinc-radius);
+  --radius-xl: var(--zinc-radius);
+  --depth: 0;
+  --noise: 0;
+  --app-surface-alpha: 100%;
+  --app-glass: none;
+  --app-glass-overlay: none;
+}
+
+#app-content[data-mobile-scheme] {
+  color: var(--zd-text);
+  background-color: var(--zd-bg);
+}
+
+/* DaisyUI also uses the root field radius to position tooltip arrows. */
+[data-mobile-scheme] :is(.btn, .input, .select, .textarea, .join, .rounded-field) {
+  --radius-field: var(--zinc-control);
 }
 
 [data-mobile-scheme='light'] {
   color-scheme: light;
-  --zd-bg: #fff;
-  --zd-canvas:
-    radial-gradient(circle at 90% -8%, rgba(124, 100, 255, 0.1), transparent 34%),
-    radial-gradient(circle at -12% 58%, rgba(70, 190, 255, 0.08), transparent 38%),
-    linear-gradient(165deg, #fff, #f6f9ff 58%, #f9faff);
-  --zd-glass: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.8));
-  --zd-glass-strong: linear-gradient(145deg, #fff, rgba(247, 250, 255, 0.94));
-  --zd-solid: #fff;
-  --zd-inset: rgba(54, 90, 151, 0.045);
-  --zd-field: #fff;
-  --zd-muted: rgba(64, 102, 174, 0.055);
-  --zd-border: rgba(47, 76, 129, 0.15);
-  --zd-border-strong: rgba(47, 76, 129, 0.32);
-  --zd-divider: rgba(47, 76, 129, 0.11);
-  --zd-shadow: 0 8px 26px rgba(37, 64, 118, 0.07), inset 0 1px 0 #fff;
-  --zd-shadow-sm: 0 3px 12px rgba(37, 64, 118, 0.06), inset 0 1px 0 #fff;
-  --zd-nav: rgba(255, 255, 255, 0.97);
-  --zd-nav-shadow: 0 8px 32px rgba(37, 64, 118, 0.16);
-  --zd-sheet: linear-gradient(155deg, #fff, rgba(246, 249, 255, 0.99));
-  --zd-sheet-shadow: 0 -14px 48px rgba(37, 64, 118, 0.14);
-  --zd-overlay: rgba(22, 36, 65, 0.28);
-  --zd-text: #15233d;
-  --zd-text-2: #3e506d;
-  --zd-text-3: #536480;
-  --zd-cyan: #006681;
-  --zd-blue: #254fc1;
-  --zd-violet: #6341bd;
-  --zd-success: #006946;
-  --zd-warning: #8a4a00;
-  --zd-danger: #b51e40;
-  --zd-selected: linear-gradient(145deg, #e1f2ff, #e9e8ff);
-  --zd-selected-text: #2348ae;
-  --zd-selected-border: rgba(53, 93, 205, 0.42);
-  --zd-primary: linear-gradient(145deg, #1263c9, #394ec6 52%, #6741c7);
-  --zd-on-primary: #fff;
-  --zd-switch: #7887a1;
+}
+
+[data-mobile-scheme='dark'] {
+  color-scheme: dark;
+  --zinc-background: #09090b;
+  --zinc-card: #18181b;
+  --zinc-foreground: #fafafa;
+  --zinc-muted: #27272a;
+  --zinc-muted-foreground: #a1a1aa;
+  --zinc-border: #3f3f46;
+  --zinc-primary: #fafafa;
+  --zinc-primary-foreground: #18181b;
+  --zinc-destructive: #f87171;
 }

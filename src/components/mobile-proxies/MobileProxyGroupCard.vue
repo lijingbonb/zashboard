@@ -402,7 +402,7 @@ const latencyButtonLabel = computed(() => {
   display: flex;
   min-height: 88px;
   flex-direction: column;
-  border-radius: 22px;
+  border-radius: var(--zinc-radius);
   transition:
     border-color 180ms ease,
     background 180ms ease;
@@ -410,7 +410,7 @@ const latencyButtonLabel = computed(() => {
 
 .zd-proxy-group.is-expanded {
   aspect-ratio: auto;
-  background: var(--zd-glass-strong) var(--zd-solid);
+  background: var(--zd-glass);
   box-shadow: none;
 }
 
@@ -435,7 +435,7 @@ const latencyButtonLabel = computed(() => {
   column-gap: 6px;
   padding: 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--zinc-control);
   color: inherit;
   background: transparent;
   text-align: left;
@@ -449,7 +449,7 @@ const latencyButtonLabel = computed(() => {
 }
 
 .zd-proxy-group-toggle:active {
-  background: rgba(137, 165, 255, 0.065);
+  background: var(--zd-muted);
 }
 
 .zd-proxy-group-toggle:focus-visible,
@@ -465,11 +465,10 @@ const latencyButtonLabel = computed(() => {
   grid-column: 2;
   grid-row: 1 / span 2;
   place-items: center;
-  border: 1px solid rgba(102, 224, 255, 0.15);
-  border-radius: 12px;
+  border: 1px solid var(--zd-border);
+  border-radius: var(--zinc-control);
   color: var(--zd-cyan);
   background: var(--zd-selected);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 /* Inline SVG icons can specify their own dimensions inside ProxyIcon. */
@@ -543,7 +542,6 @@ const latencyButtonLabel = computed(() => {
 
 .zd-proxy-current-dot.is-active {
   background: var(--zd-success);
-  box-shadow: 0 0 9px rgba(99, 230, 180, 0.7);
 }
 
 .zd-proxy-group-meta {
@@ -594,7 +592,7 @@ const latencyButtonLabel = computed(() => {
   gap: 2px;
   padding: 0 2px;
   border: 1px solid var(--zd-divider);
-  border-radius: 10px;
+  border-radius: var(--zinc-control);
   color: var(--zd-text-2);
   background: var(--zd-inset);
   font-size: 11.5px;
@@ -605,7 +603,7 @@ const latencyButtonLabel = computed(() => {
 }
 
 .zd-proxy-group-latency:active:not(:disabled) {
-  background: rgba(137, 165, 255, 0.12);
+  background: var(--zd-border);
 }
 
 .zd-proxy-group-latency:disabled {
@@ -614,21 +612,16 @@ const latencyButtonLabel = computed(() => {
 }
 
 .zd-proxy-group-latency[data-tone='good'] {
-  border-color: rgba(99, 230, 180, 0.16);
   color: var(--zd-success);
-  background: rgba(99, 230, 180, 0.085);
 }
 
 .zd-proxy-group-latency[data-tone='medium'] {
-  border-color: rgba(255, 207, 112, 0.16);
   color: var(--zd-warning);
-  background: rgba(255, 207, 112, 0.085);
 }
 
 .zd-proxy-group-latency[data-tone='high'] {
-  border-color: rgba(255, 116, 137, 0.16);
-  color: var(--zd-danger);
-  background: rgba(255, 116, 137, 0.085);
+  border-color: var(--zd-border-strong);
+  color: var(--zd-text);
 }
 
 .zd-proxy-group:not(.is-expanded) .zd-proxy-group-latency {
@@ -652,14 +645,14 @@ const latencyButtonLabel = computed(() => {
   align-items: center;
   gap: 10px;
   padding: 8px;
-  border-radius: 17px;
+  border-radius: var(--zinc-control);
 }
 
 .zd-proxy-group.is-expanded .zd-proxy-group-icon {
   width: 42px;
   height: 42px;
   flex: 0 0 auto;
-  border-radius: 14px;
+  border-radius: var(--zinc-control);
 }
 
 .zd-proxy-group.is-expanded .zd-proxy-group-copy {
@@ -732,7 +725,7 @@ const latencyButtonLabel = computed(() => {
   min-height: 44px;
   align-self: center;
   padding: 0 8px;
-  border-radius: 14px;
+  border-radius: var(--zinc-control);
 }
 
 .zd-proxy-group-body {
@@ -757,16 +750,16 @@ const latencyButtonLabel = computed(() => {
   justify-content: center;
   gap: 5px;
   border: 1px solid var(--zd-divider);
-  border-radius: 12px;
-  color: var(--zd-text-2);
-  background: rgba(137, 165, 255, 0.055);
+  border-radius: var(--zinc-control);
+  color: var(--zd-text);
+  background: var(--zd-glass);
   box-shadow: none;
   font-size: 10.5px;
 }
 
 .zd-proxy-group-action:active:not(:disabled) {
   color: var(--zd-text);
-  background: rgba(137, 165, 255, 0.12);
+  background: var(--zd-muted);
 }
 
 .zd-proxy-group-action:disabled {
@@ -779,10 +772,10 @@ const latencyButtonLabel = computed(() => {
   gap: 6px;
   margin: 0;
   padding: 8px 10px;
-  border: 1px solid rgba(255, 207, 112, 0.12);
-  border-radius: 12px;
+  border: 1px solid var(--zd-border);
+  border-radius: var(--zinc-control);
   color: var(--zd-warning);
-  background: rgba(255, 207, 112, 0.065);
+  background: var(--zd-muted);
   font-size: 10px;
   line-height: 15px;
 }
@@ -793,7 +786,7 @@ const latencyButtonLabel = computed(() => {
   place-items: center;
   padding: 12px;
   border: 1px dashed var(--zd-border);
-  border-radius: 14px;
+  border-radius: var(--zinc-radius);
   color: var(--zd-text-3);
   background: var(--zd-inset);
   font-size: 11px;
@@ -815,7 +808,7 @@ const latencyButtonLabel = computed(() => {
   width: 14px;
   height: 14px;
   flex: 0 0 auto;
-  border: 2px solid rgba(184, 197, 228, 0.24);
+  border: 2px solid var(--zd-border);
   border-top-color: currentColor;
   border-radius: 999px;
   animation: zd-proxy-group-spin 0.8s linear infinite;
@@ -848,7 +841,7 @@ const latencyButtonLabel = computed(() => {
   .zd-proxy-group-icon {
     width: 30px;
     height: 30px;
-    border-radius: 10px;
+    border-radius: var(--zinc-control);
   }
 
   .zd-proxy-group-toggle {
@@ -881,7 +874,7 @@ const latencyButtonLabel = computed(() => {
     min-width: 54px;
     min-height: 20px;
     padding: 0 1px;
-    border-radius: 9px;
+    border-radius: var(--zinc-control);
     font-size: 10.5px;
   }
 
@@ -900,7 +893,7 @@ const latencyButtonLabel = computed(() => {
     min-width: 56px;
     min-height: 44px;
     padding: 0 5px;
-    border-radius: 14px;
+    border-radius: var(--zinc-control);
   }
 }
 

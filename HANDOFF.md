@@ -1,4 +1,154 @@
-# HANDOFF · 移动日志页切换级别保留历史（2026-12-30，最新）
+# HANDOFF · 手机端 Zinc 离线静态检查完成，等待用户验收（2026-12-30，最新）
+
+## 1. 当前总目标与验收标准
+
+保留 7 个手机路由和已有弹层的 Zinc 外观，布局、尺寸、栅格、顺序、交互及业务逻辑对齐 `0d285ca8696057517dd50b1e463db9e7b77b0a35`，桌面与跨端共享源码 diff 为 0。**本轮离线静态检查全部通过；未做浏览器、真机或真实后端验证，等待用户验收。** 下方旧记录的两项比较报错及待跑检查均已关闭。
+
+## 2. 本轮已完成改动
+
+- 仅对 `src/components/mobile-dashboard/{MobileBackendStatusCard,MobileDashboardHeader,MobileMetricsCard,MobileProxySummaryCard,MobileQuickActions,MobileTrafficCard}.vue` 的 **26 处静态 `class`** 按项目 Prettier CLI 调整排列顺序。无类名增删、模板结构或脚本修改。保留上一轮 35 个手机文件范围和全部已完成样式，完整清单见紧接的历史记录第 2 节。本轮另更新 `HANDOFF.md` 顶部。
+- 项目外 `/tmp/opencode/zinc-compare.cjs`：`geometry` 限定在 `mobile-theme.css` 顶层 `[data-mobile-scheme]`，精确核对三个变量的名称、值和出现次数；`expectedChart` 仅对基线中已核实的取色、渐变和填充位置做映射，`chart` 用 TypeScript 去注释后比较完整脚本。收紧模板静态类名白名单，保留动态绑定、事件、内联样式及其他脚本对照。Prettier 预检使用绝对路径及 EditorConfig，与 CLI 对齐。
+
+## 3. 已运行验证与真实结果
+
+工作目录 `/workspace`，均使用已有本地工具。首次 `node /tmp/opencode/zinc-compare.cjs` 复现 `files: 35, templates: 6, layouts: 1637, format: 0, problems: 2`，退出 1。两项均为比较器误报：
+
+1. `mobile-theme.css`：`--app-surface-alpha: 100%` 仅参与背景颜色混合，`--app-glass` 和 `--app-glass-overlay` 均为 `none`，仅控制背景模糊。已核对 `src/assets/styles/utilities/appearance.css`、其他源码引用和新编译 CSS，未用于尺寸或栅格。
+2. `GlassTrafficChart.vue`：移除 `useChartTheme` 取色和 `seriesFill` 渐变，使用明暗 Zinc 色、`gridColor`、提示框边框和阴影色、透明纯色填充。数据过滤、序列、坐标、网格位置、线宽、动画、格式化、触控标记和 `useEChart` 调用均与基线一致。内存反例 13/13 均被识别（图表 7、主题 3、模板 3）。
+
+Prettier CLI 初检退出 1，提示 `Code style issues found in 6 files.` 旧预检使用相对 `filepath`，复现了与 CLI 不同的 Tailwind 排序；绝对路径 `--preflight` 得到 `format: 6, problems: 0`。按第 2 节修正后，35 文件仅归一化静态 class 顺序的 SHA-256 与修正前一致；新构建的 `assets/index-DGdehEjy.css`（347700 字节）与上轮 `zinc-mobile-close` 主 CSS 逐字节相同。
+
+**最终复验（下列命令全部退出 0）：**
+
+```sh
+node /tmp/opencode/zinc-compare.cjs
+node -e 'const {changed}=require("/tmp/opencode/zinc-source.cjs");const files=changed.filter(f=>f.startsWith("src/"));require("node:assert/strict").equal(files.length,35);require("node:child_process").execFileSync(process.execPath,["node_modules/prettier/bin/prettier.cjs","--check",...files],{stdio:"inherit"})'
+node node_modules/eslint/bin/eslint.js .
+node node_modules/vue-tsc/bin/vue-tsc.js --noEmit -p tsconfig.node.json --tsBuildInfoFile /tmp/opencode/zinc-node.tsbuildinfo
+node node_modules/vue-tsc/bin/vue-tsc.js --noEmit -p tsconfig.app.json --tsBuildInfoFile /tmp/opencode/zinc-mobile-verified.tsbuildinfo
+NODE_PATH=/tmp/opencode/node_modules node node_modules/vite/bin/vite.js build --configLoader native --outDir /tmp/opencode/zinc-mobile-verified --logLevel error
+```
+
+- 比较器 `files: 35, templates: 6, layouts: 1637, scripts: ['GlassTrafficChart.vue'], format: 0, problems: 0`。两处移除的 `::before` 单列，均为绝对定位、1px 高、`pointer-events: none` 的装饰高光。Prettier 35/35，全量 ESLint、Node 和应用类型检查无报错。Vite 产物在 `/tmp/opencode/zinc-mobile-verified`；`/bin/sh: 1: git: not found`、`无法获取git commit ID: Error: Command failed: git log -1 --pretty=%B` 仅影响提交号。
+- 范围证明：环境无 Git CLI；用 `/tmp/opencode/zinc-source.cjs` 读取本地 Git 对象，按 Git blob 对照工作区（兼容 CRLF/LF），另用 Node 只读核对 HEAD、索引校验和、路径及 blob。HEAD 指向基线，索引 413/413 项路径及 blob 一致。349 个跟踪源码中 314 个一致，35 个精确匹配手机清单，`src/` 无新增文件；其他跟踪差异仅 `HANDOFF.md`，桌面、共享组件、路由、依赖和锁文件差异均为 0。按根目录及 `.husky/_/` 忽略规则扫描，未发现额外非忽略文件。
+
+**7 路由静态核对：** 从 `src/router/index.ts` 沿手机组件导入关系检查，7 个路由均有 `meta.mobile` 且出现在新构建中。表内只计各路由独有改动；另有 3 份手机 CSS 和 `MobileSheet.vue` 共 4 个文件、352 条布局声明，合计 35 文件、1637 条。首页布局主要来自模板 class 和手机公共 CSS。
+
+| 路由 | 独有文件 / 局部布局声明 | 结果 |
+| --- | ---: | --- |
+| `/mobile-dashboard` | 7 / 0 | 通过；6 个组件布局类和事件、图表非配色参数、底栏保持。 |
+| `/mobile-proxies` | 5 / 453 | 通过；双列、展开、独立测速、链路弹层和普通节点组内前置逻辑保持。 |
+| `/mobile-connections` | 4 / 166 | 通过；筛选、列表、加载更多、详情与关闭事件保持。 |
+| `/mobile-rules` | 2 / 87 | 通过；`MobileRulesPage.vue` 原文件一致，规则行、开关与更新热区保持。 |
+| `/mobile-logs` | 2 / 90 | 通过；级别与关键词筛选、历史保留、跟随和暂停逻辑保持，`src/assembly/logs.ts` 一致。 |
+| `/mobile-settings` | 10 / 462 | 通过；5 张卡片、4 个弹层及页面布局、分段与操作绑定保持。 |
+| `/mobile-settings/section/:section` | 1 / 27 | 通过；分类映射、回退和定位滚动保持，共享设置源码一致。 |
+
+## 4. 未完成事项与下一步第一条指令
+
+本次要求的静态检查和修正已完成。**停下等待用户验收。** 只按用户后续明确反馈继续，勿重做下方历史任务。
+
+## 5. 关键约束与已排雷结论
+
+始终以手机路由属性隔离，`/setup`、窄屏桌面及跨端共享源码保持基线。禁止为适配比较器回滚手机样式。未联网、安装依赖、启动浏览器、暂存、提交或推送。项目外脚本与产物可能不跨会话保留；项目 `dist/` 不是本次构建。
+
+---
+
+# 历史记录 · 手机端 Zinc 收尾：可编译，待完成静态验收（2026-12-30，上轮）
+
+## 1. 当前总目标与验收标准
+
+只在 `/mobile-dashboard`、`/mobile-proxies`、`/mobile-connections`、`/mobile-rules`、`/mobile-logs`、`/mobile-settings`、`/mobile-settings/section/:section` 及已有弹层统一为已验收规则页的 shadcn Zinc 风格；相对 `0d285ca8696057517dd50b1e463db9e7b77b0a35`，桌面和跨端共享源码差异为 0，布局、尺寸、栅格、交互及业务逻辑保持，离线静态检查通过。用户在约 218K 要求按 220K 安全线立即交接。**样式已落地，应用类型检查和生产构建通过；比较器仍报 2 项，未完成全量验收。以本节为准，不要按下方历史记录重新实施。**
+
+## 2. 保留与已撤回文件
+
+相对基线保留 **35 个手机源码文件**和 `HANDOFF.md`。以下花括号表示同目录各文件。本轮在上次的 35 个文件内续改 12 个，未扩大源码范围。
+
+- `src/assets/styles/{mobile-theme,mobile-app,mobile-dashboard}.css`：本轮在 `[data-mobile-scheme]` 映射 DaisyUI/Tailwind 的 `--color-*`、圆角、深度、噪点及局部背景透明度/模糊变量；`#app-content[data-mobile-scheme]` 设底色和文字。补齐共享弹窗、菜单、通知、按钮、输入聚焦、开关、标签和分段选择器的局部外观，保留主题选项色样；手机弹层按钮和状态按钮去多余模糊/阴影。恢复筛选项原字重，移除新增的按钮字重覆盖。此前的卡片、搜索、底栏等 Zinc 样式保留。
+- `src/components/mobile-dashboard/GlassTrafficChart.vue`：本轮在 `options` 内按 `themeColorScheme` 取 Zinc 下载/上传线、网格、轴文字及提示框颜色，用 `echarts.color.modifyAlpha` 纯色透明填充；去掉 `useChartTheme` 取色。`useEChart`、数据清洗、坐标、动画和触控沿用原实现。`src/components/mobile-dashboard/{MobileBackendStatusCard,MobileDashboardHeader,MobileMetricsCard,MobileProxySummaryCard,MobileQuickActions,MobileTrafficCard}.vue`：本轮整理 6 个模板 class 排序、折行及冗余大圆角。`MobileBottomNav.vue` 未动。
+- `src/views/{MobileSettingsPage,MobileSettingsSectionPage}.vue`：本轮恢复分段选中字重 720，将重复的焦点、开关、滑条、标签配色归并到手机样式；仅 `.zd-mobile-legacy-settings` 下可选概览预览的 `.charts-card canvas` 用灰度滤镜，未改共享画布内部渐变。上述三条为本轮续改。
+- `src/views/{MobileConnectionsPage,MobileLogsPage,MobileProxiesPage}.vue`、`src/components/mobile-app/MobileSheet.vue`、`src/components/mobile-connections/{MobileConnectionCard,MobileConnectionDetailsSheet,MobileConnectionsSummary}.vue`、`src/components/mobile-logs/MobileLogRow.vue`：保留上次的操作按钮、底部弹层、连接卡及详情、日志状态外观。
+- `src/components/mobile-proxies/{MobileProxiesSummary,MobileProxyChainSheet,MobileProxyGroupCard,MobileProxyNodeCard}.vue`、`src/components/mobile-rules/{MobileRuleCard,MobileRuleStrip}.vue`：保留汇总、展开、链路、当前节点、测速、规则行与开关外观。`src/views/MobileRulesPage.vue`、`MobileProxyNodeGrid.vue` 和 `src/assembly/logs.ts` 未动。
+- `src/components/mobile-settings/{MobileSettingsAppearanceCard,MobileSettingsBackendCard,MobileSettingsCoreCard,MobileSettingsDnsCard,MobileSettingsMoreCard,MobileSettingsBackendSheet,MobileSettingsConfirmSheet,MobileSettingsDnsQuerySheet,MobileSettingsPortsSheet}.vue`：保留 5 张卡片和 4 个弹层的 Zinc 样式。
+
+**上轮已撤回、本轮未改的 27 个桌面或共享文件**：`src/assets/styles/{components/app.css,components/daisyui.css,theme/tokens.css}`、`src/components/ui/{badge/index.ts,button/index.ts,card/Card.vue}`、`src/composables/use-echart.ts`、`src/views/{HomePage,ConnectionsPage,SetupPage}.vue`、`src/components/common/{HighlightText,NavMenu,ProxyChainPath,SegmentedControl}.vue`、`src/components/sidebar/{SidebarStatistics,VerticalInfos}.vue`、`src/components/connections/ConnectionTable.vue`、`src/components/charts/{SparklineChart,TimeSeriesChart}.vue`、`src/components/overview/{EarthGlobeCard,RuleHitCountChart,TopologyCharts}.vue`、`src/components/overview/topology.ts`、`src/components/overview/earth/{endpoint-layer,globe-layer,palette,route-layer}.ts`。`src/App.vue`、路由、依赖和锁文件也没有改。
+
+## 3. 已运行验证与真实结果
+
+工作目录 `/workspace`。本轮最后一次手机 CSS 微调后，按用户要求只做以下最小检查：
+
+- `node -e 'const {changed,base}=require("/tmp/opencode/zinc-source.cjs"); console.log({tracked:base.size,src:changed.filter(f=>f.startsWith("src/")).length,other:changed.filter(f=>f!=="HANDOFF.md"&&!/^src\/(?:components\/mobile-|views\/Mobile|assets\/styles\/mobile-)/.test(f))})'` → `{ tracked: 413, src: 35, other: [] }`。通过本地 Git 对象核对跟踪文件，兼容 CRLF/LF；不代表检查了未跟踪文件或暂存区。
+- `node node_modules/vue-tsc/bin/vue-tsc.js --noEmit -p tsconfig.app.json --tsBuildInfoFile /tmp/opencode/zinc-mobile-close.tsbuildinfo`：退出 0，无报错。
+- `NODE_PATH=/tmp/opencode/node_modules node node_modules/vite/bin/vite.js build --configLoader native --outDir /tmp/opencode/zinc-mobile-close --logLevel error`：退出 0。`/bin/sh: 1: git: not found`、`无法获取git commit ID: Error: Command failed: git log -1 --pretty=%B` 为读取提交号的警告；本次产物在 `/tmp/opencode/zinc-mobile-close`。
+
+之前的对照检查：本轮已在项目外 `/tmp/opencode/zinc-compare.cjs` 排除 `HANDOFF.md` 并加入手机白名单断言。续改前 `node /tmp/opencode/zinc-compare.cjs --preflight` 结果 `format: 6, problems: 0`。续改后、最后一次 `mobile-app.css` 选择器微调前，`node /tmp/opencode/zinc-compare.cjs` 报 `files: 35, templates: 6, layouts: 1637, scripts: ['GlassTrafficChart.vue'], format: 0, problems: 2`，退出 1。模板树、布局 class 没报差异；两处旧卡片装饰 `::before` 移除单列。两项摘要：
+
+1. `src/assets/styles/mobile-theme.css` / `layout`：`[]` 对 `[[["[data-mobile-scheme]"],"--app-surface-alpha","100%",null],...`。旧比较器未识别 `--app-surface-alpha`、`--app-glass`、`--app-glass-overlay` 这三个仅用于背景透明度和模糊的变量。
+2. `src/components/mobile-dashboard/GlassTrafficChart.vue` / `script`：`ef=ref<HTMLElement>()const{colors}=useChartTheme(chartRef)consttoSeriesData=(points:HistoryP` 对 `ef=ref<HTMLElement>()consttoSeriesData=(points:HistoryPoint[])=>points.filter((point)=>Numbe`。旧比较器仍预期桌面主题取色；另需核对新 `gridColor`、`borderColor`、`shadowColor` 与注释。**不能据此宣称最终布局/脚本检查通过。**
+
+本轮未跑最终 Prettier CLI、全量 ESLint 或 `tsconfig.node.json` 检查，未做浏览器或真机验证。`grep` 工具出现 `tar: ... Cannot change ownership ... Operation not permitted`；查依赖样式时 `node_modules/daisyui/components/join.css` 不存在，已从编译 CSS 核查 join 规则。未安装依赖、暂存、提交或推送。
+
+## 4. 未完成事项与下一步第一条指令
+
+1. 新会话先完整读取交接记录及关键手机文件，第一条命令：`node /tmp/opencode/zinc-compare.cjs`，复现两项并核对最后一次 CSS 微调。若 `/tmp/opencode` 未保留，在有 Git 的环境用 `git diff --name-only 0d285ca` 核对白名单，再以基线 Git 对象恢复离线比对。不要回滚交接文件或已完成的手机样式。
+2. 独立核实 `appearance.css` 中三个变量的实际用途和图表非配色参数；只在项目外比较器精确处理这三项外观变量、上述配色定义及注释，保留布局、模板、事件与业务逻辑的严格对照，勿整段跳过图表。复跑比较器，确认 35 个源码文件以外只有 `HANDOFF.md`、无布局或脚本异常。
+3. 对 35 个变更源码跑 Prettier `--check`，执行 `node node_modules/eslint/bin/eslint.js .`、`node node_modules/vue-tsc/bin/vue-tsc.js --noEmit -p tsconfig.node.json --tsBuildInfoFile /tmp/opencode/zinc-node.tsbuildinfo`；如源码再改，复跑第 3 节应用检查和生产构建。按 7 路由汇报静态结果、桌面差异证据及未实测限制，停下待验收。
+
+## 5. 关键约束与已排雷结论
+
+- **只做手机端，桌面不要改。所有布局、尺寸、栅格、间距、字号、DOM 顺序、触控热区、层级、底栏、展开与滚动、动画、路由、事件及数据逻辑保持。** 不按窗口宽度套用手机主题，`/setup` 和窄屏桌面仍属桌面。手机路由由 `#app-content[data-mobile-scheme]` 隔离，`MobileSheet` 自带属性，`DialogWrapper`、`SelectInput`、`TextInput`、`BackendSwitch` 传送到 `#app-content`，勿修改共享组件。`--radius-field` 仅给相关控件，避免改变 DaisyUI 提示箭头位置；不要更改 `--size-*` 和 `--border`。
+- 已验收规则页保留原文件及局部浅色设定；保留日志切级别历史、代理普通节点仅组内置顶。保持 Zinc 明暗配色、卡片 8px、控件 6px、轻阴影、无装饰渐变和彩色 pill，不为追求 36px 改占位。下方更早的 Monet、全局置顶及真实浏览器指令均已过期。
+- 禁止联网、安装依赖、执行 shadcn init、外部字体/CDN、真实浏览器、暂存、提交或推送。临时脚本和构建在 `/tmp/opencode`，可能不跨会话保留；项目 `dist` 和旧构建不是本次结果。当前用户指定 250K 上限、220K 安全线，已要求立即交接并停止。
+
+---
+
+# 历史记录 · 仅手机端 Zinc 换皮，桌面已恢复（2026-12-30，上轮）
+
+## 1. 当前总目标与验收标准
+
+**只做手机端**。以用户已提交并推送的 `0d285ca8696057517dd50b1e463db9e7b77b0a35` 为基线，保留已验收的 `src/views/MobileRulesPage.vue`，把相同的 shadcn Zinc 风格覆盖 `/mobile-dashboard`、`/mobile-proxies`、`/mobile-connections`、`/mobile-rules`、`/mobile-logs`、`/mobile-settings`、`/mobile-settings/section/:section` 以及它们的既有弹层和控件。桌面页面、桌面图表、路由、全局样式与跨端共享源码相对该提交 **diff 必须为 0**。验收还要求布局、尺寸、触控、交互、业务脚本保持，离线静态检查通过。全站换皮要求已被手机端限定覆盖。用户在约 218K 上下文明确要求立刻收尾交接，本轮停在可编译、尚待完成手机专用样式适配的状态。
+
+## 2. 已完成改动清单
+
+### 当前保留的 35 个手机端源码文件（外加本交接文件）
+
+- `src/assets/styles/mobile-theme.css`：仅在 `[data-mobile-scheme]` 定义 `--zinc-*`，映射到现有 `--zd-*`，含浅色、深色和弹层 token。刚刚从已还原的全局 tokens 移到这里。`src/assets/styles/mobile-app.css`：`.zd-mobile-card`、标题、搜索和焦点、`.zd-mobile-chip*`、`.zd-mobile-pill`、`.zd-mobile-switch*`、主次按钮、空态、分隔与详情。`src/assets/styles/mobile-dashboard.css`：`.zd-glass`、品牌、状态点、速度、快捷操作、延迟标签、底栏局部外观和焦点；去除了两份共享 CSS 中卡片的绝对定位渐变高光伪元素。
+- `src/views/` 下 `MobileConnectionsPage.vue`（加载按钮）、`MobileLogsPage.vue`（搜索、跟随、操作、跳转）、`MobileProxiesPage.vue`（刷新、重试）、`MobileSettingsPage.vue`（设置项、选中分段）、`MobileSettingsSectionPage.vue`（`.zd-mobile-legacy-settings` 内控件、卡片、分隔线）。均为样式改动。**`MobileRulesPage.vue` 原文件未改。**
+- `src/components/mobile-app/MobileSheet.vue`：`.zd-mobile-sheet` 和拖动条外观。`src/components/mobile-dashboard/` 下 `MobileBackendStatusCard.vue`、`MobileDashboardHeader.vue`、`MobileMetricsCard.vue`、`MobileProxySummaryCard.vue`、`MobileQuickActions.vue`、`MobileTrafficCard.vue` 仅减去硬编码大圆角 class 或替换本机 Badge 颜色；`GlassTrafficChart.vue` 移除 `seriesFill` 渐变，使用 `colors.seriesPrimary/Secondary` 和 `*Muted` 纯色填充，**共享图表撤回后还需手机专用配色**。`MobileBottomNav.vue` 本身没改。
+- `src/components/mobile-connections/` 下 `MobileConnectionCard.vue`、`MobileConnectionDetailsSheet.vue`、`MobileConnectionsSummary.vue`：卡片、详情、关闭、加载与汇总。`src/components/mobile-logs/MobileLogRow.vue`：日志卡边框、级别提示。`src/components/mobile-proxies/` 下 `MobileProxiesSummary.vue`、`MobileProxyChainSheet.vue`、`MobileProxyGroupCard.vue`、`MobileProxyNodeCard.vue`：分组及展开态、节点 `.is-current`、测速、延迟和代理链；`MobileProxyNodeGrid.vue` 未改。
+- `src/components/mobile-rules/MobileRuleCard.vue`、`MobileRuleStrip.vue`：将原本已被规则页覆盖的开关、禁用边框、行和更新按钮底层颜色改成中性回退，不改规则页既有占位。`src/components/mobile-settings/` 下 `MobileSettingsAppearanceCard.vue`、`MobileSettingsBackendCard.vue`、`MobileSettingsCoreCard.vue`、`MobileSettingsDnsCard.vue`、`MobileSettingsMoreCard.vue`：去掉独立渐变，复用共享卡片；同目录 `MobileSettingsBackendSheet.vue`、`MobileSettingsConfirmSheet.vue`、`MobileSettingsDnsQuerySheet.vue`、`MobileSettingsPortsSheet.vue`：弹层表单、选中态、危险操作、按钮和焦点。
+
+### 本轮全站试改后已经撤回的 27 个文件（不要再改）
+
+- `src/assets/styles/{components/app.css,components/daisyui.css,theme/tokens.css}`，`src/components/ui/{badge/index.ts,button/index.ts,card/Card.vue}`，`src/composables/use-echart.ts`。
+- `src/views/{HomePage,ConnectionsPage,SetupPage}.vue`；`src/components/common/{HighlightText,NavMenu,ProxyChainPath,SegmentedControl}.vue`；`src/components/sidebar/{SidebarStatistics,VerticalInfos}.vue`；`src/components/connections/ConnectionTable.vue`。
+- `src/components/charts/{SparklineChart,TimeSeriesChart}.vue`；`src/components/overview/{EarthGlobeCard,RuleHitCountChart,TopologyCharts}.vue`、`src/components/overview/topology.ts`、`src/components/overview/earth/{endpoint-layer,globe-layer,palette,route-layer}.ts`。以上均已和基线 Git 对象核对。没有删除任何桌面功能或路由。
+
+## 3. 已运行验证与真实结果
+
+工作目录 `/workspace`。**桌面撤回并迁移手机专用 token 后**，写本交接前：
+
+- `node -e 'const {changed,base}=require("/tmp/opencode/zinc-source.cjs");console.log(base.size,changed.length,changed.filter(f=>!/^src\/(?:components\/mobile-|views\/Mobile|assets\/styles\/mobile-)/.test(f)))'`：基线 413 个跟踪文件，35 个改动，非移动端差异 `[]`。脚本直接读取 `.git` 的提交、树和 pack/loose 对象，比较 Git blob，兼容原有 CRLF/LF；不是浏览器验证。**写入此文件后会多出 HANDOFF.md**。
+- `node /tmp/opencode/zinc-compare.cjs`：35 个文件、6 处组件模板样式 class 变化、1637 条布局相关声明、仅 `GlassTrafficChart.vue` 有脚本内配色差异；`problems: 0`。归一化了视觉 class、颜色声明，单列两处装饰性 `::before` 移除。`format: 6`：上述 6 个移动首页组件仍不符合当前 Prettier 的 class 排序/折行格式。没有写入格式化结果。**该临时脚本硬断言 HANDOFF.md 未修改，写交接后要先调整临时脚本**，见第 4 节。
+- `node node_modules/vue-tsc/bin/vue-tsc.js --noEmit -p tsconfig.app.json --tsBuildInfoFile /tmp/opencode/zinc-app.tsbuildinfo` 退出 0；`NODE_PATH=/tmp/opencode/node_modules node node_modules/vite/bin/vite.js build --configLoader native --outDir /tmp/opencode/zinc-mobile-handoff --logLevel error` 退出 0。环境缺 Git，Vite 打出 `/bin/sh: 1: git: not found`、`无法获取git commit ID: Error: Command failed: git log -1 --pretty=%B`，仅提交号不可用。
+- 较早全站版曾跑 `node node_modules/eslint/bin/eslint.js .`、`node node_modules/vue-tsc/bin/vue-tsc.js --noEmit -p tsconfig.node.json --tsBuildInfoFile /tmp/opencode/zinc-node.tsbuildinfo`、应用类型检查与生产构建，均通过；**撤回后未复跑 ESLint 和 node 类型检查**。最初 10 文件 `prettier --check` 警告 `tokens.css`、`app.css`、`daisyui.css`、`MobileMetricsCard.vue`，前 3 个已撤回。全站版格式预检曾有 12 个换行差异、18 个已有格式差异；`zinc-compare.cjs --preflight` 误判共享 badge 色类，文件撤回后已消失。
+- 早前两次 `apply_patch verification failed: Failed to find expected lines` 出现在 `mobile-dashboard.css` 和 `earth/endpoint-layer.ts`，已按原内容更正并成功应用；后者已还原。`glob` 先前因 `tar: ... Cannot change ownership ... Operation not permitted` 不可用。未跑真实浏览器、未联网、未装依赖，未提交或推送。
+
+## 4. 未完成事项与下一步第一条指令
+
+1. 新会话读本记录及上述关键文件后，**第一条命令**：`node -e 'const {changed}=require("/tmp/opencode/zinc-source.cjs"); console.log(changed.filter(f=>f!=="HANDOFF.md"&&!/^src\/(?:components\/mobile-|views\/Mobile|assets\/styles\/mobile-)/.test(f)))'`，预期 `[]`。若临时脚本丢失，在有 Git 的环境用 `git diff --name-only 0d285ca` 对照白名单，或离线读取本地 Git 对象。若脚本还在，先在项目外 `/tmp/opencode/zinc-compare.cjs` 排除 `HANDOFF.md`（改动循环仅取 src，末尾断言列表去掉 HANDOFF.md），**不要为通过断言回滚交接文件**。
+2. 接着完成范围收窄后的收尾：`GlassTrafficChart.vue` 现在取已恢复的桌面 `useChartTheme`，会引入偏蓝次色；只在手机组件内映射 Zinc 折线、透明纯色填充、网格和提示色，保留数据、坐标、动画、事件。共享 UI、全局 DaisyUI/Tailwind token 已撤回，需在 `mobile-theme.css`/`mobile-app.css` 内仅针对 `[data-mobile-scheme]`、`.mobile-dashboard`、`.zd-mobile-sheet` 补齐共享控件（按钮、选项、输入、标签、开关、设置子页、现有对话框和下拉菜单）及继承的 `--color-*`/圆角/阴影，排查旧主题泄漏。`App.vue` 仅在移动路由为 `#app-content` 加此属性；`MobileSheet` portal 也有该属性；共用 `DialogWrapper`、`SelectInput`、`TextInput` 传送到 `#app-content`。勿改它们源码。
+3. 定向处理前述 6 个文件的格式警告，核对格式化前后模板树、class 中布局项和脚本；复跑移动白名单、布局检查、Prettier、ESLint、vue-tsc、Vite。按手机 7 个路由汇报保留文件、已撤回清单、桌面 diff 0 证据、静态验证及剩余限制；完成停住待用户验收。
+
+## 5. 关键约束与已排雷结论
+
+- 仅手机路由，桌面包括 `/setup` 和窄屏下桌面 `HomePage` 一并保持 `0d285ca`；不能用窗口宽度代替移动路由隔离。`MobileRulesPage.vue` 保留用户确认的 Zinc，不要据下方旧记录重做、回退或切回 Monet。日志 `5e74743` 业务逻辑保持。
+- 不新增删除重排 DOM，不加 Telegram 抽屉等不存在的结构；不改布局、网格、卡片宽高间距、触控、底栏尺寸位置层级、展开方式、路由、事件或数据。不为追求 36px 改现有占位。浅色基准 `#fafafa/#fff/#09090b/#f4f4f5/#71717a/#e4e4e7/#18181b/#dc2626`，卡片 8px、控件 6px，单层轻阴影、无渐变、蓝紫和彩色 pill。保留明暗模式和现有交互。
+- 禁止联网、装依赖、执行 shadcn init、外部字体/CDN、真实浏览器、提交或推送。`/tmp/opencode` 的检查脚本、Linux 原生绑定和构建可能不跨会话保留，`zinc-production` 是已作废的全站版；项目旧 `dist` 不是本次结果。不要修改锁文件或依赖。此处按用户约 220K 安全线交接，写完停下。
+
+---
+
+# 历史记录 · 移动日志页切换级别保留历史（2026-12-30，已验收）
 
 ## 1. 当前总目标与验收标准
 

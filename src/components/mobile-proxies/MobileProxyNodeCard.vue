@@ -155,20 +155,15 @@ const latencyLabel = computed(() => {
   align-items: stretch;
   padding-top: var(--node-heading-height);
   border: 1px solid var(--zd-border);
-  border-radius: 14px;
-  background: var(--zd-muted);
+  border-radius: var(--zinc-radius);
+  background: var(--zd-glass);
+  box-shadow: var(--zd-shadow-sm);
   transition: background 160ms ease;
 }
 
 .zd-proxy-node.is-current {
-  border-color: color-mix(in srgb, var(--zd-blue) 56%, transparent);
-  background:
-    linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--zd-cyan) 16%, transparent),
-      color-mix(in srgb, var(--zd-blue) 24%, transparent)
-    ),
-    var(--zd-selected);
+  border-color: var(--zd-selected-border);
+  background: var(--zd-selected);
 }
 
 .zd-proxy-node.is-disabled:not(.is-current) .zd-proxy-node-main {
@@ -184,7 +179,7 @@ const latencyLabel = computed(() => {
   overflow: visible;
   padding: 0 0 0 8px;
   border: 0;
-  border-radius: 0 0 0 13px;
+  border-radius: 0 0 0 var(--zinc-control);
   color: inherit;
   background: transparent;
   text-align: left;
@@ -192,7 +187,7 @@ const latencyLabel = computed(() => {
 
 .zd-proxy-node-main:active:not(:disabled),
 .zd-proxy-node-main:active:not(:disabled) .zd-proxy-node-heading {
-  background: rgba(137, 165, 255, 0.08);
+  background: var(--zd-border);
 }
 
 .zd-proxy-node-main:disabled {
@@ -215,7 +210,7 @@ const latencyLabel = computed(() => {
   align-items: center;
   gap: 4px;
   padding: 4px 8px 0;
-  border-radius: 13px 13px 0 0;
+  border-radius: var(--zinc-control) var(--zinc-control) 0 0;
 }
 
 .zd-proxy-node-icon {
@@ -256,9 +251,9 @@ const latencyLabel = computed(() => {
   padding: 0 3px;
   border: solid transparent;
   border-width: 2px 4px 3px 0;
-  border-radius: 12px;
+  border-radius: var(--zinc-control);
   color: var(--zd-text-2);
-  background: color-mix(in srgb, currentColor 9%, var(--zd-solid)) padding-box;
+  background: var(--zd-muted) padding-box;
   font-size: 10.5px;
   line-height: 16px;
   font-weight: 650;
@@ -288,14 +283,15 @@ const latencyLabel = computed(() => {
 }
 
 .zd-proxy-node-latency[data-tone='high'] {
-  color: var(--zd-danger);
+  color: var(--zd-text);
+  background-color: var(--zd-border);
 }
 
 .zd-proxy-node-spinner {
   width: 14px;
   height: 14px;
   flex: 0 0 auto;
-  border: 2px solid rgba(184, 197, 228, 0.24);
+  border: 2px solid var(--zd-border);
   border-top-color: currentColor;
   border-radius: 999px;
   animation: zd-proxy-node-spin 0.8s linear infinite;

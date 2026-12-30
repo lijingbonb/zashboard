@@ -18,7 +18,7 @@ defineEmits<{
 
 <template>
   <section
-    class="zd-glass zd-card rounded-[22px] px-2.5 py-3"
+    class="zd-glass zd-card px-2.5 py-3"
     aria-label="快捷入口"
   >
     <div class="flex items-center justify-between px-1.5">
@@ -31,7 +31,7 @@ defineEmits<{
         type="button"
         variant="ghost"
         size="sm"
-        class="zd-quick-action h-auto min-h-[68px] min-w-0 flex-col gap-1.5 rounded-2xl px-1 py-1.5 text-[11px] leading-4 font-medium"
+        class="zd-quick-action h-auto min-h-[68px] min-w-0 flex-col gap-1.5 px-1 py-1.5 text-[11px] leading-4 font-medium"
         :disabled="testing || !latencyTestEnabled"
         @click="$emit('latencyTest')"
       >
@@ -52,7 +52,7 @@ defineEmits<{
         type="button"
         variant="ghost"
         size="sm"
-        class="zd-quick-action h-auto min-h-[68px] min-w-0 flex-col gap-1.5 rounded-2xl px-1 py-1.5 text-[11px] leading-4 font-medium"
+        class="zd-quick-action h-auto min-h-[68px] min-w-0 flex-col gap-1.5 px-1 py-1.5 text-[11px] leading-4 font-medium"
         @click="$emit('openLogs')"
       >
         <span
@@ -71,7 +71,7 @@ defineEmits<{
         type="button"
         variant="ghost"
         size="sm"
-        class="zd-quick-action h-auto min-h-[68px] min-w-0 flex-col gap-1.5 rounded-2xl px-1 py-1.5 text-[11px] leading-4 font-medium"
+        class="zd-quick-action h-auto min-h-[68px] min-w-0 flex-col gap-1.5 px-1 py-1.5 text-[11px] leading-4 font-medium"
         @click="$emit('openBackend')"
       >
         <span
@@ -90,7 +90,7 @@ defineEmits<{
         type="button"
         variant="ghost"
         size="sm"
-        class="zd-quick-action h-auto min-h-[68px] min-w-0 flex-col gap-1.5 rounded-2xl px-1 py-1.5 text-[11px] leading-4 font-medium"
+        class="zd-quick-action h-auto min-h-[68px] min-w-0 flex-col gap-1.5 px-1 py-1.5 text-[11px] leading-4 font-medium"
         :disabled="refreshing"
         @click="$emit('refresh')"
       >

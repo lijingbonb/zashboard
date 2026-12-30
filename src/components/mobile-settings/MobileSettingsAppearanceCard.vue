@@ -325,12 +325,6 @@ const setEmoji = (value: EMOJIS) => {
 </template>
 
 <style scoped>
-.zd-mobile-settings-appearance-card {
-  background:
-    radial-gradient(circle at 96% 0%, rgba(161, 132, 255, 0.12), transparent 35%),
-    var(--zd-glass-strong);
-}
-
 .zd-appearance-modes {
   display: grid;
   grid-template-columns: 1fr 1fr 1.3fr;
@@ -338,7 +332,7 @@ const setEmoji = (value: EMOJIS) => {
   margin: 6px 0 7px;
   padding: 2px;
   border: 1px solid var(--zd-border);
-  border-radius: 12px;
+  border-radius: var(--zinc-radius);
   background: var(--zd-inset);
 }
 
@@ -349,7 +343,7 @@ const setEmoji = (value: EMOJIS) => {
   justify-content: center;
   gap: 4px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--zinc-control);
   color: var(--zd-text-2);
   font-size: 12px;
   font-weight: 610;
@@ -395,8 +389,8 @@ const setEmoji = (value: EMOJIS) => {
   gap: 12px;
   padding: 11px 12px;
   border: 1px solid var(--zd-divider);
-  border-radius: 16px;
-  background: rgba(137, 165, 255, 0.055);
+  border-radius: var(--zinc-radius);
+  background: var(--zd-muted);
 }
 
 .zd-mobile-settings-theme-section {
@@ -452,7 +446,7 @@ const setEmoji = (value: EMOJIS) => {
   gap: 8px;
   padding: 0 10px;
   border: 1px solid var(--zd-border);
-  border-radius: 12px;
+  border-radius: var(--zinc-control);
   color: var(--zd-text-2);
   background: var(--zd-muted);
   font-size: 11px;
@@ -477,8 +471,8 @@ const setEmoji = (value: EMOJIS) => {
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--zd-divider);
-  border-radius: 16px;
-  background: rgba(137, 165, 255, 0.05);
+  border-radius: var(--zinc-radius);
+  background: var(--zd-glass);
 }
 
 .zd-mobile-settings-option-row {
@@ -503,6 +497,6 @@ const setEmoji = (value: EMOJIS) => {
 
 .zd-mobile-settings-option-row.is-active {
   color: var(--zd-cyan);
-  background: rgba(102, 224, 255, 0.07);
+  background: var(--zd-muted);
 }
 </style>

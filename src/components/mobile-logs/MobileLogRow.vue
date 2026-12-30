@@ -68,18 +68,18 @@ const seqLabel = computed(() => `#${String(props.log.seq).padStart(3, '0')}`)
   padding: 7px 10px 8px;
   overflow: hidden;
   border: 1px solid var(--zd-divider);
-  border-radius: 14px;
+  border-radius: var(--zinc-radius);
   background: var(--zd-glass);
   box-shadow: var(--zd-shadow-sm);
   font-weight: 700;
 }
 
 .zd-log-row[data-tone='high'] {
-  background: rgba(255, 116, 137, 0.035);
+  border-inline-start-color: var(--zd-danger);
 }
 
 .zd-log-row[data-tone='medium'] {
-  background: rgba(255, 207, 112, 0.03);
+  border-inline-start-color: var(--zd-border-strong);
 }
 
 .zd-log-row-head {

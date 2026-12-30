@@ -153,12 +153,6 @@ const handleReset = () => {
 </template>
 
 <style scoped>
-.zd-mobile-settings-more-card {
-  background:
-    radial-gradient(circle at 94% 0%, rgba(107, 140, 255, 0.11), transparent 35%),
-    var(--zd-glass-strong);
-}
-
 .zd-mobile-settings-data-list {
   margin-top: 4px;
   border-top: 1px solid var(--zd-border);
@@ -170,12 +164,12 @@ const handleReset = () => {
 
 .zd-mobile-settings-data-row .zd-mobile-row-icon.is-cyan {
   color: var(--zd-cyan);
-  background: rgba(102, 224, 255, 0.09);
+  background: var(--zd-muted);
 }
 
 .zd-mobile-settings-data-row .zd-mobile-row-icon.is-danger {
   color: var(--zd-danger);
-  background: rgba(255, 116, 137, 0.09);
+  background: var(--zd-muted);
 }
 
 .zd-mobile-settings-data-row.is-danger .zd-mobile-row-title {

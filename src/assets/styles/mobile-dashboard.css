@@ -23,6 +23,23 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+.mobile-dashboard .zd-dashboard-scroll button:focus-visible,
+.zd-mobile-sheet button:focus-visible {
+  outline: 2px solid var(--zd-text-2);
+  outline-offset: 1px;
+}
+
+/* Navigation keeps its own geometry, safe-area offsets and sliding indicator. */
+.mobile-dashboard nav.zd-bottom-nav {
+  border-radius: var(--zinc-radius);
+  box-shadow: var(--zd-nav-shadow);
+}
+
+.mobile-dashboard .zd-bottom-nav :is(.zd-nav-indicator, .zd-nav-item) {
+  border-radius: var(--zinc-control);
+  box-shadow: none;
+}
+
 .zd-dashboard-scroll {
   position: relative;
   width: 100%;
@@ -56,9 +73,9 @@
   min-width: 0;
 }
 
-/* The canvas is already a soft gradient. Tint it directly instead of sampling
-   a new blurred backdrop for every card and button as the page scrolls. */
-.zd-dashboard-scroll .backdrop-blur-xl {
+/* Opaque cards do not need backdrop sampling while scrolling. */
+.zd-dashboard-scroll .backdrop-blur-xl,
+.zd-mobile-sheet .backdrop-blur-xl {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -67,35 +84,24 @@
   position: relative;
   overflow: hidden;
   border: 1px solid var(--zd-border);
+  border-radius: var(--zinc-radius);
   background: var(--zd-glass);
   box-shadow: var(--zd-shadow);
 }
 
-.mobile-dashboard .zd-card::before {
-  position: absolute;
-  top: 0;
-  right: 12%;
-  left: 12%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
-  content: '';
-  pointer-events: none;
-}
-
 .mobile-dashboard .zd-brand-mark {
+  border-radius: var(--zinc-radius);
   color: var(--zd-on-primary);
   background: var(--zd-primary);
-  box-shadow:
-    0 9px 26px rgba(107, 140, 255, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.42);
 }
 
 .mobile-dashboard .zd-status-pill {
   gap: 7px;
   border: 1px solid var(--zd-border);
-  color: var(--zd-text-2);
-  background: var(--zd-glass-strong);
-  box-shadow: var(--zd-shadow-sm);
+  border-radius: var(--zinc-control);
+  color: var(--zd-text);
+  background: var(--zd-glass);
+  box-shadow: none;
 }
 
 .mobile-dashboard .zd-status-dot {
@@ -103,17 +109,8 @@
   background: var(--zd-text-3);
 }
 
-.mobile-dashboard .zd-status-pill[data-status='connected'] {
-  color: var(--zd-success);
-  border-color: color-mix(in srgb, currentColor 22%, transparent);
-  background: color-mix(in srgb, currentColor 8%, var(--zd-solid));
-}
-
 .mobile-dashboard .zd-status-pill[data-status='connected'] .zd-status-dot {
   background: var(--zd-success);
-  box-shadow:
-    0 0 0 4px rgba(99, 230, 180, 0.1),
-    0 0 12px rgba(99, 230, 180, 0.75);
 }
 
 .mobile-dashboard .zd-status-pill[data-status='probing'] {
@@ -123,41 +120,29 @@
 }
 
 .mobile-dashboard .zd-status-pill[data-status='probing'] .zd-status-dot {
-  background: var(--zd-blue);
-  box-shadow: 0 0 12px rgba(107, 140, 255, 0.75);
+  background: var(--zd-text-2);
   animation: zd-breathe 1.5s ease-in-out infinite;
-}
-
-.mobile-dashboard .zd-status-pill[data-status='failed'] {
-  color: var(--zd-danger);
-  border-color: color-mix(in srgb, currentColor 24%, transparent);
-  background: color-mix(in srgb, currentColor 8%, var(--zd-solid));
 }
 
 .mobile-dashboard .zd-status-pill[data-status='failed'] .zd-status-dot {
   background: var(--zd-danger);
-  box-shadow: 0 0 0 4px rgba(255, 116, 137, 0.1);
 }
 
 .mobile-dashboard .zd-core-logo {
-  border: 1px solid rgba(166, 188, 255, 0.16);
-  background:
-    radial-gradient(circle at 25% 18%, rgba(102, 224, 255, 0.18), transparent 52%),
-    rgba(137, 165, 255, 0.07);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--zd-border);
+  border-radius: var(--zinc-radius);
+  background: var(--zd-muted);
 }
 
 .mobile-dashboard .zd-mini-badge {
   border: 1px solid var(--zd-border);
-  color: var(--zd-text-2);
+  border-radius: var(--zinc-control);
+  color: var(--zd-primary);
   background: var(--zd-muted);
 }
 
 .mobile-dashboard .zd-live-dot.is-live {
-  background: var(--zd-cyan);
-  box-shadow:
-    0 0 0 4px rgba(102, 224, 255, 0.08),
-    0 0 12px rgba(102, 224, 255, 0.7);
+  background: var(--zd-primary);
   animation: zd-breathe 2s ease-in-out infinite;
 }
 
@@ -165,12 +150,10 @@
   background: var(--zd-text-3);
 }
 
-.mobile-dashboard .zd-speed-icon {
-  background: rgba(102, 224, 255, 0.1);
-}
-
-.mobile-dashboard .grid > div:nth-child(2) .zd-speed-icon {
-  background: rgba(161, 132, 255, 0.12);
+.mobile-dashboard .zd-speed-icon,
+.mobile-dashboard .zd-latency-pill {
+  border-radius: var(--zinc-control);
+  background: var(--zd-muted);
 }
 
 .mobile-dashboard .zd-speed-number {
@@ -192,7 +175,7 @@
 }
 
 .mobile-dashboard .zd-metric-button:active {
-  background: rgba(137, 165, 255, 0.07);
+  background: var(--zd-muted);
 }
 
 .mobile-dashboard .zd-proxy-card {
@@ -205,32 +188,23 @@
 
 .mobile-dashboard .zd-proxy-icon {
   border: 1px solid var(--zd-border);
+  border-radius: var(--zinc-radius);
   background: var(--zd-selected);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-.mobile-dashboard .zd-latency-pill[data-tone='good'] {
-  color: var(--zd-success);
-  background: rgba(99, 230, 180, 0.1);
-}
-
-.mobile-dashboard .zd-latency-pill[data-tone='medium'] {
-  color: var(--zd-warning);
-  background: rgba(255, 207, 112, 0.1);
 }
 
 .mobile-dashboard .zd-latency-pill[data-tone='high'] {
-  color: var(--zd-danger);
-  background: rgba(255, 116, 137, 0.1);
+  outline: 1px solid var(--zd-border-strong);
+  outline-offset: -1px;
 }
 
+.mobile-dashboard .zd-latency-pill[data-tone='medium'],
 .mobile-dashboard .zd-latency-pill[data-tone='none'] {
   color: var(--zd-text-3);
-  background: rgba(184, 197, 228, 0.07);
 }
 
 .mobile-dashboard .zd-quick-action {
-  color: var(--zd-text-2);
+  border-radius: var(--zinc-control);
+  color: var(--zd-text);
   background: transparent;
   box-shadow: none;
   transition:
@@ -240,7 +214,7 @@
 }
 
 .mobile-dashboard .zd-quick-action:active {
-  background: rgba(137, 165, 255, 0.07);
+  background: var(--zd-muted);
   transform: scale(0.96);
 }
 
@@ -254,34 +228,15 @@
   width: 38px;
   height: 38px;
   place-items: center;
-  border: 1px solid rgba(166, 188, 255, 0.1);
-  border-radius: 12px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--zd-border);
+  border-radius: var(--zinc-radius);
+  color: var(--zd-primary);
+  background: var(--zd-muted);
 }
 
 .mobile-dashboard .zd-quick-icon svg {
   width: 18px;
   height: 18px;
-}
-
-.mobile-dashboard .zd-quick-icon[data-tone='cyan'] {
-  color: var(--zd-cyan);
-  background: rgba(102, 224, 255, 0.1);
-}
-
-.mobile-dashboard .zd-quick-icon[data-tone='violet'] {
-  color: var(--zd-violet);
-  background: rgba(161, 132, 255, 0.11);
-}
-
-.mobile-dashboard .zd-quick-icon[data-tone='blue'] {
-  color: var(--zd-blue);
-  background: rgba(107, 140, 255, 0.12);
-}
-
-.mobile-dashboard .zd-quick-icon[data-tone='green'] {
-  color: var(--zd-success);
-  background: rgba(99, 230, 180, 0.1);
 }
 
 .mobile-dashboard .zd-spin {

@@ -175,10 +175,8 @@ const latencyLabel = (latency: number) => (latency > 0 ? `${latency} ms` : 'æœªæ
 .zd-proxy-chain-summary {
   padding: 12px;
   border: 1px solid var(--zd-divider);
-  border-radius: 17px;
-  background:
-    radial-gradient(circle at 92% 8%, rgba(102, 224, 255, 0.12), transparent 42%),
-    rgba(137, 165, 255, 0.06);
+  border-radius: var(--zinc-radius);
+  background: var(--zd-muted);
 }
 
 .zd-proxy-chain-kicker {
@@ -212,8 +210,8 @@ const latencyLabel = (latency: number) => (latency > 0 ? `${latency} ms` : 'æœªæ
   gap: 9px;
   padding: 10px;
   border: 1px solid var(--zd-divider);
-  border-radius: 16px;
-  background: rgba(137, 165, 255, 0.045);
+  border-radius: var(--zinc-radius);
+  background: var(--zd-glass);
 }
 
 .zd-proxy-chain-index {
@@ -237,10 +235,10 @@ const latencyLabel = (latency: number) => (latency > 0 ? `${latency} ms` : 'æœªæ
   height: 34px;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid rgba(102, 224, 255, 0.13);
-  border-radius: 11px;
+  border: 1px solid var(--zd-border);
+  border-radius: var(--zinc-control);
   color: var(--zd-cyan);
-  background: rgba(102, 224, 255, 0.08);
+  background: var(--zd-muted);
 }
 
 .zd-proxy-chain-copy {
@@ -286,7 +284,7 @@ const latencyLabel = (latency: number) => (latency > 0 ? `${latency} ms` : 'æœªæ
   justify-content: center;
   padding: 0 7px;
   border: 1px solid var(--zd-divider);
-  border-radius: 999px;
+  border-radius: var(--zinc-control);
   color: var(--zd-text-3);
   background: var(--zd-inset);
   font-size: 9.5px;
@@ -298,17 +296,17 @@ const latencyLabel = (latency: number) => (latency > 0 ? `${latency} ms` : 'æœªæ
 
 .zd-proxy-chain-latency[data-tone='good'] {
   color: var(--zd-success);
-  background: rgba(99, 230, 180, 0.085);
+  background: var(--zd-muted);
 }
 
 .zd-proxy-chain-latency[data-tone='medium'] {
   color: var(--zd-warning);
-  background: rgba(255, 207, 112, 0.085);
+  background: var(--zd-muted);
 }
 
 .zd-proxy-chain-latency[data-tone='high'] {
-  color: var(--zd-danger);
-  background: rgba(255, 116, 137, 0.085);
+  color: var(--zd-primary);
+  border-color: var(--zd-border-strong);
 }
 
 .zd-proxy-chain-connector {

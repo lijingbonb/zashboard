@@ -26,13 +26,11 @@ watch(
 
 <template>
   <section
-    class="zd-glass zd-card rounded-[22px] px-4 py-3.5"
+    class="zd-glass zd-card px-4 py-3.5"
     aria-label="核心状态"
   >
     <div class="flex items-center gap-3">
-      <div
-        class="zd-core-logo grid size-10 shrink-0 place-items-center overflow-hidden rounded-[13px]"
-      >
+      <div class="zd-core-logo grid size-10 shrink-0 place-items-center overflow-hidden">
         <img
           v-if="coreLogo && !logoFailed"
           :src="coreLogo"
@@ -54,7 +52,7 @@ watch(
           </span>
           <span
             v-if="backendTypeLabel"
-            class="zd-mini-badge shrink-0 rounded-full px-1.5 py-0.5 text-[9px] leading-none font-semibold"
+            class="zd-mini-badge shrink-0 px-1.5 py-0.5 text-[9px] leading-none font-semibold"
           >
             {{ backendTypeLabel }}
           </span>

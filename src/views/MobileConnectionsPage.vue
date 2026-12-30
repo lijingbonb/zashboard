@@ -243,7 +243,7 @@ watch([query, networkFilter], () => {
   justify-content: center;
   gap: 7px;
   border: 1px solid var(--zd-border);
-  border-radius: 16px;
+  border-radius: var(--zinc-control);
   font-size: 12px;
   font-weight: 560;
 }

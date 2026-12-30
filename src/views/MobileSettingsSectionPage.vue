@@ -124,9 +124,6 @@ watch(
 .zd-mobile-legacy-settings {
   overflow: visible;
   padding: 14px 12px 16px;
-  background:
-    radial-gradient(circle at 96% 0%, rgba(102, 224, 255, 0.1), transparent 35%),
-    var(--zd-glass-strong);
 }
 
 .zd-mobile-legacy-settings :deep(> div) {
@@ -150,9 +147,9 @@ watch(
 .zd-mobile-legacy-settings :deep(.settings-grid) {
   overflow: hidden;
   border: 1px solid var(--zd-divider);
-  border-radius: 17px;
-  background: var(--zd-inset);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
+  border-radius: var(--zinc-radius);
+  background: var(--zd-glass);
+  box-shadow: none;
 }
 
 .zd-mobile-legacy-settings :deep(.setting-item) {
@@ -187,7 +184,7 @@ watch(
 
 .zd-mobile-legacy-settings :deep(.settings-dependent-item) {
   padding-left: 22px;
-  background: rgba(137, 165, 255, 0.04);
+  background: var(--zd-muted);
 }
 
 .zd-mobile-legacy-settings :deep(.input),
@@ -195,18 +192,11 @@ watch(
 .zd-mobile-legacy-settings :deep(.textarea) {
   min-height: 38px;
   border: 1px solid var(--zd-border);
-  border-radius: 12px;
+  border-radius: var(--zinc-control);
   color: var(--zd-text);
-  background: var(--zd-field);
+  background-color: var(--zd-field);
   font-size: 12px;
   outline: none;
-}
-
-.zd-mobile-legacy-settings :deep(.input:focus),
-.zd-mobile-legacy-settings :deep(.select:focus),
-.zd-mobile-legacy-settings :deep(.textarea:focus) {
-  border-color: var(--zd-selected-border);
-  box-shadow: 0 0 0 3px rgba(102, 224, 255, 0.08);
 }
 
 .zd-mobile-legacy-settings :deep(.select option) {
@@ -217,18 +207,18 @@ watch(
 .zd-mobile-legacy-settings :deep(.btn) {
   min-height: 38px;
   border: 1px solid var(--zd-border);
-  border-radius: 12px;
-  color: var(--zd-text-2);
-  background: rgba(137, 165, 255, 0.07);
+  border-radius: var(--zinc-control);
+  color: var(--zd-text);
+  background: var(--zd-glass);
   box-shadow: none;
   font-size: 11.5px;
 }
 
 .zd-mobile-legacy-settings :deep(.btn-primary),
 .zd-mobile-legacy-settings :deep(.btn-neutral) {
-  border-color: var(--zd-selected-border);
-  color: var(--zd-selected-text);
-  background: var(--zd-selected);
+  border-color: var(--zd-primary);
+  color: var(--zd-on-primary);
+  background: var(--zd-primary);
 }
 
 .zd-mobile-legacy-settings :deep(.btn-ghost) {
@@ -236,26 +226,11 @@ watch(
   background: transparent;
 }
 
-.zd-mobile-legacy-settings :deep(.toggle) {
-  border-color: var(--zd-border);
-  color: #f8fbff;
-  background-color: var(--zd-switch);
-}
-
-.zd-mobile-legacy-settings :deep(.toggle:checked) {
-  border-color: var(--zd-selected-border);
-  background-color: var(--zd-blue);
-}
-
-.zd-mobile-legacy-settings :deep(.range) {
-  accent-color: var(--zd-blue);
-}
-
 .zd-mobile-legacy-settings :deep(.card),
 .zd-mobile-legacy-settings :deep(.collapse) {
   border: 1px solid var(--zd-divider);
-  border-radius: 15px;
-  background: rgba(137, 165, 255, 0.05);
+  border-radius: var(--zinc-radius);
+  background: var(--zd-glass);
   box-shadow: none;
 }
 
@@ -263,9 +238,8 @@ watch(
   color: var(--zd-text-2);
 }
 
-.zd-mobile-legacy-settings :deep(.badge) {
-  border-color: var(--zd-border);
-  color: var(--zd-text-2);
-  background: rgba(137, 165, 255, 0.08);
+/* The optional overview preview uses a shared canvas with baked-in series colors. */
+.zd-mobile-legacy-settings :deep(.charts-card canvas) {
+  filter: grayscale(1);
 }
 </style>

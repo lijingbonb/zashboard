@@ -110,7 +110,7 @@ const metrics = computed(() => {
 
 <style scoped>
 .zd-rule-card.is-disabled {
-  border-color: rgba(255, 207, 112, 0.16);
+  border-color: var(--zd-border);
 }
 
 .zd-rule-card.is-disabled .zd-rule-card-payload,
@@ -176,16 +176,16 @@ const metrics = computed(() => {
   position: absolute;
   width: 34px;
   height: 21px;
-  border: 1px solid rgba(166, 188, 255, 0.16);
-  border-radius: 999px;
-  background: rgba(137, 165, 255, 0.08);
+  border: 1px solid var(--zd-border);
+  border-radius: var(--zinc-radius);
+  background: var(--zd-border);
   content: '';
   pointer-events: none;
 }
 
 .zd-rule-card-toggle :deep(.zd-mobile-switch[data-state='checked']::before) {
-  border-color: rgba(102, 224, 255, 0.2);
-  background: rgba(102, 224, 255, 0.16);
+  border-color: var(--zd-primary);
+  background: var(--zd-primary);
 }
 
 .zd-rule-card-toggle :deep(.zd-mobile-switch-thumb) {

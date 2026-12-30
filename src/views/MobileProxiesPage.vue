@@ -404,10 +404,10 @@ onMounted(() => {
   width: 42px;
   height: 42px;
   border: 1px solid var(--zd-border);
-  border-radius: 15px;
+  border-radius: var(--zinc-control);
   color: var(--zd-text-2);
-  background: var(--zd-glass-strong);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background: var(--zd-glass);
+  box-shadow: none;
 }
 
 .zd-proxies-refresh svg {
@@ -450,10 +450,10 @@ onMounted(() => {
   min-height: 32px;
   flex: 0 0 auto;
   padding: 0 10px;
-  border: 1px solid rgba(255, 116, 137, 0.16);
-  border-radius: 10px;
+  border: 1px solid var(--zd-border);
+  border-radius: var(--zinc-control);
   color: var(--zd-danger);
-  background: rgba(255, 116, 137, 0.09);
+  background: var(--zd-glass);
   font-size: 10px;
 }
 

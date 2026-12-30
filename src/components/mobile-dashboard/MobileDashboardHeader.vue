@@ -17,7 +17,7 @@ defineEmits<{
   <header class="flex min-h-11 items-center justify-between gap-3">
     <div class="flex min-w-0 items-center gap-3">
       <div
-        class="zd-brand-mark grid size-10 shrink-0 place-items-center rounded-[14px]"
+        class="zd-brand-mark grid size-10 shrink-0 place-items-center"
         aria-hidden="true"
       >
         <Sparkles class="size-[19px]" />
@@ -40,7 +40,7 @@ defineEmits<{
       type="button"
       variant="glass"
       size="sm"
-      class="zd-status-pill min-h-11 rounded-full px-3.5 text-[11.5px] font-semibold"
+      class="zd-status-pill min-h-11 px-3.5 text-[11.5px] font-semibold"
       :data-status="status"
       :aria-label="`后端状态：${statusLabel}，点击管理后端`"
       @click="$emit('openBackend')"

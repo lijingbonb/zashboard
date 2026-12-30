@@ -248,12 +248,6 @@ const confirmSwitch = () => {
 </template>
 
 <style scoped>
-.zd-mobile-settings-backend-card {
-  background:
-    radial-gradient(circle at 96% 0%, rgba(102, 224, 255, 0.11), transparent 35%),
-    var(--zd-glass-strong);
-}
-
 .zd-mobile-card-heading {
   display: flex;
   flex-wrap: wrap;
@@ -273,7 +267,7 @@ const confirmSwitch = () => {
 .zd-mobile-settings-backend-hero .zd-mobile-row-icon {
   width: 34px;
   height: 34px;
-  border-radius: 11px;
+  border-radius: var(--zinc-control);
   background: var(--zd-selected);
 }
 
@@ -310,7 +304,7 @@ const confirmSwitch = () => {
   flex: 1;
   gap: 5px;
   padding: 0 4px;
-  border-radius: 11px;
+  border-radius: var(--zinc-control);
   font-size: 12px;
   font-weight: 650;
 }

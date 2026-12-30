@@ -52,8 +52,6 @@ import { Settings2 } from '@lucide/vue'
 
 .zd-settings-page :deep(.zd-mobile-card) {
   padding: 9px 12px 8px;
-  border-radius: 18px;
-  box-shadow: var(--zd-shadow-sm);
 }
 
 .zd-settings-page :deep(.zd-mobile-card-header) {
@@ -104,13 +102,13 @@ import { Settings2 } from '@lucide/vue'
 }
 
 .zd-settings-page :deep(button.zd-mobile-settings-row:active) {
-  background: rgba(137, 165, 255, 0.07);
+  background: var(--zd-muted);
 }
 
 .zd-settings-page :deep(.zd-mobile-settings-row .zd-mobile-row-icon) {
   width: 28px;
   height: 28px;
-  border-radius: 9px;
+  border-radius: var(--zinc-control);
 }
 
 .zd-settings-page :deep(:where(.zd-mobile-row-content)) {
@@ -140,7 +138,7 @@ import { Settings2 } from '@lucide/vue'
   height: 34px;
   flex: none;
   padding: 0 8px;
-  border-radius: 10px;
+  border-radius: var(--zinc-control);
   color: var(--zd-cyan);
   font-size: 11.5px;
   font-weight: 650;
@@ -148,15 +146,10 @@ import { Settings2 } from '@lucide/vue'
 
 .zd-settings-page :deep(.zd-mobile-settings-chip.is-active),
 .zd-settings-page :deep(.zd-appearance-modes button[aria-pressed='true']) {
-  border-color: color-mix(in srgb, var(--zd-blue) 42%, transparent);
-  color: var(--zd-selected-text);
-  background:
-    linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--zd-cyan) 12%, transparent),
-      color-mix(in srgb, var(--zd-blue) 20%, transparent)
-    ),
-    var(--zd-selected);
+  border-color: var(--zd-border);
+  color: var(--zd-text);
+  background: var(--zd-glass);
+  box-shadow: var(--zd-shadow-sm);
   font-weight: 720;
 }
 

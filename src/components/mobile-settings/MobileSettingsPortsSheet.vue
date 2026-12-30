@@ -167,8 +167,8 @@ const handleSave = () => {
   gap: 7px;
   padding: 11px;
   border: 1px solid var(--zd-divider);
-  border-radius: 16px;
-  background: rgba(137, 165, 255, 0.055);
+  border-radius: var(--zinc-radius);
+  background: var(--zd-muted);
 }
 
 .zd-mobile-settings-port-field:last-child {
@@ -198,8 +198,8 @@ const handleSave = () => {
   min-width: 0;
   height: 40px;
   padding: 0 11px;
-  border: 1px solid var(--zd-border-strong);
-  border-radius: 12px;
+  border: 1px solid var(--zd-border);
+  border-radius: var(--zinc-control);
   outline: none;
   color: var(--zd-text);
   background: var(--zd-field);
@@ -220,11 +220,11 @@ const handleSave = () => {
 
 .zd-mobile-settings-port-input:focus {
   border-color: var(--zd-selected-border);
-  box-shadow: 0 0 0 3px rgba(102, 224, 255, 0.08);
+  box-shadow: 0 0 0 2px var(--zd-border);
 }
 
 .zd-mobile-settings-port-input.is-invalid {
-  border-color: rgba(255, 116, 137, 0.4);
+  border-color: var(--zd-danger);
 }
 
 .zd-mobile-settings-form-error,
@@ -250,7 +250,7 @@ const handleSave = () => {
 
 .zd-mobile-settings-port-button {
   min-height: 46px;
-  border-radius: 15px;
+  border-radius: var(--zinc-control);
   font-size: 13px;
   font-weight: 620;
 }

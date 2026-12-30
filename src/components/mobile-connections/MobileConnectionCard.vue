@@ -105,7 +105,7 @@ const chains = computed(() => chainLabel.value.split(' → '))
 .zd-connection-card {
   --connection-text: var(--color-base-content, var(--zd-text));
 
-  border-radius: 17px;
+  border-radius: var(--zinc-radius);
   transition:
     border-color 160ms ease,
     transform 140ms ease;
@@ -233,13 +233,13 @@ const chains = computed(() => chainLabel.value.split(' → '))
 
 .zd-connection-close:hover:not(:disabled) .zd-connection-close-icon {
   color: var(--zd-danger);
-  background: rgba(255, 116, 137, 0.08);
+  background: var(--zd-muted);
 }
 
 .zd-connection-spinner {
   width: 16px;
   height: 16px;
-  border: 2px solid rgba(184, 197, 228, 0.24);
+  border: 2px solid var(--zd-border);
   border-top-color: var(--zd-cyan);
   border-radius: 999px;
   animation: zd-connection-spin 0.8s linear infinite;

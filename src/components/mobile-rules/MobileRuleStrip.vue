@@ -37,7 +37,7 @@ const expanded = ref(false)
   align-items: center;
   gap: 6px;
   padding: 8px 10px;
-  border-radius: 16px;
+  border-radius: var(--zinc-radius);
 }
 
 .zd-rule-strip-body {
@@ -109,10 +109,10 @@ const expanded = ref(false)
   flex-direction: column;
   gap: 2px;
   padding: 0;
-  border: 1px solid rgba(102, 224, 255, 0.16);
-  border-radius: 12px;
-  color: var(--zd-cyan);
-  background: rgba(102, 224, 255, 0.075);
+  border: 1px solid transparent;
+  border-radius: var(--zinc-control);
+  color: var(--zd-text);
+  background: transparent;
   font-size: 10px;
   line-height: 14px;
 }

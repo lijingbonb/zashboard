@@ -56,9 +56,7 @@ const speed = (value: number) =>
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  background:
-    radial-gradient(circle at 92% 4%, rgba(102, 224, 255, 0.13), transparent 34%),
-    var(--zd-glass-strong);
+  background: var(--zd-glass);
 }
 
 .zd-connections-count {

@@ -311,7 +311,7 @@ watch(query, scrollToLatest)
 
 .zd-logs-controls :deep(.zd-mobile-search) {
   min-height: 40px;
-  border-radius: 14px;
+  border-radius: var(--zinc-control);
 }
 
 .zd-logs-controls :deep(.zd-mobile-chip-scroll) {
@@ -357,7 +357,7 @@ watch(query, scrollToLatest)
   gap: 5px;
   padding: 1px 4px 1px 8px;
   border: 1px solid var(--zd-border);
-  border-radius: 13px;
+  border-radius: var(--zinc-control);
   color: var(--zd-text-2);
   background: var(--zd-muted);
   font-size: 10px;
@@ -396,7 +396,7 @@ watch(query, scrollToLatest)
 .zd-log-action {
   min-height: 32px;
   padding: 0 4px;
-  border-radius: 12px;
+  border-radius: var(--zinc-control);
   font-size: 10.5px;
 }
 
@@ -415,7 +415,7 @@ watch(query, scrollToLatest)
   gap: 5px;
   padding: 0 12px;
   border-width: 1px;
-  border-radius: 999px;
+  border-radius: var(--zinc-control);
   font-size: 11px;
   line-height: 16px;
   font-weight: 650;

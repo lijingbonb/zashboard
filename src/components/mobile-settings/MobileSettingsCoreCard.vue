@@ -690,28 +690,22 @@ const handleAction = (action: BackendAction) => {
 </template>
 
 <style scoped>
-.zd-mobile-settings-core-card {
-  background:
-    radial-gradient(circle at 2% 0%, rgba(161, 132, 255, 0.12), transparent 34%),
-    var(--zd-glass-strong);
-}
-
 .zd-mobile-settings-notice {
   display: flex;
   align-items: flex-start;
   gap: 9px;
   margin: 6px 0;
   padding: 7px 8px;
-  border: 1px solid rgba(102, 224, 255, 0.14);
-  border-radius: 11px;
+  border: 1px solid var(--zd-border);
+  border-radius: var(--zinc-control);
   color: var(--zd-cyan);
-  background: rgba(102, 224, 255, 0.07);
+  background: var(--zd-muted);
 }
 
 .zd-mobile-settings-notice.is-muted {
-  border-color: rgba(166, 188, 255, 0.11);
+  border-color: var(--zd-border);
   color: var(--zd-text-2);
-  background: rgba(137, 165, 255, 0.055);
+  background: var(--zd-muted);
 }
 
 .zd-mobile-settings-notice > svg {
@@ -776,7 +770,7 @@ const handleAction = (action: BackendAction) => {
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--zd-divider);
-  border-radius: 12px;
+  border-radius: var(--zinc-radius);
   background: var(--zd-inset);
 }
 
@@ -786,7 +780,7 @@ const handleAction = (action: BackendAction) => {
   flex: 1 0 auto;
   padding: 0 3px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: var(--zinc-control);
   color: var(--zd-text-2);
   background: transparent;
   font-size: 12px;
@@ -859,7 +853,7 @@ const handleAction = (action: BackendAction) => {
   height: 32px;
   padding: 0 6px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--zinc-control);
   color: var(--zd-cyan);
   background: transparent;
   box-shadow: none;
@@ -873,7 +867,7 @@ const handleAction = (action: BackendAction) => {
   margin-top: 3px;
   padding: 5px 0;
   border: 1px solid var(--zd-divider);
-  border-radius: 11px;
+  border-radius: var(--zinc-radius);
   background: var(--zd-inset);
 }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { HistoryPoint } from '@/assembly/overview'
-import { echarts, useChartTheme, useEChart, type EChartOption } from '@/composables/use-echart'
+import { echarts, useEChart, type EChartOption } from '@/composables/use-echart'
 import { themeColorScheme } from '@/helper/theme'
 import { prettyBytesHelper } from '@/helper/utils'
 import { computed, ref } from 'vue'
@@ -12,14 +12,6 @@ const props = defineProps<{
 }>()
 
 const chartRef = ref<HTMLElement>()
-const { colors } = useChartTheme(chartRef)
-
-const seriesFill = (color: string, opacity: number) =>
-  new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-    { offset: 0, color: echarts.color.modifyAlpha(color, opacity) },
-    { offset: 0.72, color: echarts.color.modifyAlpha(color, opacity * 0.15) },
-    { offset: 1, color: echarts.color.modifyAlpha(color, 0) },
-  ])
 
 const toSeriesData = (points: HistoryPoint[]) =>
   points
@@ -34,9 +26,11 @@ const toSeriesData = (points: HistoryPoint[]) =>
 const options = computed<EChartOption>(() => {
   const downloadData = toSeriesData(props.downloadHistory)
   const uploadData = toSeriesData(props.uploadHistory)
+  // Match the mobile download and upload labels on the canvas.
   const light = themeColorScheme.value === 'light'
-  const downloadColor = light ? '#00789c' : '#66e0ff'
-  const uploadColor = light ? '#7044cb' : '#9b82ff'
+  const downloadColor = light ? '#18181b' : '#fafafa'
+  const uploadColor = light ? '#71717a' : '#a1a1aa'
+  const gridColor = light ? '#e4e4e7' : '#3f3f46'
 
   return {
     color: [downloadColor, uploadColor],
@@ -52,18 +46,19 @@ const options = computed<EChartOption>(() => {
     tooltip: {
       trigger: 'axis',
       confine: true,
-      backgroundColor: light ? 'rgba(255, 255, 255, 0.96)' : 'rgba(8, 13, 27, 0.94)',
-      borderColor: colors.grid,
+      backgroundColor: light ? '#ffffff' : '#18181b',
+      borderColor: gridColor,
+      shadowColor: 'rgba(0, 0, 0, 0.05)',
       borderWidth: 1,
       padding: [8, 10],
       textStyle: {
-        color: colors.text,
+        color: light ? '#09090b' : '#fafafa',
         fontSize: 11,
       },
       axisPointer: {
         type: 'line',
         lineStyle: {
-          color: colors.border,
+          color: uploadColor,
           width: 1,
         },
       },
@@ -85,14 +80,14 @@ const options = computed<EChartOption>(() => {
       axisLine: { show: false },
       axisTick: { show: false },
       axisLabel: {
-        color: colors.textMuted,
+        color: uploadColor,
         fontSize: 9,
         margin: 8,
         formatter: (value: number) => formatAxisRate(value),
       },
       splitLine: {
         lineStyle: {
-          color: colors.grid,
+          color: gridColor,
           type: 'dashed',
         },
       },
@@ -112,7 +107,7 @@ const options = computed<EChartOption>(() => {
           join: 'round',
         },
         areaStyle: {
-          color: seriesFill(downloadColor, 0.28),
+          color: echarts.color.modifyAlpha(downloadColor, 0.12),
         },
         emphasis: {
           focus: 'none',
@@ -132,7 +127,7 @@ const options = computed<EChartOption>(() => {
           join: 'round',
         },
         areaStyle: {
-          color: seriesFill(uploadColor, 0.2),
+          color: echarts.color.modifyAlpha(uploadColor, 0.08),
         },
         emphasis: {
           focus: 'none',

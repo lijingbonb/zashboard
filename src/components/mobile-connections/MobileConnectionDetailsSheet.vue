@@ -170,8 +170,8 @@ const rawJson = computed(() => (props.connection ? JSON.stringify(props.connecti
   gap: 11px;
   padding: 12px;
   border: 1px solid var(--zd-divider);
-  border-radius: 17px;
-  background: rgba(137, 165, 255, 0.06);
+  border-radius: var(--zinc-radius);
+  background: var(--zd-muted);
 }
 
 .zd-connection-detail-icon {
@@ -180,9 +180,9 @@ const rawJson = computed(() => (props.connection ? JSON.stringify(props.connecti
   height: 40px;
   flex: 0 0 auto;
   place-items: center;
-  border-radius: 13px;
+  border-radius: var(--zinc-control);
   color: var(--zd-cyan);
-  background: rgba(102, 224, 255, 0.1);
+  background: var(--zd-glass);
 }
 
 .zd-connection-detail-host {
@@ -221,9 +221,9 @@ const rawJson = computed(() => (props.connection ? JSON.stringify(props.connecti
   justify-content: space-between;
   padding: 0 12px;
   border: 1px solid var(--zd-divider);
-  border-radius: 14px;
+  border-radius: var(--zinc-control);
   color: var(--zd-text-2);
-  background: rgba(137, 165, 255, 0.055);
+  background: var(--zd-glass);
   font-size: 11.5px;
 }
 
@@ -237,7 +237,7 @@ const rawJson = computed(() => (props.connection ? JSON.stringify(props.connecti
   padding: 12px;
   overflow: auto;
   border: 1px solid var(--zd-divider);
-  border-radius: 14px;
+  border-radius: var(--zinc-radius);
   color: var(--zd-text-2);
   background: var(--zd-inset);
   font-size: 10px;
@@ -248,9 +248,9 @@ const rawJson = computed(() => (props.connection ? JSON.stringify(props.connecti
 
 .zd-connection-detail-close {
   min-height: 46px;
-  border-color: rgba(255, 116, 137, 0.18);
-  border-radius: 15px;
+  border-color: var(--zd-border);
+  border-radius: var(--zinc-control);
   color: var(--zd-danger);
-  background: rgba(255, 116, 137, 0.08);
+  background: var(--zd-glass);
 }
 </style>

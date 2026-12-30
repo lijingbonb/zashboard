@@ -59,9 +59,7 @@ const stats = [
 <style scoped>
 .zd-proxy-summary {
   padding: 10px 12px;
-  background:
-    radial-gradient(circle at 92% 4%, rgba(102, 224, 255, 0.13), transparent 34%),
-    var(--zd-glass-strong);
+  background: var(--zd-glass);
 }
 
 .zd-proxy-summary-head {
@@ -122,7 +120,7 @@ const stats = [
   gap: 6px;
   padding: 5px 4px;
   border: 1px solid var(--zd-divider);
-  border-radius: 12px;
+  border-radius: var(--zinc-control);
   background: var(--zd-muted);
 }
 

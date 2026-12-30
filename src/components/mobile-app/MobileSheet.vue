@@ -95,12 +95,10 @@ const open = defineModel<boolean>('open', { default: false })
   overflow: hidden;
   border: 1px solid var(--zd-border);
   border-bottom: 0;
-  border-radius: 28px 28px 0 0;
+  border-radius: var(--zinc-radius) var(--zinc-radius) 0 0;
   color: var(--zd-text);
   background: var(--zd-sheet);
-  box-shadow:
-    var(--zd-sheet-shadow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: var(--zd-sheet-shadow);
   outline: none;
 }
 
@@ -116,7 +114,7 @@ const open = defineModel<boolean>('open', { default: false })
   width: 38px;
   height: 4px;
   margin: 9px auto 3px;
-  border-radius: 999px;
+  border-radius: 2px;
   background: var(--zd-border-strong);
 }
 

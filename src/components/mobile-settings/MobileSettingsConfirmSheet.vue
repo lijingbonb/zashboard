@@ -82,9 +82,9 @@ defineEmits<{
 .zd-mobile-settings-confirm-message {
   padding: 12px 13px;
   border: 1px solid var(--zd-border);
-  border-radius: 15px;
+  border-radius: var(--zinc-radius);
   color: var(--zd-text-2);
-  background: rgba(137, 165, 255, 0.06);
+  background: var(--zd-muted);
   font-size: 12px;
   line-height: 19px;
 }
@@ -97,7 +97,7 @@ defineEmits<{
 
 .zd-mobile-settings-confirm-button {
   min-height: 46px;
-  border-radius: 15px;
+  border-radius: var(--zinc-control);
   font-size: 13px;
   font-weight: 620;
 }
@@ -106,17 +106,12 @@ defineEmits<{
   border-color: var(--zd-selected-border);
   color: var(--zd-on-primary);
   background: var(--zd-primary);
-  box-shadow:
-    0 10px 28px rgba(107, 140, 255, 0.25),
-    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  box-shadow: none;
 }
 
 .zd-mobile-settings-confirm-submit.is-danger {
-  border-color: rgba(255, 116, 137, 0.24);
-  color: #fff;
-  background: linear-gradient(145deg, #c12a4a, #ad2254);
-  box-shadow:
-    0 10px 28px rgba(255, 116, 137, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  border-color: var(--zd-danger);
+  color: var(--zd-glass);
+  background: var(--zd-danger);
 }
 </style>

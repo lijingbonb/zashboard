@@ -19,7 +19,7 @@ const upload = computed(() => splitSpeed(props.uploadSpeed))
 
 <template>
   <section
-    class="zd-glass zd-card rounded-[22px] px-4 pt-3.5 pb-2.5"
+    class="zd-glass zd-card px-4 pt-3.5 pb-2.5"
     aria-label="实时流量"
   >
     <div class="flex items-center justify-between gap-3">
@@ -39,7 +39,7 @@ const upload = computed(() => splitSpeed(props.uploadSpeed))
     <div class="mt-3 grid grid-cols-2 gap-3">
       <div class="min-w-0">
         <div class="flex items-center gap-1.5 text-[11px] font-medium text-[var(--zd-cyan)]">
-          <span class="zd-speed-icon grid size-5 place-items-center rounded-full">
+          <span class="zd-speed-icon grid size-5 place-items-center">
             <ArrowDown
               class="size-3"
               aria-hidden="true"
@@ -55,7 +55,7 @@ const upload = computed(() => splitSpeed(props.uploadSpeed))
 
       <div class="min-w-0">
         <div class="flex items-center gap-1.5 text-[11px] font-medium text-[var(--zd-violet)]">
-          <span class="zd-speed-icon grid size-5 place-items-center rounded-full">
+          <span class="zd-speed-icon grid size-5 place-items-center">
             <ArrowUp
               class="size-3"
               aria-hidden="true"

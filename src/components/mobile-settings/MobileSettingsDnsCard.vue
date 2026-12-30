@@ -234,12 +234,6 @@ watch(confirmOpen, (isOpen) => {
 </template>
 
 <style scoped>
-.zd-mobile-settings-dns-card {
-  background:
-    radial-gradient(circle at 94% 0%, rgba(99, 230, 180, 0.1), transparent 34%),
-    var(--zd-glass-strong);
-}
-
 .zd-mobile-settings-dns-link-arrow {
   flex: 0 0 auto;
   color: var(--zd-text-3);
