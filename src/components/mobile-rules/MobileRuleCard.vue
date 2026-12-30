@@ -120,12 +120,14 @@ const metrics = computed(() => {
 
 .zd-rule-card-payload {
   min-width: 0;
-  flex: 1 1 auto;
+  max-width: 55%;
+  flex: 0 1 auto;
 }
 
 .zd-rule-card-proxy {
+  min-width: 0;
   max-width: 40%;
-  flex: none;
+  flex: 0 1 auto;
   color: var(--zd-cyan);
   font-size: 11.5px;
 }
@@ -144,13 +146,55 @@ const metrics = computed(() => {
 
 .zd-rule-card-toggle {
   display: flex;
+  width: 44px;
+  height: 44px;
   flex: none;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  color: var(--zd-text-2);
-  font-size: 10px;
+  justify-content: center;
+  gap: 1px;
+  color: var(--zd-text-3);
+  font-size: 9px;
   line-height: 14px;
-  font-weight: 600;
+  font-weight: 500;
+}
+
+.zd-rule-card-toggle :deep(.zd-mobile-switch) {
+  position: relative;
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.zd-rule-card-toggle :deep(.zd-mobile-switch)::before {
+  position: absolute;
+  width: 34px;
+  height: 21px;
+  border: 1px solid rgba(166, 188, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(137, 165, 255, 0.08);
+  content: '';
+  pointer-events: none;
+}
+
+.zd-rule-card-toggle :deep(.zd-mobile-switch[data-state='checked']::before) {
+  border-color: rgba(102, 224, 255, 0.2);
+  background: rgba(102, 224, 255, 0.16);
+}
+
+.zd-rule-card-toggle :deep(.zd-mobile-switch-thumb) {
+  z-index: 1;
+  width: 15px;
+  height: 15px;
+}
+
+.zd-rule-card-toggle :deep(.zd-mobile-switch[data-state='checked'] .zd-mobile-switch-thumb) {
+  transform: translateX(13px);
 }
 </style>
