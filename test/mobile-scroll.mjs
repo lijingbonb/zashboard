@@ -440,7 +440,8 @@ const run = async () => {
       return {
         controlsLeft: rect.left,
         controlsHeight: rect.height,
-        controlsFit: [controls, ...controls.children].every(el => el.scrollWidth <= el.clientWidth),
+        controlsFit: [controls, ...controls.children].every(el =>
+          el.matches('${typeTabs}') || el.scrollWidth <= el.clientWidth),
         cardLeft: first.left,
         gap: cards[1].getBoundingClientRect().top - first.bottom,
         pageScroll: page.scrollHeight > page.clientHeight && getComputedStyle(page).overflowY === 'auto',
@@ -537,44 +538,62 @@ const run = async () => {
     await until(`document.querySelector('${cardSelector}').getBoundingClientRect().height <= 64`)
   }
   const checkTypeStrip = async (width, fraction) => {
-    const result = await evaluate(`(async () => {
+    const result = await evaluate(`(() => {
       const row = document.querySelector('${typeTabs}')
       const max = row.scrollWidth - row.clientWidth
       row.scrollLeft = max * ${fraction}
-      // Let scroll snapping and the intersection observer settle after a resize or scroll.
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       const bounds = row.getBoundingClientRect()
-      const visible = []
-      const clipped = []
+      const style = getComputedStyle(row)
+      const clear = [style, getComputedStyle(row, '::before'), getComputedStyle(row, '::after')]
+        .every(s => s.backgroundColor === 'rgba(0, 0, 0, 0)' && s.backgroundImage === 'none' &&
+          s.boxShadow === 'none')
+      const complete = []
+      const partial = []
+      const invalid = []
+      let right = bounds.left
       for (const tab of row.children) {
         const r = tab.getBoundingClientRect()
         if (r.right <= bounds.left || r.left >= bounds.right) continue
         const [label, count] = tab.children
-        const shown = getComputedStyle(label).opacity !== '0'
-        const fullyInside = r.left >= bounds.left && r.right <= bounds.right
-        const textFits = label.getBoundingClientRect().left >= bounds.left &&
-          count.getBoundingClientRect().right <= bounds.right && label.scrollWidth <= label.clientWidth &&
-          tab.scrollWidth <= tab.clientWidth && tab.offsetHeight === 24
-        if (shown !== (getComputedStyle(count).opacity !== '0') || (shown ? !textFits : fullyInside)) {
-          clipped.push(label.textContent)
+        const left = Math.max(bounds.left, r.left)
+        const end = Math.min(bounds.right, r.right)
+        const hit = document.elementFromPoint((left + end) / 2, r.top + r.height / 2)
+        const readable = [label, count].every(el => el.textContent.trim() &&
+          el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) &&
+          el.clientWidth > 0 && el.scrollWidth <= el.clientWidth)
+        // The scrollport can crop the next chip, but the chip itself must keep its text and hit area.
+        if (!readable || left < right || (end - left > 1 && !tab.contains(hit)) ||
+          label.getBoundingClientRect().left < r.left || count.getBoundingClientRect().right > r.right ||
+          tab.scrollWidth > tab.clientWidth || tab.offsetHeight !== 24) {
+          invalid.push(tab.textContent)
         }
-        if (shown) visible.push(label.textContent)
+        right = end
+        const fullyInside = r.left >= bounds.left && r.right <= bounds.right
+        if (fullyInside) complete.push(label.textContent)
+        else if (end - left > 8) partial.push(label.textContent)
       }
-      const style = getComputedStyle(row)
-      return { max, offset: row.scrollLeft, overflow: style.overflowX,
-        fade: style.maskImage.includes('linear-gradient'), visible, clipped }
+      return {
+        max, offset: row.scrollLeft, overflow: style.overflowX, clear, complete, partial, invalid,
+        start: row.firstElementChild.getBoundingClientRect().left - bounds.left,
+        end: bounds.right - row.lastElementChild.getBoundingClientRect().right,
+      }
     })()`)
     const detail = `${width}px 类型筛选：${JSON.stringify(result)}`
     assert.ok(result.max > 0 && result.overflow === 'auto', detail)
-    assert.deepEqual(result.clipped, [], detail)
-    assert.ok(result.visible.length >= 2, detail)
-    assert.equal(result.fade, fraction < 1, detail)
-    if (fraction === 0) assert.equal(result.visible[0], '全部类型', detail)
+    assert.ok(result.clear, detail)
+    assert.deepEqual(result.invalid, [], detail)
+    assert.ok(result.complete.length >= 2, detail)
+    if (fraction === 0) {
+      assert.ok(Math.abs(result.start - 4) <= 1, detail)
+      assert.equal(result.complete[0], '全部类型', detail)
+    }
     if (fraction === 0.5) assert.ok(result.offset > 0 && result.offset < result.max, detail)
     if (fraction === 1) {
       assert.ok(Math.abs(result.offset - result.max) <= 1, detail)
-      assert.equal(result.visible.at(-1), '目标端口', detail)
+      assert.ok(Math.abs(result.end - 4) <= 1, detail)
+      assert.equal(result.complete.at(-1), '目标端口', detail)
     }
+    return result.partial.length
   }
   for (const [width, height] of sizes) {
     await setViewport(width, height)
@@ -586,7 +605,9 @@ const run = async () => {
       '.zd-rule-card-metrics',
     )
     assert.ok(await evaluate(`document.querySelector('.zd-rule-card .zd-rule-update') !== null`))
-    for (const fraction of [0, 0.5, 1]) await checkTypeStrip(width, fraction)
+    let partial = 0
+    for (const fraction of [0, 0.5, 1]) partial += await checkTypeStrip(width, fraction)
+    assert.ok(partial > 0, `${width}px: 未覆盖半露出的类型标签`)
     const lastType = await evaluate(`(() => {
       const tab = document.querySelector('${typeTabs}').lastElementChild
       const r = tab.getBoundingClientRect()
@@ -596,7 +617,11 @@ const run = async () => {
     assert.ok(lastType, `${width}px: 末项无法点按`)
     await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [lastType] })
     await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-    await until(`document.querySelector('${typeTabs}').lastElementChild.ariaSelected === 'true'`)
+    // Measure the 4px end inset after the touch press and its scale transition have ended.
+    await until(`(() => {
+      const tab = document.querySelector('${typeTabs}').lastElementChild
+      return tab.ariaSelected === 'true' && !tab.matches(':active') && getComputedStyle(tab).transform === 'none'
+    })()`)
     await checkTypeStrip(width, 1)
     await click(`${statusTabs} [role="tab"]:last-child`)
     const positions = () =>

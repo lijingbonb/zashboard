@@ -22,7 +22,7 @@ import {
 import { notifyRequestError } from '@/helper/request-error'
 import type { Rule, RuleProvider } from '@/types'
 import { RefreshCw, ScrollText, SearchX } from '@lucide/vue'
-import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
 type RuleView = 'rules' | 'providers'
 type RuleStatusFilter = 'all' | 'enabled' | 'disabled'
@@ -284,31 +284,6 @@ watch(typeOptions, (options) => {
   }
 })
 
-// Snap aligns one end of the row. At the other end, fade the chip background
-// and reveal its label and count together only when they fit.
-const typeBar = useTemplateRef('typeBar')
-watch(
-  [typeBar, typeOptions],
-  ([bar], _, onCleanup) => {
-    const row = bar?.querySelector('[role="tablist"]')
-    if (!row) return
-    // A pressed chip scales slightly; a fully visible ratio can round below 1.
-    const threshold = 0.999
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          entry.target.toggleAttribute('data-visible', entry.intersectionRatio >= threshold)
-        }
-      },
-      // At the end of the strip the leading chip can lose some of its 8px padding.
-      { root: row, rootMargin: '0px 0px 0px 7px', threshold },
-    )
-    row.querySelectorAll('[role="tab"]').forEach((tab) => observer.observe(tab))
-    onCleanup(() => observer.disconnect())
-  },
-  { flush: 'post' },
-)
-
 watch(hasRuleState, (value) => {
   if (!value) statusFilter.value = 'all'
 })
@@ -369,16 +344,12 @@ onMounted(() => {
         />
 
         <template v-if="view === 'rules'">
-          <div
-            ref="typeBar"
+          <MobileFilterChips
+            v-model="typeFilter"
             class="zd-rules-types"
-          >
-            <MobileFilterChips
-              v-model="typeFilter"
-              :options="typeOptions"
-              ariaLabel="规则类型筛选"
-            />
-          </div>
+            :options="typeOptions"
+            ariaLabel="规则类型筛选"
+          />
           <MobileFilterChips
             v-if="hasRuleState"
             v-model="statusFilter"
@@ -685,15 +656,10 @@ onMounted(() => {
   scroll-snap-type: none;
 }
 
-.zd-rules-types :deep(.zd-mobile-chip-scroll) {
+.zd-rules-controls .zd-rules-types {
   gap: 6px;
   background: transparent;
   scroll-padding-inline: 4px;
-  scroll-snap-type: x mandatory;
-}
-
-.zd-rules-types :deep(.zd-mobile-chip-scroll:has(> :last-child:not([data-visible]))) {
-  mask-image: linear-gradient(to right, black calc(100% - 14px), transparent);
 }
 
 .zd-rules-controls :deep(.zd-mobile-chip) {
@@ -718,19 +684,6 @@ onMounted(() => {
 .zd-rules-types :deep(.zd-mobile-chip span:first-child) {
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.zd-rules-types :deep(.zd-mobile-chip:not([data-visible])) {
-  pointer-events: none;
-  mask-image: linear-gradient(to right, black, transparent 36px);
-}
-
-.zd-rules-types :deep(.zd-mobile-chip:not([data-visible]):has(+ [data-visible])) {
-  mask-image: linear-gradient(to left, black, transparent 36px);
-}
-
-.zd-rules-types :deep(.zd-mobile-chip:not([data-visible]) span) {
-  opacity: 0;
 }
 
 .zd-rules-controls :deep(.zd-mobile-chip.is-active) {
