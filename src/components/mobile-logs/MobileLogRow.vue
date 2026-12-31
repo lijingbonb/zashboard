@@ -208,27 +208,52 @@ const body = computed(() => connection.value?.details ?? (props.log.payload || '
 }
 
 .zd-log-row.is-nested {
-  padding: 10px 10px 12px;
+  /* Match a single-line raw row: 7px + 3 × 14px + 8px = 57px. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(3, 14px);
   border: 0;
   background: var(--zd-inset);
   box-shadow: none;
   font-weight: 600;
+  line-height: 14px;
 }
 
 .is-nested .zd-log-row-head {
-  gap: 8px;
-  font-size: 11.5px;
-  line-height: 16px;
+  min-height: 0;
+  gap: 6px;
+  font-size: 11px;
+  line-height: inherit;
 }
 
 .is-nested .zd-log-row-tags {
   flex: 1;
+  gap: 4px;
+}
+
+.is-nested .zd-log-seq {
+  font-size: inherit;
 }
 
 .is-nested .zd-mobile-pill {
+  display: block;
+  min-height: 0;
+  padding-inline: 4px;
   background: var(--zd-glass);
+  line-height: 12px;
 }
 
+.is-nested .zd-log-network {
+  flex: none;
+}
+
+.is-nested .zd-log-time {
+  max-width: 45%;
+}
+
+.is-nested .zd-log-seq,
+.is-nested .zd-mobile-pill,
+.is-nested .zd-log-time,
 .zd-log-title,
 .zd-log-rule,
 .zd-log-policy {
@@ -240,24 +265,19 @@ const body = computed(() => connection.value?.details ?? (props.log.payload || '
 
 .zd-log-title {
   display: block;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--zd-divider);
   color: var(--zd-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
-  line-height: 18px;
 }
 
 .zd-log-footer {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 6px;
-  margin-top: 6px;
   color: var(--zd-text-2);
-  font-size: 12px;
-  line-height: 19px;
+  font-size: 11px;
   font-weight: 500;
 }
 
@@ -265,14 +285,14 @@ const body = computed(() => connection.value?.details ?? (props.log.payload || '
   flex: none;
   max-width: 100%;
   margin-inline-start: auto;
-  padding-inline: 6px;
+  padding-inline: 4px;
   border: 1px solid var(--zd-border);
   border-radius: 999px;
   color: var(--zd-text);
   background: var(--zd-glass);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
-  line-height: 17px;
+  line-height: 12px;
 }
 
 .zd-log-rule + .zd-log-policy {

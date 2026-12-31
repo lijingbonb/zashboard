@@ -8,12 +8,21 @@ import {
 } from '@/assembly/connections'
 import MobileAppPage from '@/components/mobile-app/MobileAppPage.vue'
 import MobileEmptyState from '@/components/mobile-app/MobileEmptyState.vue'
+import MobileFilterChips, {
+  type MobileFilterOption,
+} from '@/components/mobile-app/MobileFilterChips.vue'
 import MobilePageHeader from '@/components/mobile-app/MobilePageHeader.vue'
 import MobileSearchField from '@/components/mobile-app/MobileSearchField.vue'
 import MobileVirtualList from '@/components/mobile-app/MobileVirtualList.vue'
 import MobileConnectionCard from '@/components/mobile-connections/MobileConnectionCard.vue'
 import MobileConnectionDetailsSheet from '@/components/mobile-connections/MobileConnectionDetailsSheet.vue'
+import MobileConnectionPolicyHeader from '@/components/mobile-connections/MobileConnectionPolicyHeader.vue'
 import MobileConnectionsSummary from '@/components/mobile-connections/MobileConnectionsSummary.vue'
+import {
+  connectionPolicy,
+  groupConnectionsByPolicy,
+  type ConnectionPolicyGroup,
+} from '@/components/mobile-connections/policies'
 import { Button } from '@/components/ui/button'
 import {
   getChainsStringFromConnection,
@@ -27,8 +36,17 @@ import {
 import { notifyRequestError } from '@/helper/request-error'
 import type { Connection } from '@/types'
 import { Cable, SearchX } from '@lucide/vue'
-import { computed, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
+type ConnectionView = 'raw' | 'policy'
+type ConnectionItem = Connection | ConnectionPolicyGroup
+
+const viewOptions: MobileFilterOption<ConnectionView>[] = [
+  { value: 'raw', label: '原始' },
+  { value: 'policy', label: '按策略' },
+]
+const view = ref<ConnectionView>('raw')
+const byPolicy = computed(() => view.value === 'policy')
 const query = ref('')
 const selectedId = ref('')
 const detailOpen = ref(false)
@@ -37,7 +55,7 @@ const visibleLimit = ref(24)
 const canClose = computed(() => can('connectionsClose'))
 
 const normalizedQuery = computed(() => query.value.trim().toLowerCase())
-const connectionKey = (connection: Connection) => connection.id
+const connectionKey = (item: ConnectionItem) => ('id' in item ? `connection:${item.id}` : item.key)
 
 const searchableValues = (connection: Connection) => [
   getHostFromConnection(connection),
@@ -52,12 +70,44 @@ const searchableValues = (connection: Connection) => [
 const filteredConnections = computed(() => {
   const keyword = normalizedQuery.value
   if (!keyword) return activeConnections.value
-  return activeConnections.value.filter((connection) =>
-    searchableValues(connection).some((value) => value.toLowerCase().includes(keyword)),
+  return activeConnections.value.filter(
+    (connection) =>
+      searchableValues(connection).some((value) => value.toLowerCase().includes(keyword)) ||
+      (byPolicy.value && connectionPolicy(connection).toLowerCase().includes(keyword)),
   )
 })
 
 const visibleConnections = computed(() => filteredConnections.value.slice(0, visibleLimit.value))
+
+const policyGroups = computed(() =>
+  groupConnectionsByPolicy(filteredConnections.value, visibleLimit.value),
+)
+const expandedPolicies = reactive(new Set<string>())
+const collapsedMatches = reactive(new Set<string>())
+const isExpanded = (key: string) =>
+  normalizedQuery.value ? !collapsedMatches.has(key) : expandedPolicies.has(key)
+
+const togglePolicy = (key: string) => {
+  const toggled = normalizedQuery.value ? collapsedMatches : expandedPolicies
+  if (toggled.has(key)) toggled.delete(key)
+  else toggled.add(key)
+}
+
+// Each header and connection is independently measured, even in very large groups.
+const groupedRows = computed(() => {
+  const items: ConnectionItem[] = []
+  const ends = new Set<string>()
+  for (const group of policyGroups.value) {
+    items.push(group)
+    if (!isExpanded(group.key)) continue
+    for (const connection of group.connections) items.push(connection)
+    ends.add(group.connections[group.connections.length - 1].id)
+  }
+  return { items, ends }
+})
+const listItems = computed<ConnectionItem[]>(() =>
+  byPolicy.value ? groupedRows.value.items : visibleConnections.value,
+)
 
 const summary = computed(() => {
   let downloadSpeed = 0
@@ -108,6 +158,7 @@ watch(selectedConnection, (connection) => {
 watch(query, () => {
   visibleLimit.value = 24
 })
+watch(normalizedQuery, () => collapsedMatches.clear())
 </script>
 
 <template>
@@ -122,6 +173,12 @@ watch(query, () => {
         LIVE
       </template>
     </MobilePageHeader>
+
+    <MobileFilterChips
+      v-model="view"
+      :options="viewOptions"
+      ariaLabel="连接视图"
+    />
 
     <MobileConnectionsSummary
       :count="activeConnections.length"
@@ -140,21 +197,36 @@ watch(query, () => {
 
     <MobileVirtualList
       v-if="visibleConnections.length"
-      v-slot="{ item: connection }"
+      v-slot="{ item }"
       class="zd-connection-list"
-      :items="visibleConnections"
+      :items="listItems"
       :item-key="connectionKey"
       :estimate-size="80"
       :gap="8"
-      recycle
+      :recycle="!byPolicy"
+      :aria-label="byPolicy ? '按完整策略链分组的连接' : '活跃连接列表'"
     >
-      <MobileConnectionCard
-        :connection="connection"
-        :pending="closingIds.has(connection.id)"
-        :can-close="canClose"
-        @open="openDetails(connection)"
-        @close="closeConnection(connection)"
+      <MobileConnectionPolicyHeader
+        v-if="!('id' in item)"
+        :group="item"
+        :expanded="isExpanded(item.key)"
+        @toggle="togglePolicy(item.key)"
       />
+      <div
+        v-else
+        :class="{
+          'zd-connection-branch': byPolicy,
+          'is-last': byPolicy && groupedRows.ends.has(item.id),
+        }"
+      >
+        <MobileConnectionCard
+          :connection="item"
+          :pending="closingIds.has(item.id)"
+          :can-close="canClose"
+          @open="openDetails(item)"
+          @close="closeConnection(item)"
+        />
+      </div>
     </MobileVirtualList>
 
     <Button
@@ -194,5 +266,35 @@ watch(query, () => {
 <style scoped>
 .zd-connection-search {
   margin-block: -6px;
+}
+
+.zd-connection-branch {
+  position: relative;
+  min-width: 0;
+  padding-inline-start: 22px;
+}
+
+.zd-connection-branch::before,
+.zd-connection-branch::after {
+  position: absolute;
+  inset-inline-start: 10px;
+  background: var(--zd-border);
+  content: '';
+  pointer-events: none;
+}
+
+.zd-connection-branch::before {
+  inset-block: -8px 0;
+  width: 1px;
+}
+
+.zd-connection-branch.is-last::before {
+  inset-block-end: calc(100% - 20px);
+}
+
+.zd-connection-branch::after {
+  top: 20px;
+  width: 12px;
+  height: 1px;
 }
 </style>

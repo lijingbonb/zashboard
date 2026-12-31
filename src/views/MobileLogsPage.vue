@@ -89,6 +89,10 @@ const filteredLogs = computed(() => {
 const processGroups = computed(() =>
   byProcess.value ? groupLogsByProcess(filteredLogs.value) : [],
 )
+// The first filtered log is still the newest, even when its group sorts last.
+const latestProcess = computed(() =>
+  processGroups.value.find((group) => group.logs[0] === filteredLogs.value[0]),
+)
 const expandedProcesses = reactive(new Set<string>())
 
 // Collapsing a search match never changes the manual expansion state.
@@ -103,7 +107,7 @@ const toggleGroup = (group: LogProcessGroup) => {
 }
 
 const expandLatest = () => {
-  const process = processGroups.value[0]
+  const process = latestProcess.value
   if (process && !isExpanded(process)) toggleGroup(process)
 }
 
@@ -126,9 +130,9 @@ const listItems = computed<LogItem[]>(() =>
 )
 
 const latestRowIndex = computed(() => {
-  const process = processGroups.value[0]
-  if (!process || !isExpanded(process)) return -1
-  return listItems.value.indexOf(process.logs[0])
+  const process = latestProcess.value
+  if (!process) return -1
+  return listItems.value.indexOf(isExpanded(process) ? process.logs[0] : process)
 })
 
 const getLogListOffset = () => {
@@ -197,6 +201,14 @@ const endJumpTap = (event: TouchEvent) => {
 
 const handleScroll = () => {
   if (!page || pinFrame !== null) return
+  if (byProcess.value && latestRowIndex.value >= 0) {
+    // A name-sorted jump can land mid-list or hit the scroll limit near the end.
+    const target = Math.min(getLatestOffset(), page.scrollHeight - page.clientHeight)
+    pastLatest.value =
+      page.scrollTop > getLogListOffset() + FOLLOW_THRESHOLD &&
+      Math.abs(page.scrollTop - target) > FOLLOW_THRESHOLD
+    return
+  }
   pastLatest.value = page.scrollTop > getLatestOffset() + FOLLOW_THRESHOLD
 }
 
@@ -286,13 +298,17 @@ watch([normalizedQuery, logLevel], () => {
   collapsedMatches.clear()
 })
 watch(
-  () => processGroups.value[0]?.key,
+  () => latestProcess.value?.key,
   () => {
-    // A new batch can move another process ahead of the previous jump destination.
+    // A new batch may change the jump destination without reordering the groups.
     if (!byProcess.value || !followLatest.value) return
     if (pinFrame !== null) expandLatest()
-    else resetFollow()
+    else if (page && page.scrollTop > getLogListOffset() + FOLLOW_THRESHOLD) {
+      // Continue following a jump without forcing open manually collapsed groups.
+      page.scrollTop = getLatestOffset()
+    }
   },
+  { flush: 'post' },
 )
 watch(logs, (batch) => {
   if (!batch.length) {
@@ -341,7 +357,7 @@ watch(logs, (batch) => {
             <strong class="zd-mobile-numeric zd-logs-count">
               {{ filteredLogs.length }} / {{ logs.length }}
             </strong>
-            <span>最新在顶部</span>
+            <span>{{ byProcess ? '组内最新在前' : '最新在顶部' }}</span>
           </div>
           <div class="zd-logs-follow">
             <span>自动跟随最新</span>
@@ -427,7 +443,7 @@ watch(logs, (batch) => {
         :gap="byProcess ? 0 : 8"
         :keep-position="!followLatest"
         :aria-label="
-          byProcess ? '按进程分组的实时日志，最近活跃的进程在顶部' : '实时日志列表，最新日志在顶部'
+          byProcess ? '按进程名称升序分组的实时日志，组内最新在前' : '实时日志列表，最新日志在顶部'
         "
       >
         <MobileLogRow
@@ -588,6 +604,11 @@ watch(logs, (batch) => {
 .zd-log-tree-row:not(.is-process-start) {
   padding-inline: var(--tree-indent) 12px;
   padding-bottom: var(--tree-gap);
+}
+
+/* Only sibling logs use the raw list's gap; keep the process card's bottom inset. */
+.zd-log-tree-row:not(.is-process-start, .is-process-end) {
+  --tree-gap: 8px;
 }
 
 .zd-log-tree-row:not(.is-process-start)::before {

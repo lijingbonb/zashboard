@@ -166,9 +166,10 @@ export type LogProcessGroup = {
   errorCount: number
 }
 
+const processNameOrder = new Intl.Collator('zh-CN', { numeric: true })
+
 export const groupLogsByProcess = (logs: LogWithSeq[]) => {
-  // First occurrence orders processes by activity. Appending in input order
-  // preserves descending global seq across all hosts, including midnight.
+  // The feed is newest first. Sort only the groups, preserving global seq order inside each.
   const groups = new Map<string, LogProcessGroup>()
   for (const log of logs) {
     const name = processName(log)
@@ -188,5 +189,10 @@ export const groupLogsByProcess = (logs: LogWithSeq[]) => {
     if (severity === LEVEL_PRIORITY[LOG_LEVEL.Warning]) group.warningCount++
     if (severity >= LEVEL_PRIORITY[LOG_LEVEL.Error]) group.errorCount++
   }
-  return [...groups.values()]
+  return [...groups.values()].sort((a, b) => {
+    const order = processNameOrder.compare(a.name, b.name)
+    if (order) return order
+    // Collation can tie distinct names (e.g. app2 and app02). Activity must not break ties.
+    return a.key < b.key ? -1 : a.key > b.key ? 1 : 0
+  })
 }
