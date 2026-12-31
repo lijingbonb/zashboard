@@ -1,4 +1,32 @@
-# HANDOFF · 连接页移除协议筛选条，320/390 回归通过（2026-12-31，最新）
+# HANDOFF · 连接总览按下载、上传分两行，320/390 回归通过（2026-12-31，最新）
+
+## 1. 当前总目标与验收标准
+
+连接页总览保留左侧活跃连接数，右侧上行下载、下行上传，每行先显示累计值，再显示「· 实时 速度」。保持原卡片尺寸，320×568 和 390×844 均不溢出。
+
+## 2. 已完成改动清单
+
+- `src/components/mobile-connections/MobileConnectionsSummary.vue`：移除二维表头、方向图标和按列配色。两个 `.zd-connections-metric-row` 分别绑定同方向的累计量与实时速度。`bytes` 沿用 `prettyBytesHelper` 的十进制单位和最多一位小数，保留数字与单位之间的空格；累计量 14px 加粗，实时速度 11.5px 并带 `/s`。保留原左栏、卡片内边距和外层网格。
+- `test/mobile-scroll.mjs`：`checkConnectionSummary` 在两档宽度核对下载、上传的顺序和数值配对、单位、主次字号、行内位置、总览尺寸与溢出。移除依赖旧表头「本次累计」的检查。保留连接数、混合协议列表、搜索、分页、详情和关闭检查。
+- `HANDOFF.md`：本次交接。起始基线 `main` 的 `576a5f3`，工作区干净。本次未暂存、提交或推送。
+
+## 3. 已运行验证与真实结果
+
+- `npm.cmd run build -- --logLevel error`、`npm.cmd run type-check`、上述两个代码文件的 Prettier `--check`、ESLint、`git diff --check` 均通过，Git 仅提示换行转换。
+- Windows PowerShell 设置 `$env:CHROME_BIN = 'C:\Program Files\Google\Chrome\Application\chrome.exe'`，`node test/mobile-scroll.mjs` 和 `node test/mobile-navigation.mjs` 均退出 0。320×568、390×844 的滚动及导航回归通过。模拟后端显示「下载 1 GB · 实时 300 kB/s」「上传 100 MB · 实时 30 kB/s」。
+- 使用项目 Chrome/CDP 工具测得改前和改后总览卡均为 296×76px、358×76px。另在测试页面临时替换数字，检查用户示例 2.1 GB、126.8 MB 配 0 B/s，以及 999.9 GB 配 999.9 MB/s 等长文本。两档每行均高 24px，横向溢出 0px。此项为排版检查。未使用真机或真实后端。
+
+## 4. 未完成事项与下一步第一条指令
+
+开发与验证已完成，按要求停下等待验收。新会话先核对用户最新反馈和 `git status --short --branch`，无需重复实施。
+
+## 5. 关键约束与已排雷结论
+
+保留左侧活跃连接数，累计量使用后端总量，实时速度沿用原活跃连接速率合计。极窄空间可按完整字段换行，避免截断单位。未改共享格式化函数、连接数据层、列表或其他页面。未经要求不提交、不推送。
+
+---
+
+# 历史记录 · 连接页移除协议筛选条，320/390 回归通过（2026-12-31）
 
 ## 1. 当前总目标与验收标准
 

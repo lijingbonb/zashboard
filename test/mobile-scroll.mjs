@@ -326,6 +326,35 @@ const run = async () => {
   }
 
   await open('connections', '.zd-connection-card')
+  const checkConnectionSummary = async (width) => {
+    // The first snapshot has no previous byte counters to calculate speeds from.
+    await until(`document.querySelector('.zd-connections-metrics').textContent.includes('kB/s')`)
+    const summary = await evaluate(`(() => {
+      const card = document.querySelector('.zd-connections-summary')
+      const count = card.querySelector('.zd-connections-count').getBoundingClientRect()
+      const rows = [...card.querySelector('.zd-connections-metrics').children]
+      return {
+        size: [card.offsetWidth, card.offsetHeight],
+        values: rows.map(row => [...row.children].map(el => el.textContent.trim())),
+        fits: card.scrollWidth <= card.clientWidth && rows.every(row => {
+          const [label, total, speed] = row.children
+          const [a, b, c] = [label, total, speed].map(el => el.getBoundingClientRect())
+          return row.scrollWidth <= row.clientWidth && count.right <= a.left &&
+            a.right < b.left && b.right < c.left && c.right <= card.getBoundingClientRect().right &&
+            Math.max(a.top, b.top, c.top) < Math.min(a.bottom, b.bottom, c.bottom) &&
+            parseFloat(getComputedStyle(total).fontSize) > parseFloat(getComputedStyle(speed).fontSize)
+        }),
+      }
+    })()`)
+    assert.deepEqual(summary.size, [width === 320 ? 296 : 358, 76])
+    assert.ok(summary.fits, `${width}px: 连接概览挤压或换行 ${JSON.stringify(summary)}`)
+    assert.equal(summary.values.length, 2)
+    const [download, upload] = summary.values
+    assert.equal(download[0], '下载')
+    assert.match(download[1], /^1(?:\.\d)? GB$/)
+    assert.equal(download[2], '· 实时 300 kB/s')
+    assert.deepEqual(upload, ['上传', '100 MB', '· 实时 30 kB/s'])
+  }
   const searchConnections = (query) =>
     evaluate(`(() => {
       const input = document.querySelector('.zd-connection-search input')
@@ -348,6 +377,7 @@ const run = async () => {
   }
   for (const [width, height] of sizes) {
     await setViewport(width, height)
+    await checkConnectionSummary(width)
     await checkSummaryGap('.zd-connections-summary', '.zd-connection-search')
     await checkSummaryGap('.zd-connection-search', '.zd-connection-card')
     assert.ok(
@@ -383,13 +413,11 @@ const run = async () => {
     `document.querySelector('.zd-connection-load-more').textContent.includes('还有 204 条')`,
   )
   const connectionLayout = await evaluateJson(`(() => {
-    const summary = document.querySelector('.zd-connections-summary')
     const card = document.querySelector('.zd-connection-card')
     const close = document.querySelector('.zd-connection-close')
     const chain = card.querySelector('.zd-connection-chain')
     const network = card.querySelector('.zd-connection-network')
     return JSON.stringify({
-      summaryHeight: summary?.getBoundingClientRect().height ?? 0,
       cardHeight: card?.getBoundingClientRect().height ?? 0,
       closeWidth: close?.getBoundingClientRect().width ?? 0,
       closeHeight: close?.getBoundingClientRect().height ?? 0,
@@ -401,7 +429,6 @@ const run = async () => {
       hasSectionLabel: Boolean(document.querySelector('.zd-mobile-section-label')),
     })
   })()`)
-  assert.ok(connectionLayout.summaryHeight > 0 && connectionLayout.summaryHeight <= 100)
   assert.ok(
     Math.abs(connectionLayout.cardHeight - 74) <= 1,
     `连接行高度: ${connectionLayout.cardHeight}px`,
@@ -411,12 +438,6 @@ const run = async () => {
   assert.ok(connectionLayout.chainSingleLine)
   assert.equal(connectionLayout.hasTrafficColumns, false)
   assert.equal(connectionLayout.hasSectionLabel, false)
-  assert.ok(
-    await evaluate(
-      `document.querySelector('.zd-connections-summary').textContent.includes('实时') && document.querySelector('.zd-connections-summary').textContent.includes('本次累计')`,
-    ),
-  )
-
   await searchConnections('example-95.com')
   await until(
     `document.querySelector('.zd-connection-list').textContent.includes('example-95.com')`,
