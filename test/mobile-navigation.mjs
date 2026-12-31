@@ -18,6 +18,14 @@ const mock = await createMockServer({
     groupTypes: types,
   },
 })
+await fetch(`${mock.url}/__mock/control`, {
+  method: 'POST',
+  body: JSON.stringify({ stableLatency: true }),
+})
+const delays = [69, 71, 999]
+delays.forEach((delay, i) => {
+  mock.proxies[mock.nodeNames[i]].history[0].delay = delay
+})
 const app = await serveDirectory(DIST_DIR)
 const port = await findFreePort()
 const chrome = await launchChrome({ port })
@@ -105,6 +113,21 @@ const run = async (width, height) => {
   await onTab(1)
   await checkFilter('Selector')
   await evaluate('document.fonts.ready.then(() => true)')
+  const checkLatency = async (selector, scheme) => {
+    const colors = await evaluate(`Object.fromEntries(
+      Array.from(document.querySelectorAll('${selector}'), el =>
+        [el.textContent.trim(), getComputedStyle(el).color])
+    )`)
+    const text = await evaluate(
+      `getComputedStyle(document.querySelector('.mobile-dashboard')).color`,
+    )
+    const red = scheme === 'light' ? 'rgb(181, 30, 64)' : 'rgb(255, 116, 137)'
+    assert.deepEqual(
+      delays.map((delay) => colors[delay + ' ms']),
+      [text, text, red],
+      `${width}px ${scheme} ${selector}: 69 / 71 / 999 ms`,
+    )
+  }
   for (const scheme of ['light', 'dark']) {
     await call('Emulation.setEmulatedMedia', {
       features: [{ name: 'prefers-color-scheme', value: scheme }],
@@ -142,6 +165,14 @@ const run = async (width, height) => {
       glass: true,
       hits: 6,
     })
+    await checkLatency('.zd-proxy-group-latency > span', scheme)
+    await click('.zd-proxy-group-toggle')
+    await until(
+      `document.querySelector('.panel-reveal-panel:not(.panel-reveal-moving) .zd-proxy-node')`,
+    )
+    await checkLatency('.zd-proxy-node-latency > span', scheme)
+    await click('.is-expanded .zd-proxy-group-toggle')
+    await until(`!document.querySelector('.panel-reveal-panel')`)
   }
 
   const scrollInside = async (selector, dx, dy = 0) => {

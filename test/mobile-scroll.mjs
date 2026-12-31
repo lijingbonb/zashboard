@@ -558,13 +558,53 @@ const run = async () => {
   assert.ok(after.scroll > before.scroll, '没有观察到日志插入')
   assert.equal(after.seq, before.seq, '阅读的日志变了')
   assert.ok(Math.abs(after.offset - before.offset) <= 1, '日志锚点漂移')
-  await click('.zd-log-jump')
-  await until(`${following} && !(${jumpVisible}) && (() => {
-    const page = document.querySelector('${scroller}')
-    const list = document.querySelector('.zd-logs-list')
-    return list.querySelector('[data-index="0"]') &&
-      Math.abs(list.getBoundingClientRect().top - page.getBoundingClientRect().top) <= 1
-  })()`)
+  const checkLogBottom = async (width) => {
+    await until(`!(${following}) && ${jumpVisible}`)
+    const remaining = `(() => {
+      const page = document.querySelector('${scroller}')
+      return page.scrollHeight - page.clientHeight - page.scrollTop
+    })()`
+    const immediate = await evaluate(`(() => {
+      document.querySelector('.zd-log-jump').click()
+      return ${remaining}
+    })()`)
+    assert.ok(Math.abs(immediate) <= 1, `${width}px: 点击后距日志页底部还有 ${immediate}px`)
+    // Virtual rows can grow after measurement. Include the padding below the last row.
+    await sleep(750)
+    const result = await evaluate(`(() => {
+      const rows = document.querySelectorAll('.zd-logs-list .zd-virtual-row')
+      const last = rows[rows.length - 1]
+      const count = Number(document.querySelector('.zd-logs-count').textContent.split('/')[0])
+      const seq = row => Number(row.querySelector('.zd-log-seq').textContent.slice(1))
+      const card = last.querySelector('.zd-log-row')
+      const rect = card.getBoundingClientRect()
+      const payload = card.querySelector('.zd-log-payload')
+      const navTop = document.querySelector('.zd-bottom-nav').getBoundingClientRect().top
+      return {
+        remaining: ${remaining},
+        atLast: Number(last.dataset.index) === count - 1,
+        descending: seq(rows[0]) > seq(last),
+        clear: last.getBoundingClientRect().bottom <= navTop && rect.top >= 0 && rect.bottom <= navTop,
+        full: Boolean(payload.textContent.trim()) && payload.scrollHeight <= payload.clientHeight &&
+          payload.scrollWidth <= payload.clientWidth && card.scrollHeight <= card.clientHeight,
+        count, lastIndex: Number(last.dataset.index), firstSeq: seq(rows[0]), lastSeq: seq(last),
+        top: rect.top, bottom: rect.bottom, navTop,
+        listBottom: document.querySelector('.zd-logs-list').getBoundingClientRect().bottom,
+        following: ${following},
+        jumpVisible: ${jumpVisible}
+      }
+    })()`)
+    assert.ok(
+      Math.abs(result.remaining) <= 1,
+      `${width}px: 日志重排后距底部还有 ${result.remaining}px`,
+    )
+    assert.ok(
+      result.atLast && result.descending && result.clear && result.full,
+      `${width}px: 日志末行缺失、遮挡或顺序错误 ${JSON.stringify(result)}`,
+    )
+    assert.ok(result.following && !result.jumpVisible, `${width}px: 日志跟随状态错误`)
+  }
+  await checkLogBottom(viewport.width)
 
   // 手动滚回页顶也应恢复跟随；等下一批日志，确认未继续锚定旧行。
   await scroll(0.5)
@@ -589,6 +629,27 @@ const run = async () => {
     })()`),
     '长日志应完整换行并撑高卡片',
   )
+  // Isolate wrapping rows so the last page needs fresh size measurements.
+  await evaluate(`(() => {
+    const input = document.querySelector('.zd-mobile-search-input')
+    input.value = 'long-payload:'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })()`)
+  await until(`Number(document.querySelector('.zd-logs-count').textContent.split('/')[0]) >= 40`)
+  for (const [width, height] of [
+    [320, 568],
+    [viewport.width, viewport.height],
+  ]) {
+    await call('Emulation.setDeviceMetricsOverride', {
+      width,
+      height,
+      mobile: true,
+      deviceScaleFactor: 2,
+    })
+    await until(`innerWidth === ${width}`)
+    await scroll(0.5)
+    await checkLogBottom(width)
+  }
   assert.deepEqual(await evaluate('window.errors'), [])
   console.log('移动滚动回归通过')
 }

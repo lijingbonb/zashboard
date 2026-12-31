@@ -1,4 +1,38 @@
-# HANDOFF · 代理筛选、左右滑动、玻璃底栏回归通过（2026-12-31，最新）
+# HANDOFF · 日志跳到底部及代理延迟颜色，390px 末行修复后本地复验通过（2026-12-31，最新）
+
+## 1. 当前总目标与验收标准
+
+保留日志与代理页现有布局和排序。点「回到最新」后立即到整个页面的最大滚动位置，750ms 后仍到底，最后一条真实日志完整渲染且位于悬浮底栏上方。代理页 69/71ms 用普通前景色，高延迟保留红色。**清理临时采样后，本地 Windows Chrome 的 320/390 `mobile-scroll` 连续两轮通过，未提交。**
+
+## 2. 已完成改动清单
+
+- `src/views/MobileLogsPage.vue`：`jumpToBottom` 写入 `scrollHeight - clientHeight`，含底部留白；`resetFollow` 保留搜索、级别切换等原有处理。箭头朝下，日志仍为最新在顶部。`handleScroll` 区分虚拟列表高度变化与主动上滚。最后修复：`bottomTarget` 改成 ref，底部跟随时也传 `:keep-position="!followLatest || bottomTarget !== null"`，使虚拟列表在头部插入日志时保留末行；`watch(filteredLogs, syncBottom, { flush: 'post' })` 在 Vue 更新后立即同步滚动位置，`useResizeObserver(logResults, syncBottom)` 处理后续换行测量。没有改共享虚拟列表或数据层。
+- `src/assets/styles/mobile-theme.css`：`--zd-proxy-latency-good` 使用 `var(--zd-text)`，删除深色绿色覆盖，保留原高延迟红色。
+- `test/mobile-navigation.mjs`：本地 mock 固定 69、71、999ms，检查两宽明暗主题下策略组及展开节点的计算颜色。
+- `test/mobile-scroll.mjs`：`checkLogBottom` 检查点击瞬间及 750ms 后剩余滚动距离、最后索引、降序、跟随状态、末行几何位置和正文完整性，包含 320/390 长日志场景。本轮移除该函数内的临时采样、观察器、滚动监听和调试输出，保留断言与报错详情。
+- `HANDOFF.md`：本次记录。上一项筛选、滑动、玻璃底栏已由用户验收并处理，当前基线 `61be9c1`，勿重做。
+
+## 3. 已运行验证与真实结果
+
+Windows、Node 22.14.0、Chrome 移动触摸模拟 DPR 2，本地 mock。PowerShell 运行浏览器脚本前设置 `$env:CHROME_BIN = 'C:\Program Files\Google\Chrome\Application\chrome.exe'`。
+
+- 复现用户主机报告：旧修复 `node test/mobile-scroll.mjs` 报 `390px: 日志末行缺失、遮挡或顺序错误`（原 `:592`）。另一次报 `390px: 日志重排后距底部还有 1105px`。诊断观察到 492 条日志时，距离底部已为 0，但最后挂载索引暂为 480，下一帧才到 491。仅依靠 ResizeObserver 调整页面会出现这个时间差。
+- 最新修复后 `npm.cmd run build -- --logLevel error`、`npm.cmd run type-check`、`node node_modules/prettier/bin/prettier.cjs --check src/views/MobileLogsPage.vue test/mobile-scroll.mjs`、`node node_modules/eslint/bin/eslint.js src/views/MobileLogsPage.vue test/mobile-scroll.mjs` 均退出 0。
+- 清理前带采样的 `node test/mobile-scroll.mjs` 退出 0。750ms 时 390×844 普通日志最后索引 485/共 486 条，卡片上/下边 679/736px，底栏顶 778px；320×568 长日志索引 70/共 71 条，上/下边 301/460px，底栏顶 502px；390×844 长日志索引 86/共 87 条，上/下边 594/736px，底栏顶 778px。三次剩余滚动距离 0px，末行与底栏间距均为 42px，`atLast/descending/clear/full/following` 均为 true，`jumpVisible` 为 false。
+- 清理后使用现有 `dist/` 连续执行两次 `node test/mobile-scroll.mjs`，均退出 0，输出「移动滚动回归通过」。390×844 普通日志及 320×568、390×844 长日志均通过，保留 750ms 等待和 1px 容差。`test/mobile-scroll.mjs` 的 Prettier `--check`、ESLint 和 `git diff --check` 均通过。
+- 颜色改完后 `node test/mobile-navigation.mjs` 在 320×568 和 390×844 均通过，69/71ms 浅色 `#09090b`、深色 `#fafafa`，999ms 浅色 `#b51e40`、深色 `#ff7489`。此项在最后一次仅修日志前已通过，之后未改配色，未再运行导航测试。未用真机或真实后端。
+
+## 4. 未完成事项与下一步第一条指令
+
+临时采样已清理，两个宽度的本地复验已完成。等待用户主机复验反馈。本轮未改应用源码、未重新构建。
+
+## 5. 关键约束与已排雷结论
+
+只收尾本次日志失败，不扩查、不改顺序和布局，不放宽断言，不新增依赖、不暂存、提交或推送。点击后的滚动距离为零与末行已挂载是两个独立条件。保留末行正文、实际卡片位置和跟随状态检查；不要延长 750ms 来绕过问题。
+
+---
+
+# 上轮记录 · 代理筛选、左右滑动、玻璃底栏回归通过（2026-12-31，已验收）
 
 ## 1. 当前总目标与验收标准
 

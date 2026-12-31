@@ -14,9 +14,10 @@ import MobileLogRow from '@/components/mobile-logs/MobileLogRow.vue'
 import { Button } from '@/components/ui/button'
 import { LOG_LEVEL } from '@/constant'
 import type { LogWithSeq } from '@/types'
-import { ArrowUpToLine, Download, Logs, Pause, Play, SearchX, Trash2 } from '@lucide/vue'
+import { ArrowDownToLine, Download, Logs, Pause, Play, SearchX, Trash2 } from '@lucide/vue'
+import { useResizeObserver } from '@vueuse/core'
 import dayjs from 'dayjs'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 
 const FOLLOW_THRESHOLD = 8
 const logKey = (log: LogWithSeq) => log.seq
@@ -45,7 +46,9 @@ const priority = (level: string) =>
 
 const query = ref('')
 const controlsRef = ref<HTMLElement>()
+const logResults = useTemplateRef('logResults')
 let page: HTMLElement | null = null
+const bottomTarget = ref<number | null>(null)
 const followLatest = ref(true)
 const showJumpToLatest = ref(false)
 
@@ -78,29 +81,58 @@ const getLogListOffset = () => {
   return list.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop
 }
 
-const scrollToLatest = () => {
+const resetFollow = () => {
   // 搜索和切换级别时，首条日志已在视野内就保留控件的位置。
-  if (page && showJumpToLatest.value) page.scrollTop = getLogListOffset()
+  if (page && (showJumpToLatest.value || bottomTarget.value !== null)) {
+    page.scrollTop = getLogListOffset()
+  }
+  bottomTarget.value = null
   followLatest.value = true
   showJumpToLatest.value = false
 }
 
+const jumpToBottom = () => {
+  if (!page) return
+  bottomTarget.value = page.scrollHeight - page.clientHeight
+  page.scrollTop = bottomTarget.value
+  followLatest.value = true
+  showJumpToLatest.value = false
+}
+
+// Keep the last rows mounted on prepend and scroll as soon as Vue commits
+// the new height. ResizeObserver covers later measurements of wrapped rows.
+const syncBottom = () => {
+  if (bottomTarget.value !== null) jumpToBottom()
+}
+watch(filteredLogs, syncBottom, { flush: 'post' })
+useResizeObserver(logResults, syncBottom)
+
 const handleScroll = () => {
   if (!page) return
+  if (bottomTarget.value !== null) {
+    // Scroll can fire before ResizeObserver. Release only when the reader
+    // moves up past both the previous and the newly measured bottom.
+    const bottom = page.scrollHeight - page.clientHeight
+    if (page.scrollTop >= Math.min(bottomTarget.value, bottom) - 1) return
+    bottomTarget.value = null
+  }
   const atLatest = page.scrollTop <= getLogListOffset() + FOLLOW_THRESHOLD
   followLatest.value = atLatest
   showJumpToLatest.value = !atLatest
 }
 
 const setFollowLatest = (value: boolean) => {
-  if (value) scrollToLatest()
-  else followLatest.value = false
+  if (value) resetFollow()
+  else {
+    bottomTarget.value = null
+    followLatest.value = false
+  }
 }
 
 const changeLevel = (level: string) => {
   if (level === logLevel.value) return
   logLevel.value = level
-  scrollToLatest()
+  resetFollow()
 }
 
 const togglePause = () => {
@@ -109,7 +141,7 @@ const togglePause = () => {
 
 const clearLogs = () => {
   initLogs()
-  scrollToLatest()
+  resetFollow()
 }
 
 const downloadLogs = () => {
@@ -144,7 +176,7 @@ onUnmounted(() => {
   page?.removeEventListener('scroll', handleScroll)
 })
 
-watch(query, scrollToLatest)
+watch(query, resetFollow)
 </script>
 
 <template>
@@ -247,6 +279,7 @@ watch(query, scrollToLatest)
     </MobileReveal>
 
     <MobileReveal
+      ref="logResults"
       :index="2"
       class="zd-logs-results"
     >
@@ -258,7 +291,7 @@ watch(query, scrollToLatest)
         :item-key="logKey"
         :estimate-size="57"
         :gap="8"
-        :keep-position="!followLatest"
+        :keep-position="!followLatest || bottomTarget !== null"
         aria-label="实时日志列表，最新日志在顶部"
       >
         <MobileLogRow :log="item" />
@@ -293,9 +326,9 @@ watch(query, scrollToLatest)
       v-if="filteredLogs.length && showJumpToLatest"
       type="button"
       class="zd-log-jump zd-mobile-button-primary"
-      @click="scrollToLatest"
+      @click="jumpToBottom"
     >
-      <ArrowUpToLine class="size-3.5" />
+      <ArrowDownToLine class="size-3.5" />
       回到最新
     </button>
   </MobileAppPage>

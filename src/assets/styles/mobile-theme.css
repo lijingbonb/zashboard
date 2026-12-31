@@ -47,7 +47,7 @@
   --zd-success: var(--zd-primary);
   --zd-warning: var(--zd-text-2);
   --zd-danger: var(--zinc-destructive);
-  --zd-proxy-latency-good: #006946;
+  --zd-proxy-latency-good: var(--zd-text);
   --zd-proxy-latency-high: #b51e40;
 
   /* Shared controls inherit these here, including menus teleported to #app-content. */
@@ -117,6 +117,5 @@
   --zd-nav: rgb(24 24 27 / 82%);
   --zd-nav-border: rgb(255 255 255 / 16%);
   --zd-nav-shadow: 0 5px 18px rgb(0 0 0 / 25%), 0 1px 4px rgb(0 0 0 / 12%);
-  --zd-proxy-latency-good: #63e6b4;
   --zd-proxy-latency-high: #ff7489;
 }
