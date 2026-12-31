@@ -10,17 +10,30 @@ import MobileSearchField from '@/components/mobile-app/MobileSearchField.vue'
 import MobileSwitch from '@/components/mobile-app/MobileSwitch.vue'
 import MobileVirtualList from '@/components/mobile-app/MobileVirtualList.vue'
 import MobileReveal from '@/components/mobile-dashboard/MobileReveal.vue'
+import {
+  groupLogsByProcess,
+  logPriority,
+  type LogProcessGroup,
+} from '@/components/mobile-logs/logs'
+import MobileLogProcessHeader from '@/components/mobile-logs/MobileLogProcessHeader.vue'
 import MobileLogRow from '@/components/mobile-logs/MobileLogRow.vue'
 import { Button } from '@/components/ui/button'
 import { LOG_LEVEL } from '@/constant'
 import type { LogWithSeq } from '@/types'
 import { ArrowUpToLine, Download, Logs, Pause, Play, SearchX, Trash2 } from '@lucide/vue'
 import dayjs from 'dayjs'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, useTemplateRef, watch } from 'vue'
 
+type LogView = 'raw' | 'process'
+type LogItem = LogWithSeq | LogProcessGroup
+
+const viewOptions: MobileFilterOption<LogView>[] = [
+  { value: 'raw', label: '原始' },
+  { value: 'process', label: '按进程' },
+]
 const FOLLOW_THRESHOLD = 8
 const TOP_PIN_MS = 400
-const logKey = (log: LogWithSeq) => log.seq
+const logKey = (item: LogItem) => ('seq' in item ? item.seq : `process:${item.name}`)
 const LEVEL_LABELS: Record<string, string> = {
   [LOG_LEVEL.Trace]: 'TRACE',
   [LOG_LEVEL.Debug]: 'DEBUG',
@@ -30,25 +43,21 @@ const LEVEL_LABELS: Record<string, string> = {
   [LOG_LEVEL.Silent]: 'SILENT',
 }
 
-// Apply the backend's minimum severity to records already in the buffer, too.
-const LEVEL_PRIORITY: Record<string, number> = {
-  [LOG_LEVEL.Trace]: 0,
-  [LOG_LEVEL.Debug]: 1,
-  [LOG_LEVEL.Info]: 2,
-  [LOG_LEVEL.Warning]: 3,
-  warn: 3,
-  [LOG_LEVEL.Error]: 4,
-  [LOG_LEVEL.Fatal]: 5,
-  [LOG_LEVEL.Panic]: 6,
-}
-const priority = (level: string) =>
-  LEVEL_PRIORITY[level.toLowerCase()] ?? LEVEL_PRIORITY[LOG_LEVEL.Info]
-
+const view = ref<LogView>('raw')
+const byProcess = computed(() => view.value === 'process')
 const query = ref('')
 const controlsRef = ref<HTMLElement>()
+const logList = useTemplateRef<{
+  getVirtualRows: () => { key: string | number; start: number; end: number }[]
+  getItemStart: (index: number) => number | undefined
+}>('logList')
 let page: HTMLElement | null = null
-const followLatest = ref(true)
-const showJumpToLatest = ref(false)
+const pastLatest = ref(false)
+const manuallyUnfollowed = ref(false)
+const followLatest = computed(() => !pastLatest.value && !manuallyUnfollowed.value)
+const showJumpToLatest = computed(
+  () => pastLatest.value || (byProcess.value && manuallyUnfollowed.value),
+)
 let tapStart: Touch | undefined
 let pinFrame: number | null = null
 
@@ -61,10 +70,10 @@ const levelOptions = computed<MobileFilterOption<string>[]>(() =>
 )
 const filteredLogs = computed(() => {
   if (logLevel.value === LOG_LEVEL.Silent) return []
-  const minimum = priority(logLevel.value)
+  const minimum = logPriority(logLevel.value)
   const keyword = normalizedQuery.value
   return logs.value.filter((log) => {
-    if (priority(log.type) < minimum) return false
+    if (logPriority(log.type) < minimum) return false
     if (!keyword) return true
     return (
       log.payload.toLowerCase().includes(keyword) ||
@@ -75,30 +84,73 @@ const filteredLogs = computed(() => {
   })
 })
 
+const processGroups = computed(() =>
+  byProcess.value ? groupLogsByProcess(filteredLogs.value) : [],
+)
+const expanded = reactive(new Set<string>())
+// A search starts with all matches open. Closing a match only affects this search.
+const collapsedMatches = reactive(new Set<string>())
+const isExpanded = (name: string) =>
+  normalizedQuery.value ? !collapsedMatches.has(name) : expanded.has(name)
+
+const toggleProcess = (name: string) => {
+  const toggled = normalizedQuery.value ? collapsedMatches : expanded
+  if (toggled.has(name)) toggled.delete(name)
+  else toggled.add(name)
+}
+
+const expandLatestProcess = () => {
+  const latest = processGroups.value[0]
+  if (latest && !isExpanded(latest.name)) toggleProcess(latest.name)
+}
+
+// Each expanded log keeps its global key and its own virtual measurement.
+const listItems = computed<LogItem[]>(() => {
+  if (!byProcess.value) return filteredLogs.value
+  const items: LogItem[] = []
+  for (const group of processGroups.value) {
+    items.push(group)
+    if (isExpanded(group.name)) {
+      for (const log of group.logs) items.push(log)
+    }
+  }
+  return items
+})
+
 const getLogListOffset = () => {
   const list = page?.querySelector<HTMLElement>('.zd-logs-list')
   if (!page || !list) return 0
   return list.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop
 }
 
+const getLatestOffset = () => {
+  const latest = processGroups.value[0]
+  if (latest && isExpanded(latest.name)) {
+    // The first item is the summary; the first log immediately follows it.
+    return logList.value?.getItemStart(1) ?? getLogListOffset()
+  }
+  return getLogListOffset()
+}
+
 const resetFollow = () => {
   // 搜索和切换级别时，首条日志已在视野内就保留控件的位置。
   const offset = getLogListOffset()
   if (page && page.scrollTop > offset + FOLLOW_THRESHOLD) page.scrollTop = offset
-  followLatest.value = true
+  pastLatest.value = false
 }
 
 const jumpToLatest = () => {
   // A synthetic click after touchend must not start a second animation loop.
   if (!page || pinFrame !== null) return
   const scroller = page
-  followLatest.value = true
-  showJumpToLatest.value = false
+  expandLatestProcess()
+  manuallyUnfollowed.value = false
+  pastLatest.value = false
 
   // A compositor fling can write another offset after the first scroll.
   const until = performance.now() + TOP_PIN_MS
   const pinTop = () => {
-    scroller.scrollTop = 0
+    scroller.scrollTop = byProcess.value ? getLatestOffset() : 0
     pinFrame = performance.now() < until ? requestAnimationFrame(pinTop) : null
   }
   pinTop()
@@ -123,13 +175,37 @@ const endJumpTap = (event: TouchEvent) => {
 
 const handleScroll = () => {
   if (!page || pinFrame !== null) return
-  showJumpToLatest.value = page.scrollTop > 0
-  followLatest.value = page.scrollTop <= getLogListOffset() + FOLLOW_THRESHOLD
+  pastLatest.value = page.scrollTop > getLatestOffset() + FOLLOW_THRESHOLD
 }
 
 const setFollowLatest = (value: boolean) => {
+  manuallyUnfollowed.value = !value
   if (value) resetFollow()
-  else followLatest.value = false
+}
+
+// keep-position anchors the row at the viewport edge. When that edge is above the
+// list or inside a group summary, new entries can also appear *below* that anchor.
+// Preserve the first visible log's offset in that case, even if it leaves overscan.
+const keepVisibleLog = async () => {
+  const list = logList.value
+  const scroller = page
+  if (!list || !scroller || !byProcess.value || followLatest.value) return
+  const top = scroller.scrollTop
+  const bottom = top + scroller.clientHeight
+  const anchor = list
+    .getVirtualRows()
+    .find((row) => typeof row.key === 'number' && row.end > top && row.start < bottom)
+  if (!anchor || anchor.start <= top) return
+  const seq = anchor.key
+  const offset = anchor.start - top
+  await nextTick()
+  if (logList.value !== list || followLatest.value || !byProcess.value) return
+  const index = listItems.value.findIndex((item) => 'seq' in item && item.seq === seq)
+  if (index < 0) return
+  const start = list.getItemStart(index)
+  if (start !== undefined && Math.abs(start - offset - scroller.scrollTop) > 1) {
+    scroller.scrollTop = start - offset
+  }
 }
 
 const changeLevel = (level: string) => {
@@ -178,9 +254,28 @@ onMounted(() => {
 onUnmounted(() => {
   if (pinFrame !== null) cancelAnimationFrame(pinFrame)
   page?.removeEventListener('scroll', handleScroll)
+  page = null
 })
 
-watch(query, resetFollow)
+watch([query, view], resetFollow)
+watch([normalizedQuery, logLevel], () => collapsedMatches.clear())
+watch(
+  () => processGroups.value[0]?.name,
+  () => {
+    // A previously collapsed process can become active above the last jump target.
+    if (!byProcess.value || !followLatest.value) return
+    if (pinFrame !== null) expandLatestProcess()
+    else resetFollow()
+  },
+)
+watch(logs, (batch) => {
+  if (!batch.length) {
+    expanded.clear()
+    collapsedMatches.clear()
+    return
+  }
+  void keepVisibleLog()
+})
 </script>
 
 <template>
@@ -202,6 +297,14 @@ watch(query, resetFollow)
     </MobileReveal>
 
     <MobileReveal :index="1">
+      <div class="zd-logs-view zd-logs-segments">
+        <MobileFilterChips
+          v-model="view"
+          :options="viewOptions"
+          ariaLabel="日志视图"
+        />
+      </div>
+
       <section
         ref="controlsRef"
         class="zd-mobile-card zd-logs-controls"
@@ -229,7 +332,7 @@ watch(query, resetFollow)
           aria-label="搜索日志"
         />
 
-        <div class="zd-logs-level">
+        <div class="zd-logs-level zd-logs-segments">
           <MobileFilterChips
             :model-value="logLevel"
             :options="levelOptions"
@@ -283,16 +386,28 @@ watch(query, resetFollow)
     >
       <MobileVirtualList
         v-if="filteredLogs.length"
+        ref="logList"
         v-slot="{ item }"
         class="zd-logs-list"
-        :items="filteredLogs"
+        :items="listItems"
         :item-key="logKey"
         :estimate-size="57"
         :gap="8"
         :keep-position="!followLatest"
-        aria-label="实时日志列表，最新日志在顶部"
+        :aria-label="
+          byProcess ? '按进程分组的实时日志，最近活跃的进程在顶部' : '实时日志列表，最新日志在顶部'
+        "
       >
-        <MobileLogRow :log="item" />
+        <MobileLogRow
+          v-if="'seq' in item"
+          :log="item"
+        />
+        <MobileLogProcessHeader
+          v-else
+          :group="item"
+          :expanded="isExpanded(item.name)"
+          @toggle="toggleProcess"
+        />
       </MobileVirtualList>
 
       <section
@@ -404,11 +519,15 @@ watch(query, resetFollow)
   transform: translateX(16px);
 }
 
-.zd-logs-level {
+.zd-logs-view {
+  margin-bottom: 6px;
+}
+
+.zd-logs-segments {
   min-width: 0;
 }
 
-.zd-logs-level :deep(.zd-mobile-chip-scroll) {
+.zd-logs-segments :deep(.zd-mobile-chip-scroll) {
   gap: 2px;
   margin-inline: 0;
   padding: 2px;
@@ -416,7 +535,7 @@ watch(query, resetFollow)
   scroll-padding-inline: 2px;
 }
 
-.zd-logs-level :deep(.zd-mobile-chip) {
+.zd-logs-segments :deep(.zd-mobile-chip) {
   position: relative;
   min-height: 24px;
   flex: 1 0 auto;
@@ -428,13 +547,13 @@ watch(query, resetFollow)
 }
 
 /* Include the inset above and below each segment in its tap target. */
-.zd-logs-level :deep(.zd-mobile-chip::after) {
+.zd-logs-segments :deep(.zd-mobile-chip::after) {
   position: absolute;
   inset: -3px 0;
   content: '';
 }
 
-.zd-logs-level :deep(.zd-mobile-chip.is-active) {
+.zd-logs-segments :deep(.zd-mobile-chip.is-active) {
   box-shadow: none;
 }
 

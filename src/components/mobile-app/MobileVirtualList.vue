@@ -85,6 +85,12 @@ const virtualizer = useVirtualizer<HTMLElement, HTMLElement, string | number>(
 const rows = computed(() => virtualizer.value.getVirtualItems())
 const totalSize = computed(() => virtualizer.value.getTotalSize())
 
+// Positions are relative to the scroller, including the controls above a page list.
+defineExpose({
+  getVirtualRows: () => rows.value,
+  getItemStart: (index: number) => virtualizer.value.measurementsCache[index]?.start,
+})
+
 // For stateless cards, reuse the DOM leaving one edge at the other edge.
 // Keep visible IDs in their slots. Retire focused rows rather than letting
 // a keyboard action (e.g. disconnect) follow the slot to a different item.

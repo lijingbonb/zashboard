@@ -2,6 +2,7 @@
 import { LOG_LEVEL } from '@/constant'
 import type { LogWithSeq } from '@/types'
 import { computed } from 'vue'
+import { getLogConnection } from './logs'
 
 type LogTone = 'good' | 'violet' | 'info' | 'medium' | 'high'
 
@@ -34,27 +35,7 @@ const levelMeta = computed<{ label: string; tone?: LogTone }>(() => {
 })
 const seqLabel = computed(() => `#${String(props.log.seq).padStart(3, '0')}`)
 
-const connection = computed(() => {
-  const { payload } = props.log
-  const match = payload.match(
-    /^\[(TCP|UDP)\]\s+((?:\d{1,3}\.){3}\d{1,3}|\[[^\]]+\])(?:\s+\([^)]+\)\s*)?:(\d{1,5})(?=[\s(]|$)/i,
-  )
-  if (!match) {
-    // Internal connections can start with just a process, e.g. "[TCP] mihomo --> …".
-    const direct = payload.match(/^\[(TCP|UDP)\]\s+([\w.-]+)\s+-->\s*(\S[\s\S]*)$/i)
-    if (!direct) return
-    const [, network, source, details] = direct
-    return { network, source, details }
-  }
-  const [prefix, network, ip, port] = match
-
-  // Only lift a process immediately before the arrow. Parentheses in the
-  // destination or rule belong to the original message.
-  const process = payload.slice(prefix.length).match(/^\s*\(([^()]+)\)\s*-->\s*(\S[\s\S]*)$/)
-  const name = process?.[1].replace(/(?:^|,)\s*uid\s*=\s*\d+\s*$/i, '').trim()
-  if (process && name) return { network, source: name, details: process[2] }
-  return { network, source: ip, port, details: payload }
-})
+const connection = computed(() => getLogConnection(props.log))
 </script>
 
 <template>
@@ -75,7 +56,7 @@ const connection = computed(() => {
           <span class="zd-log-source zd-mobile-numeric">
             <span
               class="zd-log-source-text"
-              :class="{ 'zd-log-process': !connection.port }"
+              :class="{ 'zd-log-process': connection.isProcess }"
               :title="connection.source"
             >
               {{ connection.source }}
