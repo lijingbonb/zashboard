@@ -88,18 +88,16 @@ const normalizeTarget = (value: string): LogTarget | undefined => {
   return { kind: 'domain', name: host }
 }
 
-// DNS answers and selected proxies can also look like hosts. Prefer the
-// requested host in these records before trying the connection arrow.
+// Match only destination fields. In "dial host --> node" the arrow points at
+// the selected proxy; in a connection record it points at the destination.
 const targetPatterns = [
   /^\[(?:TCP|UDP)\]\s+dial\s+(\S+)\s+-->/i,
-  /^\[DNS\]\s+(?:resolve|cache hit|(?:fallback )?query for)\s+(\S+)/i,
-  /^\[DNS\]\s+(\S+)\s+-->/i,
-  /^\[HTTP\]\s+tunnel\s+(\S+)/i,
-  /^\[Rule\]\s+evaluate\s+(\S+)/i,
-  /\bHopped\s+to\s+([^\s,;]+)/i,
   /-->\s*(\S+)/,
   /^\[(?:TCP|UDP)\]\s+(?:dial|connection to|close)\s+(\S+)/i,
   /^\[(?:TCP|UDP)\]\s+(\S+)\s+dial\b/i,
+  /^\[DNS\]\s+(?:resolve|cache hit|(?:fallback )?query for)\s+(\S+)/i,
+  /^\[HTTP\]\s+tunnel\s+(\S+)/i,
+  /^\[Rule\]\s+evaluate\s+(\S+)/i,
 ]
 
 const parseTarget = (payload: string): LogTarget => {

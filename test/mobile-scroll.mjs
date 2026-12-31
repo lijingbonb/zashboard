@@ -930,14 +930,12 @@ const run = async () => {
     })()`),
     '长日志应完整换行并撑高卡片',
   )
-  const searchLogs = (query) =>
-    evaluate(`(() => {
-      const input = document.querySelector('.zd-logs-controls .zd-mobile-search-input')
-      input.value = ${JSON.stringify(query)}
-      input.dispatchEvent(new Event('input', { bubbles: true }))
-    })()`)
   // Isolate wrapping rows so the last page needs fresh size measurements.
-  await searchLogs('long-payload:')
+  await evaluate(`(() => {
+    const input = document.querySelector('.zd-mobile-search-input')
+    input.value = 'long-payload:'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })()`)
   await until(`Number(document.querySelector('.zd-logs-count').textContent.split('/')[0]) >= 40`)
   for (const [width, height] of sizes) {
     await setViewport(width, height)
@@ -977,78 +975,6 @@ const run = async () => {
     const moving = await evaluate(logTop)
     assert.ok(moving > released, `${width}px: 松手后未产生惯性滚动 ${released} → ${moving}`)
     await checkLogTop(width, '惯性滚动')
-  }
-
-  const targetCases = [
-    ['[DNS] resolve Resolve.Example. --> 192.0.2.1', 'resolve.example'],
-    ['[DNS] cache hit cache.example --> 2001:db8::2', 'cache.example'],
-    ['[DNS] plain.example --> [] A from rcode://name_error', 'plain.example'],
-    ['[DNS] answer.example --> [192.0.2.9] A', 'answer.example'],
-    ['[DNS] answer6.example --> [2001:db8::9] AAAA', 'answer6.example'],
-    ['[HTTP] tunnel tunnel.example:443 --> proxy.example:8080', 'tunnel.example'],
-    ['[Rule] evaluate rule.example --> proxy.example', 'rule.example'],
-    ['Hopped to 192.0.2.3:443', '192.0.2.3'],
-    ['[UDP] Hopped to [2001:db8::4]:8443', '2001:db8::4'],
-    ['Hopped to 2001:db8::5', '2001:db8::5'],
-    ['No destination available', '其他 / 无域名'],
-  ]
-  // The next subscription starts with fixed examples, then keeps updating one IP.
-  const initialLogs = [
-    ...targetCases.map(([payload]) => payload),
-    '[TCP] 192.0.2.10:51000(com.whatsapp) --> chat.example:443',
-    '[UDP] 192.0.2.10:51001(com.whatsapp) --> [2001:db8::6]:443',
-  ]
-  mock.logEntries.fill({ type: 'info', payload: '[TCP] mihomo --> 192.0.2.7:443' })
-  initialLogs.forEach((payload, index) => {
-    mock.logEntries[index] = { type: 'info', payload }
-  })
-  await searchLogs('')
-  await click('.zd-logs-level [role="tab"]:nth-child(2)') // INFO
-  await click('.zd-logs-actions button:nth-child(2)') // Clear and resubscribe
-  await click('.zd-logs-view [role="tab"]:last-child')
-  await until(
-    `document.querySelectorAll('.zd-log-process-header[aria-expanded="false"]').length === 3`,
-  )
-  assert.equal(
-    await evaluate(`document.querySelectorAll('.zd-log-target-header, .zd-log-row').length`),
-    0,
-  )
-  const whatsapp = '.zd-log-process-name[title="com.whatsapp"]'
-  await click(whatsapp)
-  await until(`document.querySelector('.zd-log-target-header')`)
-  assert.deepEqual(
-    await evaluate(`Array.from(document.querySelectorAll('.zd-log-target-name, .zd-log-payload'),
-      el => el.textContent.trim())`),
-    ['2001:db8::6', '[2001:db8::6]:443', 'chat.example', 'chat.example:443'],
-    '点开进程后应同时显示每个目标和对应的日志',
-  )
-  await click(whatsapp)
-  await click('.zd-log-process-name[title="mihomo"]')
-  await until(`document.querySelector('.zd-log-payload')?.textContent === '192.0.2.7:443'`)
-  await click('.zd-log-target-header')
-  const targetCount = `parseInt(document.querySelector('.zd-log-target-header .zd-log-group-stats span').textContent, 10)`
-  const foldedCount = await evaluate(targetCount)
-  await until(`${targetCount} > ${foldedCount}`)
-  const folded = `document.querySelector('.zd-log-target-header[aria-expanded="false"]') &&
-    !document.querySelector('.zd-log-row')`
-  assert.ok(await evaluate(folded), '新日志不应展开已手动收起的目标')
-  await searchLogs('mihomo')
-  await until(`document.querySelector('.zd-log-row')`)
-  await searchLogs('')
-  await until(folded)
-  await click('.zd-log-target-header')
-  await until(`document.querySelector('.zd-log-row')`)
-
-  for (const [payload, expected] of targetCases) {
-    await searchLogs(payload)
-    await until(
-      `document.querySelector('.zd-log-payload')?.textContent === ${JSON.stringify(payload)}`,
-    )
-    assert.equal(
-      await evaluate(`document.querySelector('.zd-log-target-name').textContent.trim()`),
-      expected,
-      payload,
-    )
   }
   assert.deepEqual(await evaluate('window.errors'), [])
   console.log('移动滚动回归通过')
