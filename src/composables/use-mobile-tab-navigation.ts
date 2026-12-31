@@ -9,7 +9,9 @@ export const MOBILE_ROUTES = {
   rules: '/mobile-rules',
   logs: '/mobile-logs',
   settings: '/mobile-settings',
-} as const
+} as const satisfies Record<MobileDashboardNavKey, string>
+
+export const MOBILE_TAB_KEYS = Object.keys(MOBILE_ROUTES) as MobileDashboardNavKey[]
 
 export const mobileSettingsSection = (section: SETTINGS_MENU_KEY, setting?: string) => ({
   name: 'mobile-settings-section',

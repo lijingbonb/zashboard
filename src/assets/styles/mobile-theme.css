@@ -26,8 +26,9 @@
   --zd-divider: var(--zd-border);
   --zd-shadow: var(--zinc-shadow);
   --zd-shadow-sm: var(--zinc-shadow);
-  --zd-nav: var(--zinc-card);
-  --zd-nav-shadow: var(--zinc-shadow);
+  --zd-nav: rgb(255 255 255 / 76%);
+  --zd-nav-border: rgb(24 24 27 / 12%);
+  --zd-nav-shadow: 0 5px 18px rgb(9 9 11 / 10%), 0 1px 4px rgb(9 9 11 / 5%);
   --zd-sheet: var(--zinc-card);
   --zd-sheet-shadow: var(--zinc-shadow);
   --zd-overlay: rgb(9 9 11 / 50%);
@@ -113,6 +114,9 @@
   --zinc-primary: #fafafa;
   --zinc-primary-foreground: #18181b;
   --zinc-destructive: #f87171;
+  --zd-nav: rgb(24 24 27 / 82%);
+  --zd-nav-border: rgb(255 255 255 / 16%);
+  --zd-nav-shadow: 0 5px 18px rgb(0 0 0 / 25%), 0 1px 4px rgb(0 0 0 / 12%);
   --zd-proxy-latency-good: #63e6b4;
   --zd-proxy-latency-high: #ff7489;
 }

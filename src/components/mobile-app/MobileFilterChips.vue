@@ -1,11 +1,13 @@
 <script setup lang="ts" generic="T extends string">
+import { useTemplateRef, watch } from 'vue'
+
 export type MobileFilterOption<TValue extends string = string> = {
   value: TValue
   label: string
   count?: number
 }
 
-defineProps<{
+const props = defineProps<{
   modelValue: T
   options: MobileFilterOption<T>[]
   ariaLabel: string
@@ -14,10 +16,28 @@ defineProps<{
 defineEmits<{
   'update:modelValue': [value: T]
 }>()
+
+const strip = useTemplateRef('strip')
+watch(
+  [strip, () => props.modelValue],
+  ([row]) => {
+    if (!row || row.scrollWidth <= row.clientWidth) return
+    const tab = row.querySelector('.is-active')?.getBoundingClientRect()
+    if (!tab) return
+    const bounds = row.getBoundingClientRect()
+    // Match scroll-snap-align: start. Scrolling just to the right edge can
+    // snap back to the previous chip and leave the selected one clipped.
+    if (tab.left < bounds.left || tab.right > bounds.right) {
+      row.scrollLeft += tab.left - bounds.left
+    }
+  },
+  { flush: 'post' },
+)
 </script>
 
 <template>
   <div
+    ref="strip"
     class="zd-mobile-chip-scroll"
     role="tablist"
     :aria-label="ariaLabel"

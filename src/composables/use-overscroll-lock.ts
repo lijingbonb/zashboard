@@ -3,7 +3,7 @@ import { watchEffect } from 'vue'
 
 const AXIS_LOCK_DISTANCE = 10
 
-const findScrollable = (target: EventTarget | null, axis: 'x' | 'y') => {
+export const findScrollable = (target: EventTarget | null, axis: 'x' | 'y') => {
   let el = target as HTMLElement | null
   while (el && el !== document.body && el !== document.documentElement) {
     const style = getComputedStyle(el)

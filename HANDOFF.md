@@ -1,4 +1,89 @@
-# HANDOFF · 手机代理页顶栏、策略筛选和底栏尺寸已调整，待主机构建与回归（2026-12-30，最新）
+# HANDOFF · 代理筛选、左右滑动、玻璃底栏回归通过（2026-12-31，最新）
+
+## 1. 当前总目标与验收标准
+
+代理页移除「全部」，默认首个有数据的类型，刷新、切页后恢复有效选择；六个主页面支持左右滑动，保留内层横滚；悬浮玻璃底栏与卡片同宽。**320×568 和 390×844 的 Chrome 回归均已通过。**
+
+## 2. 已完成改动清单
+
+- `src/components/mobile-app/MobileFilterChips.vue`：选中项被遮挡时按 CSS 的 `scroll-snap-align: start` 调整筛选条自身的 `scrollLeft`。原先只补右侧差值，320px 下浏览器会吸回前一个停靠点，`LoadBalance` 右侧仍有 18.67px 不可见。
+- `test/mobile-navigation.mjs`：`swipe` 先确认起点命中页面滚动区；`onTab` 等页面变换结束并核对指示器；`scrollInside` 等 `scrollend`；`tapTab` 以触摸事件点按。每类 16 组，逐项核对 7 类计数、卡片名单、可见性，补齐整页重载、类型缺失回退、明暗主题及四边热区检查。保留此未跟踪文件。
+- `HANDOFF.md`：更新验证结论。前一轮源码、样式和滚动测试清单见下节。
+
+## 3. 已运行验证与真实结果
+
+Windows、Node 22.14.0、系统 Chrome 移动触摸模拟（DPR 2）、本地模拟后端。以下均通过：
+
+- `npm.cmd run type-check`、`npm.cmd run build -- --logLevel error`、`node node_modules/eslint/bin/eslint.js .`、两个移动测试脚本的 ESLint、改动源码及测试的 Prettier `--check`。
+- `node test/mobile-navigation.mjs` 最终版连续两轮通过：两档宽度均核对六页往返、首尾不循环、短滑及纵滚不切页、卡片和筛选条横滚、底栏点按、筛选恢复与回退。明暗主题下底栏分别宽 296/358px，栏高 56px，底距 10px，6 个按钮高 54px，图标和标签无裁切。
+- `node test/mobile-scroll.mjs`、`node test/setup.mjs`（29 个场景）、`node test/fixture.mjs` 均通过。
+
+## 4. 未完成事项与下一步第一条指令
+
+本轮开发与浏览器验证已完成。等待用户反馈，未做真机或真实后端验证。未新增依赖、暂存、提交或推送。
+
+## 5. 关键约束与已排雷结论
+
+旧记录中的首次右滑超时已定位：从 (90, 44) 到 (230, 44) 的手势命中了 `BackendSwitchToast`，触摸事件未进入页面。保留现有弹层隔离、手势阈值、路由与页面过渡。原 10 组数据的内容含留白仅 797px，无法在 844px 高视口验证纵滚，故增加测试数据。PowerShell 运行浏览器脚本前设置 `$env:CHROME_BIN = 'C:\Program Files\Google\Chrome\Application\chrome.exe'`。
+
+---
+
+# 上轮记录 · 代理筛选、左右滑动、玻璃底栏（2026-12-31，超时已解决）
+
+## 1. 当前总目标与验收标准
+
+代理页去掉「全部」，默认选第一个有数据的策略组类型，刷新和切页后保持有效选择；左右滑动沿用底栏路由、选中态和页面动画，保留筛选条及卡片内横滚；底栏改为半透明、模糊、细边框、轻阴影的大圆角悬浮样式。320px 和 390px 下验证滑动、筛选、路由、视觉与热区。**当前可编译，320px 首次右滑回首页的自动检查超时，尚未验收。用户要求先交接即停，不扩大范围，不提交。**
+
+## 2. 已完成改动清单
+
+- `src/components/mobile-proxies/format.ts`：`GROUP_TYPE_FILTER_ORDER` 移除 `all`，含末项 `other`，据此派生 `GroupTypeFilter`；同步清理类型映射与文案。
+- `src/views/MobileProxiesPage.vue`：`groupsByType` 为选项、计数、卡片共用的数据源；`typeFilter` 优先取当前后端有数据的已选类型，否则取首个可用项。`selectedTypes` 用现有 VueUse `useSessionStorage` 按 `activeUuid` 记住用户选择，临时空响应不覆盖选择。移除清除筛选入口，保留加载、失败、无数据提示。
+- `src/components/mobile-app/MobileFilterChips.vue`：挂载或选中值变化后仅调整筛选条自身 `scrollLeft`，尽量露出恢复的选项。
+- `src/composables/use-mobile-tab-navigation.ts`：从 `MOBILE_ROUTES` 导出 `MOBILE_TAB_KEYS`，点击与滑动使用同一顺序、同一个 `navigate`。`src/composables/use-overscroll-lock.ts` 导出已有 `findScrollable`。
+- `src/components/mobile-app/MobileAppPage.vue`：在 `.zd-dashboard-scroll` 加被动触摸监听，单指水平位移至少 50px 且为垂直位移的 1.5 倍，左滑下一页、右滑上一页，首尾不循环。仅六个主路由，避开输入、图表、弹层、筛选条和横向滚动容器。`src/views/MobileDashboardPage.vue` 改用同一 `MobileAppPage` 外壳，原卡片和动作保留。未改路由表与 `App.vue` 的 `zd-mobile-page` 过渡。
+- `src/components/mobile-dashboard/MobileBottomNav.vue`、`src/assets/styles/mobile-dashboard.css`、`src/assets/styles/mobile-theme.css`：底栏使用同一导航顺序，移除小圆角覆盖，增加明暗两套玻璃底色、28px 外圆角、18px 模糊、细边框和轻阴影。保留 56px 栏高、左右 4px 内边距、卡片宽度公式、底部 10px 加安全区；避免圆角裁切首尾热区。
+- `test/mobile-scroll.mjs`：普通回归核对 50 个 Selector 和 100 个 URLTest 的计数与两组卡片名单；性能模式保持 150 个可见卡片。新增 `test/mobile-navigation.mjs`（未跟踪，需保留）：利用现有 Chrome/CDP 及本地 mock 测两档宽度、7 类筛选、嵌套滚动、路由和热区。
+- `HANDOFF.md`：本次交接。源码及测试均未暂存，未提交、未推送、未加依赖。
+
+## 3. 已运行验证与真实结果
+
+Windows 工作区，Node 22.14.0；浏览器脚本使用下节的 `CHROME_BIN`，全部使用本地模拟后端。
+
+- `npm.cmd run type-check`、`npm.cmd run build -- --logLevel error` 均退出 0，新 `dist/` 已生成，之后只调整了测试及交接文件。改动的 Vue/TS 文件 ESLint 通过，已对改动源码和两个测试运行本地 Prettier。`git diff --check` 退出 0，仅有 Git 的 LF/CRLF 提示。
+- `node test/mobile-scroll.mjs` 通过（更新后的计数和切换断言，测试文件最后一次 Prettier 前）；`node test/setup.mjs` 29 个场景通过。
+- `node test/mobile-navigation.mjs` 退出 1。320×568 已通过初始 Selector、底栏与卡片同宽 296px、栏高 56px、六个 54px 按钮及上下边缘命中、基础玻璃样式、模拟卡片横滚、筛选条横滚、切换「其他」和刷新保持、短滑不切页。随后 `:131` 的 `await swipe(140)` 从代理页右滑，`:132` 的 `await onTab(0)` 等待 8 秒超时。原始报错摘要：
+
+```text
+AssertionError [ERR_ASSERTION]: 320px: location.hash === '#/mobile-dashboard' &&
+      document.querySelectorAll('.zd-nav-item[aria-current="page"]').length === 1 &&
+      document.querySelectorAll('.zd-nav-item')[0]?.matches('.is-active[aria-current="page"]') &&
+      !document.querySelector('.zd-mobile-page-enter-active, .zd-mobile-page-leave-active')
+    at until (.../test/mobile-navigation.mjs:36:12)
+    at async onTab (.../test/mobile-navigation.mjs:40:5)
+    at async run (.../test/mobile-navigation.mjs:132:3)
+```
+
+这是组合条件超时，尚未确认是手势、路由、选中态还是动画未结束。后续断言和 390×844 整轮未执行。两档预览已打开过，未完成目视验收；临时预览服务及本轮浏览器标签已关闭。
+
+## 4. 未完成事项与下一步第一条指令
+
+1. 阅读本节及相关文件后，在项目根目录 PowerShell 用现有新构建复现，第一条操作：
+
+   ```powershell
+   $env:CHROME_BIN = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+   node test/mobile-navigation.mjs
+   ```
+
+2. 若仍超时，优先记录 `test/mobile-navigation.mjs:129–132` 滑动起点（默认 y=44）的 `elementFromPoint`、触摸事件及位移、`location.hash`、当前按钮和过渡类，核对 `MobileAppPage.vue` 的手势排除条件，再最小修复。不要直接放宽或删除断言。
+3. 源码若修改先重新构建，再验证两档全流程（首尾边界、六页往返、切页恢复筛选、类型移除回退、纵滚不切页、底栏点击），补明暗视觉、无裁切与点击热区检查。按实际影响复跑回归，汇报后停下。
+
+## 5. 关键约束与已排雷结论
+
+用户上一项已验收的基线是 56px 底栏、54px 按钮热区，320/390 下卡片和底栏宽度分别为 296/358px。不要恢复历史记录的 64px 高度。保留页面原有过渡、路由和原生内层滚动，不加依赖，不暂存、提交或推送。本次仅收尾到可编译状态，没有开始排查超时；下方旧交接中的 Linux 环境问题和旧任务不适用于当前 Windows 工作区。
+
+---
+
+# 上轮记录 · 手机代理页顶栏、策略筛选和底栏尺寸已调整，待主机构建与回归（2026-12-30）
 
 ## 1. 当前总目标与验收标准
 

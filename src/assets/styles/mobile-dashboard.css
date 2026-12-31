@@ -37,17 +37,6 @@
   outline-offset: 1px;
 }
 
-/* Navigation keeps its own geometry, safe-area offsets and sliding indicator. */
-.mobile-dashboard nav.zd-bottom-nav {
-  border-radius: var(--zinc-radius);
-  box-shadow: var(--zd-nav-shadow);
-}
-
-.mobile-dashboard .zd-bottom-nav :is(.zd-nav-indicator, .zd-nav-item) {
-  border-radius: var(--zinc-control);
-  box-shadow: none;
-}
-
 .zd-dashboard-scroll {
   position: relative;
   width: 100%;

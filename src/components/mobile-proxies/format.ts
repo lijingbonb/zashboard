@@ -23,17 +23,17 @@ const PROXY_TYPE_LABELS: Record<string, string> = {
   tuic: 'TUIC',
 }
 
-export type GroupTypeFilter =
-  'all' | 'selector' | 'urltest' | 'smart' | 'fallback' | 'loadbalance' | 'relay' | 'other'
-
-export const GROUP_TYPE_FILTER_ORDER: Exclude<GroupTypeFilter, 'all' | 'other'>[] = [
+export const GROUP_TYPE_FILTER_ORDER = [
   'selector',
   'urltest',
   'smart',
   'fallback',
   'loadbalance',
   'relay',
-]
+  'other',
+] as const
+
+export type GroupTypeFilter = (typeof GROUP_TYPE_FILTER_ORDER)[number]
 
 export const normalizeProxyType = (type?: string | null) =>
   (type ?? '').trim().toLowerCase() || 'other'
@@ -43,16 +43,12 @@ export const proxyTypeLabel = (type?: string | null) => {
   return PROXY_TYPE_LABELS[key] ?? (type?.trim() || 'Unknown')
 }
 
-export const groupTypeFilterKey = (type?: string | null): Exclude<GroupTypeFilter, 'all'> => {
+export const groupTypeFilterKey = (type?: string | null): GroupTypeFilter => {
   const key = normalizeProxyType(type)
-  if (GROUP_TYPE_FILTER_ORDER.includes(key as Exclude<GroupTypeFilter, 'all' | 'other'>)) {
-    return key as Exclude<GroupTypeFilter, 'all' | 'other'>
-  }
-  return 'other'
+  return GROUP_TYPE_FILTER_ORDER.find((filter) => filter === key) ?? 'other'
 }
 
 export const groupTypeFilterLabel = (filter: GroupTypeFilter) => {
-  if (filter === 'all') return '全部'
   if (filter === 'other') return '其他'
   return PROXY_TYPE_LABELS[filter] ?? filter
 }

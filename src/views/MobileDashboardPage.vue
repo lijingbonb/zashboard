@@ -19,8 +19,8 @@ import {
 } from '@/assembly/proxies'
 import { fetchRules } from '@/assembly/rules'
 import { backendProbe, coreBrand, version } from '@/assembly/version'
+import MobileAppPage from '@/components/mobile-app/MobileAppPage.vue'
 import MobileBackendStatusCard from '@/components/mobile-dashboard/MobileBackendStatusCard.vue'
-import MobileBottomNav from '@/components/mobile-dashboard/MobileBottomNav.vue'
 import MobileDashboardHeader from '@/components/mobile-dashboard/MobileDashboardHeader.vue'
 import MobileMetricsCard from '@/components/mobile-dashboard/MobileMetricsCard.vue'
 import MobileProxySummaryCard from '@/components/mobile-dashboard/MobileProxySummaryCard.vue'
@@ -180,83 +180,72 @@ const refreshReadonlyData = async () => {
 </script>
 
 <template>
-  <div class="mobile-dashboard">
-    <div class="zd-dashboard-scroll">
-      <div class="zd-dashboard-shell">
-        <div class="zd-dashboard-stack">
-          <MobileReveal :index="0">
-            <MobileDashboardHeader
-              :status="connectionStatus"
-              :status-label="statusLabel"
-              @open-backend="openBackend"
-            />
-          </MobileReveal>
+  <MobileAppPage active="dashboard">
+    <MobileReveal :index="0">
+      <MobileDashboardHeader
+        :status="connectionStatus"
+        :status-label="statusLabel"
+        @open-backend="openBackend"
+      />
+    </MobileReveal>
 
-          <MobileReveal :index="1">
-            <MobileBackendStatusCard
-              :backend-name="backendName"
-              :core-name="coreName"
-              :core-logo="coreLogo"
-              :version="versionText"
-              :mode-label="modeLabel"
-              :backend-type-label="backendTypeLabel"
-              :status="connectionStatus"
-              :latency="latency"
-            />
-          </MobileReveal>
+    <MobileReveal :index="1">
+      <MobileBackendStatusCard
+        :backend-name="backendName"
+        :core-name="coreName"
+        :core-logo="coreLogo"
+        :version="versionText"
+        :mode-label="modeLabel"
+        :backend-type-label="backendTypeLabel"
+        :status="connectionStatus"
+        :latency="latency"
+      />
+    </MobileReveal>
 
-          <MobileReveal :index="2">
-            <MobileTrafficCard
-              :download-speed="downloadSpeed"
-              :upload-speed="uploadSpeed"
-              :download-history="downloadSpeedHistory"
-              :upload-history="uploadSpeedHistory"
-              :connected="connected"
-            />
-          </MobileReveal>
+    <MobileReveal :index="2">
+      <MobileTrafficCard
+        :download-speed="downloadSpeed"
+        :upload-speed="uploadSpeed"
+        :download-history="downloadSpeedHistory"
+        :upload-history="uploadSpeedHistory"
+        :connected="connected"
+      />
+    </MobileReveal>
 
-          <MobileReveal :index="3">
-            <MobileMetricsCard
-              :today-ready="todayReady"
-              :today-download="todayDownload"
-              :today-upload="todayUpload"
-              :today-total="todayTotal"
-              :total-traffic="totalTraffic"
-              :active-connections="activeConnections.length"
-              @open-connections="navigate('connections')"
-            />
-          </MobileReveal>
+    <MobileReveal :index="3">
+      <MobileMetricsCard
+        :today-ready="todayReady"
+        :today-download="todayDownload"
+        :today-upload="todayUpload"
+        :today-total="todayTotal"
+        :total-traffic="totalTraffic"
+        :active-connections="activeConnections.length"
+        @open-connections="navigate('connections')"
+      />
+    </MobileReveal>
 
-          <MobileReveal :index="4">
-            <MobileProxySummaryCard
-              :group-name="primaryGroupName"
-              :node-name="nodeName"
-              :group-type="groupType"
-              :latency="proxyLatency"
-              :chain="proxyChain"
-              :icon="proxyIcon"
-              @open-proxies="navigate('proxies')"
-            />
-          </MobileReveal>
+    <MobileReveal :index="4">
+      <MobileProxySummaryCard
+        :group-name="primaryGroupName"
+        :node-name="nodeName"
+        :group-type="groupType"
+        :latency="proxyLatency"
+        :chain="proxyChain"
+        :icon="proxyIcon"
+        @open-proxies="navigate('proxies')"
+      />
+    </MobileReveal>
 
-          <MobileReveal :index="5">
-            <MobileQuickActions
-              :latency-test-enabled="latencyTestEnabled"
-              :testing="testingLatency"
-              :refreshing="refreshing"
-              @latency-test="runLatencyTest"
-              @open-logs="navigate('logs')"
-              @open-backend="openBackend"
-              @refresh="refreshReadonlyData"
-            />
-          </MobileReveal>
-        </div>
-      </div>
-    </div>
-
-    <MobileBottomNav
-      active="dashboard"
-      @navigate="navigate"
-    />
-  </div>
+    <MobileReveal :index="5">
+      <MobileQuickActions
+        :latency-test-enabled="latencyTestEnabled"
+        :testing="testingLatency"
+        :refreshing="refreshing"
+        @latency-test="runLatencyTest"
+        @open-logs="navigate('logs')"
+        @open-backend="openBackend"
+        @refresh="refreshReadonlyData"
+      />
+    </MobileReveal>
+  </MobileAppPage>
 </template>

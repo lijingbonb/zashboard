@@ -56,6 +56,10 @@ const mock = await createMockServer({
   logIntervalMs: 25,
 })
 mock.activeConnections[0].chains = ['香港 01', 'ALL 延迟最低', 'DNS']
+// Keep the benchmark workload at 150 visible cards after removing the all-types tab.
+if (values.bench || panelBench) {
+  for (const name of mock.groupNames) mock.proxies[name].type = 'Selector'
+}
 const app = await serveDirectory(resolve(values.dist))
 const port = await findFreePort()
 const chrome = await launchChrome({ port })
@@ -171,10 +175,32 @@ const run = async () => {
   // 从未配置后端开始，确保登录后仍回到带查询参数的移动路由。
   const target = '#/mobile-proxies?from=scroll'
   await page.goto(`${app.url}/?hostname=127.0.0.1&port=${mock.port}&disableUpgradeCore=1${target}`)
-  await until(
-    `location.hash === '${target}' && document.querySelectorAll('.zd-proxy-group').length === 150`,
-  )
+  await until(`location.hash === '${target}' && document.querySelector('.zd-proxy-group')`)
   await sleep(800)
+  const checkGroupType = async (type) => {
+    const visible = await evaluate(`Array.from(document.querySelectorAll('.zd-proxy-group'),
+      card => card.dataset.groupName)`)
+    assert.deepEqual(
+      visible,
+      mock.groupNames.filter((name) => mock.proxies[name].type === type),
+    )
+  }
+  await checkGroupType('Selector')
+  if (!values.bench && !panelBench) {
+    const tabs = '.zd-proxies-section .zd-mobile-chip'
+    assert.deepEqual(
+      await evaluate(`Array.from(document.querySelectorAll('${tabs}'), tab =>
+        [tab.firstElementChild.textContent, Number(tab.lastElementChild.textContent)])`),
+      [
+        ['Selector', 50],
+        ['URLTest', 100],
+      ],
+    )
+    await click(`${tabs}:last-child`)
+    await checkGroupType('URLTest')
+    await click(`${tabs}:first-child`)
+    await checkGroupType('Selector')
+  }
   const nodes = '.zd-proxy-node-list'
   const openPanel = async () => {
     const opening = await evaluate(`new Promise(resolve => {

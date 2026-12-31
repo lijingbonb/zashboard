@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
+import { MOBILE_TAB_KEYS } from '@/composables/use-mobile-tab-navigation'
 import { Cable, Globe2, LayoutDashboard, Logs, ScrollText, Settings2 } from '@lucide/vue'
 import { usePreferredReducedMotion } from '@vueuse/core'
 import { motion } from 'motion-v'
@@ -14,16 +15,16 @@ defineEmits<{
   navigate: [key: MobileDashboardNavKey]
 }>()
 
-const items = [
-  { key: 'dashboard', label: '首页', icon: LayoutDashboard },
-  { key: 'proxies', label: '代理', icon: Globe2 },
-  { key: 'connections', label: '连接', icon: Cable },
-  { key: 'rules', label: '规则', icon: ScrollText },
-  { key: 'logs', label: '日志', icon: Logs },
-  { key: 'settings', label: '设置', icon: Settings2 },
-] as const
+const items = {
+  dashboard: { label: '首页', icon: LayoutDashboard },
+  proxies: { label: '代理', icon: Globe2 },
+  connections: { label: '连接', icon: Cable },
+  rules: { label: '规则', icon: ScrollText },
+  logs: { label: '日志', icon: Logs },
+  settings: { label: '设置', icon: Settings2 },
+}
 
-const activeIndex = computed(() => items.findIndex((item) => item.key === props.active))
+const activeIndex = computed(() => (props.active ? MOBILE_TAB_KEYS.indexOf(props.active) : -1))
 const reducedMotion = usePreferredReducedMotion()
 const indicatorTransition = computed(() =>
   reducedMotion.value === 'reduce'
@@ -35,7 +36,7 @@ const indicatorTransition = computed(() =>
 <template>
   <nav
     class="zd-bottom-nav"
-    :style="{ '--nav-count': items.length }"
+    :style="{ '--nav-count': MOBILE_TAB_KEYS.length }"
     aria-label="手机端主导航"
   >
     <motion.span
@@ -46,22 +47,22 @@ const indicatorTransition = computed(() =>
       :transition="indicatorTransition"
     />
     <Button
-      v-for="item in items"
-      :key="item.key"
+      v-for="key in MOBILE_TAB_KEYS"
+      :key="key"
       type="button"
       variant="nav"
       size="nav"
       class="zd-nav-item"
-      :class="{ 'is-active': active === item.key }"
-      :aria-current="active === item.key ? 'page' : undefined"
-      @click="$emit('navigate', item.key)"
+      :class="{ 'is-active': active === key }"
+      :aria-current="active === key ? 'page' : undefined"
+      @click="$emit('navigate', key)"
     >
       <component
-        :is="item.icon"
+        :is="items[key].icon"
         class="zd-nav-icon"
         aria-hidden="true"
       />
-      <span class="zd-nav-label">{{ item.label }}</span>
+      <span class="zd-nav-label">{{ items[key].label }}</span>
     </Button>
   </nav>
 </template>
@@ -78,14 +79,22 @@ const indicatorTransition = computed(() =>
   width: calc(var(--zd-shell-width) - 2 * var(--zd-shell-inset));
   height: 56px;
   padding: 0 4px;
-  overflow: hidden;
-  border: 1px solid var(--zd-border);
-  border-radius: 30px;
-  background: var(--zd-nav);
+  /* Round the surface without clipping the first and last button hit areas. */
+  border: 1px solid var(--zd-nav-border);
+  border-radius: 28px;
+  background: var(--zd-solid);
   box-shadow:
     var(--zd-nav-shadow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    inset 0 1px 0 rgb(255 255 255 / 12%);
   transform: translateX(-50%);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .zd-bottom-nav {
+    background: var(--zd-nav);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+  }
 }
 
 .zd-nav-indicator {
@@ -95,10 +104,9 @@ const indicatorTransition = computed(() =>
   left: 4px;
   z-index: 0;
   width: calc((100% - 8px) / var(--nav-count));
-  border: 1px solid var(--zd-border);
-  border-radius: 25px;
-  background: var(--zd-selected);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  border-radius: 23px;
+  background: color-mix(in srgb, var(--zd-text) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--zd-text) 5%, transparent);
   pointer-events: none;
 }
 
@@ -114,8 +122,8 @@ const indicatorTransition = computed(() =>
   gap: 3px;
   padding: 0;
   border: 0;
-  border-radius: 25px;
-  color: var(--zd-text-3);
+  border-radius: var(--zinc-control);
+  color: color-mix(in srgb, var(--zd-text-3) 80%, var(--zd-text));
   background: transparent;
   box-shadow: none;
   transition:
@@ -132,8 +140,9 @@ const indicatorTransition = computed(() =>
 }
 
 .zd-nav-item:focus-visible {
+  border-radius: 26px;
   outline: 2px solid var(--zd-cyan);
-  outline-offset: -2px;
+  outline-offset: -4px;
 }
 
 .zd-nav-icon {

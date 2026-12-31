@@ -33,10 +33,15 @@ import {
 import { Button } from '@/components/ui/button'
 import { isProxyGroup } from '@/helper'
 import { notifyRequestError } from '@/helper/request-error'
-import { CircleAlert, Globe2, ListFilter, RefreshCw } from '@lucide/vue'
+import { activeUuid } from '@/store/setup'
+import { CircleAlert, Globe2, RefreshCw } from '@lucide/vue'
+import { useSessionStorage } from '@vueuse/core'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 
-const typeFilter = ref<GroupTypeFilter>('all')
+const selectedTypes = useSessionStorage<Partial<Record<string, GroupTypeFilter>>>(
+  'cache/mobile-proxy-group-types',
+  {},
+)
 const expandedGroupName = ref<string | null>(null)
 const activeGroupTestKey = ref<string | null>(null)
 const activeNodeTestKeys = reactive(new Set<string>())
@@ -49,45 +54,35 @@ const loadError = ref(false)
 
 const latencyTestEnabled = computed(() => can('latencyTest'))
 
-const groupTypeCounts = computed(() => {
-  const counts = new Map<GroupTypeFilter, number>()
+const groupsByType = computed(() => {
+  const groups = new Map<GroupTypeFilter, string[]>()
 
   for (const name of proxyGroupList.value) {
-    const filter = groupTypeFilterKey(proxyMap.value[name]?.type)
-    counts.set(filter, (counts.get(filter) ?? 0) + 1)
+    const group = proxyMap.value[name]
+    if (!group) continue
+    const type = groupTypeFilterKey(group.type)
+    const names = groups.get(type) ?? []
+    names.push(name)
+    groups.set(type, names)
   }
 
-  return counts
+  return groups
 })
 
-const filterOptions = computed<MobileFilterOption<GroupTypeFilter>[]>(() => {
-  const counts = groupTypeCounts.value
-  const options: MobileFilterOption<GroupTypeFilter>[] = [
-    { value: 'all', label: groupTypeFilterLabel('all'), count: proxyGroupList.value.length },
-  ]
+const filterOptions = computed<MobileFilterOption<GroupTypeFilter>[]>(() =>
+  GROUP_TYPE_FILTER_ORDER.map((value) => ({
+    value,
+    label: groupTypeFilterLabel(value),
+    count: groupsByType.value.get(value)?.length ?? 0,
+  })).filter((option) => option.count > 0),
+)
 
-  for (const filter of GROUP_TYPE_FILTER_ORDER) {
-    const count = counts.get(filter) ?? 0
-    if (count > 0) {
-      options.push({
-        value: filter,
-        label: groupTypeFilterLabel(filter),
-        count,
-      })
-    }
-  }
-
-  const otherCount = counts.get('other') ?? 0
-  if (otherCount > 0) {
-    options.push({
-      value: 'other',
-      label: groupTypeFilterLabel('other'),
-      count: otherCount,
-    })
-  }
-
-  return options
+// Keep the user's choice through a reload or a temporarily empty response.
+const typeFilter = computed(() => {
+  const selected = selectedTypes.value[activeUuid.value]
+  return selected && groupsByType.value.has(selected) ? selected : filterOptions.value[0]?.value
 })
+const filteredGroups = computed(() => groupsByType.value.get(typeFilter.value) ?? [])
 
 const nodeGroupMap = computed(() => {
   const result = new Map<string, Set<string>>()
@@ -126,14 +121,6 @@ const testedCount = computed(() => {
 
   return count
 })
-
-const filteredGroups = computed(() =>
-  proxyGroupList.value.filter((groupName) => {
-    const group = proxyMap.value[groupName]
-    if (!group) return false
-    return typeFilter.value === 'all' || groupTypeFilterKey(group.type) === typeFilter.value
-  }),
-)
 
 const toggleGroup = (name: string) => {
   expandedGroupName.value = expandedGroupName.value === name ? null : name
@@ -205,15 +192,6 @@ const openProxyChain = (groupName: string) => {
   chainGroupName.value = groupName
   chainSheetOpen.value = true
 }
-
-watch(
-  () => filterOptions.value.map((option) => option.value),
-  (availableFilters) => {
-    if (!availableFilters.includes(typeFilter.value)) {
-      typeFilter.value = 'all'
-    }
-  },
-)
 
 watch(proxyGroupList, (groups) => {
   const validGroups = new Set(groups)
@@ -287,9 +265,11 @@ onMounted(() => {
         aria-label="策略组"
       >
         <MobileFilterChips
-          v-model="typeFilter"
+          v-if="typeFilter"
+          :model-value="typeFilter"
           :options="filterOptions"
           ariaLabel="策略组类型筛选"
+          @update:model-value="selectedTypes[activeUuid] = $event"
         />
 
         <div
@@ -365,31 +345,11 @@ onMounted(() => {
           </Button>
         </MobileEmptyState>
         <MobileEmptyState
-          v-else-if="!proxyGroupList.length"
+          v-else
           :icon="Globe2"
           title="暂无策略组"
           description="当前后端没有返回可管理的策略组。"
         />
-        <MobileEmptyState
-          v-else
-          :icon="ListFilter"
-          title="没有匹配的策略组"
-          :description="
-            typeFilter !== 'all'
-              ? '请选择其他策略组类型或清除筛选。'
-              : '当前策略组数据尚未同步完成，请稍后刷新。'
-          "
-        >
-          <Button
-            type="button"
-            variant="glass"
-            size="sm"
-            class="zd-mobile-button-soft"
-            @click="typeFilter = 'all'"
-          >
-            清除筛选
-          </Button>
-        </MobileEmptyState>
       </section>
     </MobileReveal>
 
