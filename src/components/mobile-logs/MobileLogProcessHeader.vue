@@ -78,15 +78,15 @@ defineEmits<{
 }
 
 .zd-log-target-header {
-  min-height: 46px;
-  padding-block: 5px;
-  font-size: 10.5px;
-  line-height: 14px;
+  min-height: 38px;
+  padding-block: 3px;
+  font-size: 9.5px;
+  line-height: 12px;
 }
 
 .zd-log-target-header .zd-log-process-arrow {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
 }
 
 .zd-log-group-header[aria-expanded='true'] .zd-log-process-arrow {
@@ -110,7 +110,7 @@ defineEmits<{
 }
 
 .zd-log-target-name {
-  font-size: 12px;
+  font-size: 11px;
   white-space: normal;
   overflow-wrap: anywhere;
 }

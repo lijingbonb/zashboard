@@ -170,32 +170,30 @@ const connection = computed(() => getLogConnection(props.log))
 }
 
 .zd-log-row.is-compact {
-  padding-block: 3px;
+  padding-block: 2px;
   font-weight: 600;
 }
 
 .is-compact .zd-log-row-head {
-  min-height: 16px;
-  font-size: 10.5px;
-  line-height: 14px;
+  min-height: 14px;
+  font-size: 10px;
+  line-height: 13px;
 }
 
 .is-compact .zd-mobile-pill {
-  min-height: 16px;
+  min-height: 14px;
   padding-inline: 4px;
+  line-height: 12px;
 }
 
-.is-compact .zd-log-seq {
-  font-size: 10px;
+.is-compact .zd-log-seq,
+.is-compact .zd-log-process {
+  font-size: inherit;
 }
 
-.is-compact .zd-log-process,
 .is-compact .zd-log-payload {
+  margin-top: 0;
   font-size: 11.5px;
-}
-
-.is-compact .zd-log-payload {
-  margin-top: 2px;
-  line-height: 15px;
+  line-height: 13px;
 }
 </style>
