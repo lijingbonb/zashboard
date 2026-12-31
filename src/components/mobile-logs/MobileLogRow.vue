@@ -75,6 +75,7 @@ const connection = computed(() => {
           <span class="zd-log-source zd-mobile-numeric">
             <span
               class="zd-log-source-text"
+              :class="{ 'zd-log-process': !connection.port }"
               :title="connection.source"
             >
               {{ connection.source }}
@@ -156,6 +157,10 @@ const connection = computed(() => {
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+.zd-log-process {
+  font-size: 11.5px;
 }
 
 .zd-log-network {

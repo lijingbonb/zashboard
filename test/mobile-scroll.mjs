@@ -576,14 +576,19 @@ const run = async () => {
       const network = row.querySelector('.zd-log-network')
       const time = row.querySelector('.zd-log-time')
       const body = row.querySelector('.zd-log-payload')
+      const fontSize = el => getComputedStyle(el).fontSize
       const sameLine = el => {
         const rect = el.getBoundingClientRect()
         return rect.top >= level.top && rect.bottom <= level.bottom && rect.left >= level.right
       }
       return {
         source: source?.textContent, network: network?.textContent, body: body.textContent,
-        fits: sameLine(time) && row.querySelector('.zd-log-row-head').offsetHeight === 20 &&
+        fits: sameLine(time) && fontSize(time) === '10.5px' &&
+          row.querySelector('.zd-log-row-head').offsetHeight === 20 &&
+          row.offsetHeight === 40 + body.offsetHeight &&
           (!source || (sameLine(source) && sameLine(network) &&
+            fontSize(network) === '10.5px' &&
+            fontSize(text) === (source.textContent === text.textContent ? '11.5px' : '10.5px') &&
             source.scrollWidth <= source.clientWidth && text.clientWidth > 0 &&
             (text.scrollWidth <= text.clientWidth || getComputedStyle(text).overflowX === 'auto') &&
             source.getBoundingClientRect().right <= network.getBoundingClientRect().left &&
