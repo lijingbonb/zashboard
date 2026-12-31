@@ -91,27 +91,28 @@ const processGroups = computed(() =>
 )
 const latestTarget = computed(() => processGroups.value[0]?.targets[0])
 const expandedProcesses = reactive(new Set<string>())
-const expandedTargets = reactive(new Set<string>())
-const manualExpansion = (group: LogGroup) =>
-  group.kind === 'process' ? expandedProcesses : expandedTargets
+// New targets start open. Remember only explicit folds across batches and reordering.
+const collapsedTargets = reactive(new Set<string>())
 
 // Search opens both levels. Temporary exceptions never overwrite the manual state.
 const collapsedMatches = reactive(new Set<string>())
-const isExpanded = (group: LogGroup) =>
-  normalizedQuery.value ? !collapsedMatches.has(group.key) : manualExpansion(group).has(group.key)
+const isExpanded = (group: LogGroup) => {
+  if (normalizedQuery.value) return !collapsedMatches.has(group.key)
+  return group.kind === 'process'
+    ? expandedProcesses.has(group.key)
+    : !collapsedTargets.has(group.key)
+}
 
 const toggleGroup = (group: LogGroup) => {
-  const toggled = normalizedQuery.value ? collapsedMatches : manualExpansion(group)
+  const manual = group.kind === 'process' ? expandedProcesses : collapsedTargets
+  const toggled = normalizedQuery.value ? collapsedMatches : manual
   if (toggled.has(group.key)) toggled.delete(group.key)
   else toggled.add(group.key)
 }
 
-const expandLatest = () => {
+const expandLatestProcess = () => {
   const process = processGroups.value[0]
-  const target = latestTarget.value
-  if (!process || !target) return
-  if (!isExpanded(process)) toggleGroup(process)
-  if (!isExpanded(target)) toggleGroup(target)
+  if (process && !isExpanded(process)) toggleGroup(process)
 }
 
 // Both headers and every visible log have independent virtual measurements.
@@ -165,7 +166,10 @@ const jumpToLatest = () => {
   // A synthetic click after touchend must not start a second animation loop.
   if (!page || pinFrame !== null) return
   const scroller = page
-  expandLatest()
+  expandLatestProcess()
+  // Only an explicit jump may reopen a folded target, not a subsequent batch.
+  const target = latestTarget.value
+  if (target && !isExpanded(target)) toggleGroup(target)
   manuallyUnfollowed.value = false
   pastLatest.value = false
 
@@ -297,7 +301,7 @@ watch(
   () => {
     // Either level can move ahead of the previous jump target during a new batch.
     if (!byProcess.value || !followLatest.value) return
-    if (pinFrame !== null) expandLatest()
+    if (pinFrame !== null) expandLatestProcess()
     else resetFollow()
   },
 )
@@ -305,7 +309,7 @@ watch(logs, (batch) => {
   if (!batch.length) {
     if (byProcess.value) stopPinning()
     expandedProcesses.clear()
-    expandedTargets.clear()
+    collapsedTargets.clear()
     collapsedMatches.clear()
     return
   }
