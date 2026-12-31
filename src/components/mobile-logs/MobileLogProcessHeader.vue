@@ -60,20 +60,15 @@ defineEmits<{
 .zd-log-group-header {
   display: flex;
   width: 100%;
-  min-height: 44px;
+  min-height: 57px;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
+  padding: 7px 10px 8px;
   color: var(--zd-text-2);
   font-size: 11.5px;
   line-height: 16px;
   font-weight: 600;
   white-space: nowrap;
-}
-
-.zd-log-target-header {
-  width: calc(100% - 14px);
-  margin-inline-start: 14px;
 }
 
 .zd-log-process-arrow {
