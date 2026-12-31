@@ -10,6 +10,7 @@ import MobilePageHeader from '@/components/mobile-app/MobilePageHeader.vue'
 import MobileSearchField from '@/components/mobile-app/MobileSearchField.vue'
 import MobileVirtualList from '@/components/mobile-app/MobileVirtualList.vue'
 import MobileReveal from '@/components/mobile-dashboard/MobileReveal.vue'
+import { ruleTypeLabel } from '@/components/mobile-rules/format'
 import MobileRuleCard from '@/components/mobile-rules/MobileRuleCard.vue'
 import MobileRuleProviderCard from '@/components/mobile-rules/MobileRuleProviderCard.vue'
 import { Button } from '@/components/ui/button'
@@ -21,7 +22,7 @@ import {
 import { notifyRequestError } from '@/helper/request-error'
 import type { Rule, RuleProvider } from '@/types'
 import { RefreshCw, ScrollText, SearchX } from '@lucide/vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 
 type RuleView = 'rules' | 'providers'
 type RuleStatusFilter = 'all' | 'enabled' | 'disabled'
@@ -143,12 +144,12 @@ const typeOptions = computed<MobileFilterOption<string>[]>(() => {
   }
 
   const options: MobileFilterOption<string>[] = [
-    { value: ALL_TYPES, label: '全部', count: rules.value.length },
+    { value: ALL_TYPES, label: '全部类型', count: rules.value.length },
   ]
   for (const [type, count] of counts) {
     options.push({
       value: type ? `type:${type}` : EMPTY_TYPE,
-      label: type || '未分类',
+      label: ruleTypeLabel(type),
       count,
     })
   }
@@ -159,7 +160,7 @@ const statusOptions = computed<MobileFilterOption<RuleStatusFilter>[]>(() => {
   const enabled = rules.value.filter(isRuleEnabled).length
   const disabled = rules.value.filter(isRuleDisabledEntry).length
   return [
-    { value: 'all', label: '全部', count: rules.value.length },
+    { value: 'all', label: '全部状态', count: rules.value.length },
     { value: 'enabled', label: '启用', count: enabled },
     { value: 'disabled', label: '停用', count: disabled },
   ]
@@ -283,6 +284,31 @@ watch(typeOptions, (options) => {
   }
 })
 
+// Snap aligns one end of the row. At the other end, fade the chip background
+// and reveal its label and count together only when they fit.
+const typeBar = useTemplateRef('typeBar')
+watch(
+  [typeBar, typeOptions],
+  ([bar], _, onCleanup) => {
+    const row = bar?.querySelector('[role="tablist"]')
+    if (!row) return
+    // A pressed chip scales slightly; a fully visible ratio can round below 1.
+    const threshold = 0.999
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          entry.target.toggleAttribute('data-visible', entry.intersectionRatio >= threshold)
+        }
+      },
+      // At the end of the strip the leading chip can lose some of its 8px padding.
+      { root: row, rootMargin: '0px 0px 0px 7px', threshold },
+    )
+    row.querySelectorAll('[role="tab"]').forEach((tab) => observer.observe(tab))
+    onCleanup(() => observer.disconnect())
+  },
+  { flush: 'post' },
+)
+
 watch(hasRuleState, (value) => {
   if (!value) statusFilter.value = 'all'
 })
@@ -337,19 +363,26 @@ onMounted(() => {
         <MobileFilterChips
           v-if="hasProviders"
           v-model="view"
+          class="zd-rules-segments"
           :options="viewOptions"
           ariaLabel="规则视图切换"
         />
 
         <template v-if="view === 'rules'">
-          <MobileFilterChips
-            v-model="typeFilter"
-            :options="typeOptions"
-            ariaLabel="规则类型筛选"
-          />
+          <div
+            ref="typeBar"
+            class="zd-rules-types"
+          >
+            <MobileFilterChips
+              v-model="typeFilter"
+              :options="typeOptions"
+              ariaLabel="规则类型筛选"
+            />
+          </div>
           <MobileFilterChips
             v-if="hasRuleState"
             v-model="statusFilter"
+            class="zd-rules-segments"
             :options="statusOptions"
             ariaLabel="规则状态筛选"
           />
@@ -638,22 +671,66 @@ onMounted(() => {
 
 .zd-rules-controls :deep(.zd-mobile-chip-scroll) {
   min-width: 0;
-  gap: 6px;
   margin-inline: 0;
-  padding: 4px 0;
+  padding: 4px;
   border-radius: 8px;
-  background: var(--zd-muted);
+}
+
+.zd-rules-controls .zd-rules-segments {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+  overflow: visible;
+  scroll-snap-type: none;
+}
+
+.zd-rules-types :deep(.zd-mobile-chip-scroll) {
+  gap: 6px;
+  background: transparent;
+  scroll-padding-inline: 4px;
+  scroll-snap-type: x mandatory;
+}
+
+.zd-rules-types :deep(.zd-mobile-chip-scroll:has(> :last-child:not([data-visible]))) {
+  mask-image: linear-gradient(to right, black calc(100% - 14px), transparent);
 }
 
 .zd-rules-controls :deep(.zd-mobile-chip) {
   position: relative;
+  min-width: 0;
   min-height: 24px;
-  gap: 4px;
-  padding-inline: 10px;
+  justify-content: center;
+  gap: 3px;
+  padding-inline: 4px;
   border: 0;
   border-radius: 6px;
   background: transparent;
   font-weight: 500;
+}
+
+.zd-rules-types :deep(.zd-mobile-chip) {
+  max-width: 100%;
+  padding-inline: 8px;
+  background: var(--zd-muted);
+}
+
+.zd-rules-types :deep(.zd-mobile-chip span:first-child) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zd-rules-types :deep(.zd-mobile-chip:not([data-visible])) {
+  pointer-events: none;
+  mask-image: linear-gradient(to right, black, transparent 36px);
+}
+
+.zd-rules-types :deep(.zd-mobile-chip:not([data-visible]):has(+ [data-visible])) {
+  mask-image: linear-gradient(to left, black, transparent 36px);
+}
+
+.zd-rules-types :deep(.zd-mobile-chip:not([data-visible]) span) {
+  opacity: 0;
 }
 
 .zd-rules-controls :deep(.zd-mobile-chip.is-active) {
@@ -662,7 +739,13 @@ onMounted(() => {
   box-shadow: var(--zd-shadow-sm);
 }
 
+.zd-rules-types :deep(.zd-mobile-chip.is-active) {
+  outline: 1px solid var(--zd-border);
+}
+
 .zd-rules-controls :deep(.zd-mobile-chip-count) {
+  padding-inline: 4px;
+  flex: none;
   border-radius: 4px;
   color: var(--zd-primary);
   background: var(--zd-border);
@@ -670,6 +753,22 @@ onMounted(() => {
 
 .zd-rules-controls :deep(.zd-mobile-chip.is-active .zd-mobile-chip-count) {
   background: var(--zd-muted);
+}
+
+@media (max-width: 360px) {
+  .zd-rules-controls :deep(.zd-mobile-chip) {
+    gap: 2px;
+    font-size: 11px;
+  }
+
+  .zd-rules-segments :deep(.zd-mobile-chip) {
+    padding-inline: 2px;
+  }
+
+  .zd-rules-controls :deep(.zd-mobile-chip-count) {
+    min-width: 16px;
+    padding-inline: 2px;
+  }
 }
 
 /* Keep the full touch targets around the inset tabs and ghost buttons. */
