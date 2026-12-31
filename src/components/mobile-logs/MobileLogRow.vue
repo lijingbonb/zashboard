@@ -169,31 +169,46 @@ const connection = computed(() => getLogConnection(props.log))
   color: var(--zd-text-3);
 }
 
-.zd-log-row.is-compact {
-  padding-block: 2px;
+.zd-log-row.is-nested {
+  margin-inline: 10px;
+  padding: 10px 0 12px;
+  border: 0;
+  border-top: 1px solid var(--zd-divider);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   font-weight: 600;
 }
 
-.is-compact .zd-log-row-head {
-  min-height: 14px;
-  font-size: 10px;
-  line-height: 13px;
-}
-
-.is-compact .zd-mobile-pill {
-  min-height: 14px;
-  padding-inline: 4px;
-  line-height: 12px;
-}
-
-.is-compact .zd-log-seq,
-.is-compact .zd-log-process {
-  font-size: inherit;
-}
-
-.is-compact .zd-log-payload {
-  margin-top: 0;
+.is-nested .zd-log-row-head {
+  flex-wrap: wrap;
+  gap: 4px 8px;
   font-size: 11.5px;
-  line-height: 13px;
+  line-height: 16px;
+}
+
+.is-nested .zd-log-row-tags {
+  flex-wrap: wrap;
+}
+
+/* The process name is already the title of the enclosing card. */
+.is-nested .zd-log-source:has(.zd-log-process) {
+  display: none;
+}
+
+.is-nested .zd-mobile-pill {
+  background: var(--zd-glass);
+}
+
+.is-nested .zd-log-time {
+  margin-inline-start: auto;
+}
+
+.is-nested .zd-log-payload {
+  margin-top: 6px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 500;
 }
 </style>

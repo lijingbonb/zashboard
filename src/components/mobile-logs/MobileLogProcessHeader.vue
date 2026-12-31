@@ -15,7 +15,7 @@ defineEmits<{
 <template>
   <button
     type="button"
-    class="zd-mobile-card zd-log-group-header"
+    class="zd-log-group-header"
     :class="group.kind === 'process' ? 'zd-log-process-header' : 'zd-log-target-header'"
     :aria-expanded="expanded"
     @click="$emit('toggle', group)"
@@ -50,7 +50,7 @@ defineEmits<{
       </span>
     </span>
     <span class="zd-log-group-stats zd-mobile-numeric">
-      <span>{{ group.count }} 条</span>
+      <span class="zd-log-group-count">{{ group.count }} 条</span>
       <span>{{ group.latestTime }}</span>
     </span>
   </button>
@@ -60,33 +60,38 @@ defineEmits<{
 .zd-log-group-header {
   display: flex;
   width: 100%;
-  min-height: 57px;
+  min-width: 0;
+  min-height: 58px;
   align-items: center;
-  gap: 6px;
-  padding: 7px 10px 8px;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: inherit;
   color: var(--zd-text-2);
+  background: transparent;
   font-size: 11.5px;
   line-height: 16px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
 }
 
 .zd-log-process-arrow {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   flex: none;
+  color: var(--zd-text);
 }
 
 .zd-log-target-header {
-  min-height: 38px;
-  padding-block: 3px;
-  font-size: 9.5px;
-  line-height: 12px;
+  min-height: 50px;
+  gap: 6px;
+  padding: 7px 10px;
 }
 
 .zd-log-target-header .zd-log-process-arrow {
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
+  color: var(--zd-text-2);
 }
 
 .zd-log-group-header[aria-expanded='true'] .zd-log-process-arrow {
@@ -98,27 +103,41 @@ defineEmits<{
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   color: var(--zd-text);
-  font-size: 13.5px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
   text-align: left;
-}
-
-.zd-log-process-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.zd-log-target-name {
-  font-size: 11px;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
+.zd-log-target-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
 .zd-log-group-stats {
   display: flex;
+  flex: none;
   flex-direction: column;
-  text-align: right;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.zd-log-group-count {
+  padding: 1px 8px;
+  border-radius: 999px;
+  color: var(--zd-text);
+  background: var(--zd-muted);
+  font-weight: 650;
+}
+
+.zd-log-target-header .zd-log-group-count,
+.zd-log-target-header .zd-log-process-level {
+  background: var(--zd-glass);
 }
 
 .zd-log-group-levels {
@@ -135,6 +154,7 @@ defineEmits<{
   font-size: 10px;
   line-height: 14px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .zd-log-process-level.is-error {

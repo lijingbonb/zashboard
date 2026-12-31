@@ -114,21 +114,30 @@ const expandLatest = () => {
   if (!isExpanded(target)) toggleGroup(target)
 }
 
-// Both headers and every visible log have independent virtual measurements.
-const listItems = computed<LogItem[]>(() => {
-  if (!byProcess.value) return filteredLogs.value
+// Card boundaries come from the full list, even when only the middle of an
+// expanded target is mounted. Each header and log keeps its own key and size.
+const groupedRows = computed(() => {
   const items: LogItem[] = []
+  const processEnds = new Set<LogItem>()
+  const targetEnds = new Set<LogItem>()
   for (const process of processGroups.value) {
     items.push(process)
-    if (!isExpanded(process)) continue
-    for (const target of process.targets) {
-      items.push(target)
-      if (!isExpanded(target)) continue
-      for (const log of target.logs) items.push(log)
+    if (isExpanded(process)) {
+      for (const target of process.targets) {
+        items.push(target)
+        if (isExpanded(target)) {
+          for (const log of target.logs) items.push(log)
+        }
+        targetEnds.add(items[items.length - 1])
+      }
     }
+    processEnds.add(items[items.length - 1])
   }
-  return items
+  return { items, processEnds, targetEnds }
 })
+const listItems = computed<LogItem[]>(() =>
+  byProcess.value ? groupedRows.value.items : filteredLogs.value,
+)
 
 const latestRowIndex = computed(() => {
   const process = processGroups.value[0]
@@ -427,23 +436,40 @@ watch(logs, (batch) => {
         :items="listItems"
         :item-key="logKey"
         :estimate-size="57"
-        :gap="8"
+        :gap="byProcess ? 0 : 8"
         :keep-position="!followLatest"
         :aria-label="
           byProcess ? '按进程和目标分组的实时日志，最近活跃的在顶部' : '实时日志列表，最新日志在顶部'
         "
       >
         <MobileLogRow
-          v-if="'seq' in item"
-          :class="{ 'is-compact': byProcess }"
+          v-if="!byProcess && 'seq' in item"
           :log="item"
         />
-        <MobileLogProcessHeader
+        <div
           v-else
-          :group="item"
-          :expanded="isExpanded(item)"
-          @toggle="toggleGroup"
-        />
+          class="zd-log-tree-row"
+          :class="{
+            'is-process-start': 'kind' in item && item.kind === 'process',
+            'is-process-end': groupedRows.processEnds.has(item),
+            'is-target-start': 'kind' in item && item.kind !== 'process',
+            'is-target-end': groupedRows.targetEnds.has(item),
+          }"
+        >
+          <div class="zd-log-tree-content">
+            <MobileLogRow
+              v-if="'seq' in item"
+              class="is-nested"
+              :log="item"
+            />
+            <MobileLogProcessHeader
+              v-else
+              :group="item"
+              :expanded="isExpanded(item)"
+              @toggle="toggleGroup"
+            />
+          </div>
+        </div>
       </MobileVirtualList>
 
       <section
@@ -608,6 +634,78 @@ watch(logs, (batch) => {
 
 .zd-logs-results {
   min-width: 0;
+}
+
+/* Adjacent virtual rows share the two card surfaces. Space belongs only
+   between targets or processes, never between a header and its logs. */
+.zd-log-tree-row {
+  --tree-indent: 30px;
+  --tree-line: 20px;
+  --tree-gap: 10px;
+  position: relative;
+  min-width: 0;
+  border-inline: 1px solid var(--zd-border);
+  background: var(--zd-glass);
+}
+
+.zd-log-tree-row.is-process-start {
+  border-top: 1px solid var(--zd-border);
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
+}
+
+.zd-log-tree-row.is-process-end {
+  margin-bottom: var(--tree-gap);
+  border-bottom: 1px solid var(--zd-border);
+  border-bottom-right-radius: 12px;
+  border-bottom-left-radius: 12px;
+  box-shadow: var(--zd-shadow-sm);
+}
+
+.zd-log-tree-row:not(.is-process-start) {
+  padding-inline: var(--tree-indent) 12px;
+}
+
+.zd-log-tree-row:not(.is-process-start)::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--tree-line);
+  width: 1px;
+  background: var(--zd-border);
+  content: '';
+}
+
+.zd-log-tree-row.is-process-end::before {
+  inset-block-end: var(--tree-gap);
+}
+
+.zd-log-tree-row:not(.is-process-start) .zd-log-tree-content {
+  position: relative;
+  background: var(--zd-inset);
+}
+
+.is-target-start .zd-log-tree-content {
+  border-top-left-radius: var(--zinc-radius);
+  border-top-right-radius: var(--zinc-radius);
+}
+
+.is-target-start .zd-log-tree-content::before {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 100%;
+  width: calc(var(--tree-indent) - var(--tree-line));
+  height: 1px;
+  background: var(--zd-border);
+  content: '';
+}
+
+.zd-log-tree-row.is-target-end {
+  padding-bottom: var(--tree-gap);
+}
+
+.is-target-end .zd-log-tree-content {
+  border-bottom-right-radius: var(--zinc-radius);
+  border-bottom-left-radius: var(--zinc-radius);
 }
 
 .zd-log-jump {
