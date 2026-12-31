@@ -13,7 +13,8 @@ import MobileReveal from '@/components/mobile-dashboard/MobileReveal.vue'
 import {
   groupLogsByProcess,
   logPriority,
-  type LogProcessGroup,
+  matchesLogGroup,
+  type LogGroup,
 } from '@/components/mobile-logs/logs'
 import MobileLogProcessHeader from '@/components/mobile-logs/MobileLogProcessHeader.vue'
 import MobileLogRow from '@/components/mobile-logs/MobileLogRow.vue'
@@ -25,7 +26,7 @@ import dayjs from 'dayjs'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, useTemplateRef, watch } from 'vue'
 
 type LogView = 'raw' | 'process'
-type LogItem = LogWithSeq | LogProcessGroup
+type LogItem = LogWithSeq | LogGroup
 
 const viewOptions: MobileFilterOption<LogView>[] = [
   { value: 'raw', label: '原始' },
@@ -33,7 +34,7 @@ const viewOptions: MobileFilterOption<LogView>[] = [
 ]
 const FOLLOW_THRESHOLD = 8
 const TOP_PIN_MS = 400
-const logKey = (item: LogItem) => ('seq' in item ? item.seq : `process:${item.name}`)
+const logKey = (item: LogItem) => ('seq' in item ? item.seq : item.key)
 const LEVEL_LABELS: Record<string, string> = {
   [LOG_LEVEL.Trace]: 'TRACE',
   [LOG_LEVEL.Debug]: 'DEBUG',
@@ -79,7 +80,8 @@ const filteredLogs = computed(() => {
       log.payload.toLowerCase().includes(keyword) ||
       log.type.toLowerCase().includes(keyword) ||
       log.time.toLowerCase().includes(keyword) ||
-      `#${log.seq}`.includes(keyword)
+      `#${log.seq}`.includes(keyword) ||
+      (byProcess.value && matchesLogGroup(log, keyword))
     )
   })
 })
@@ -87,34 +89,52 @@ const filteredLogs = computed(() => {
 const processGroups = computed(() =>
   byProcess.value ? groupLogsByProcess(filteredLogs.value) : [],
 )
-const expanded = reactive(new Set<string>())
-// A search starts with all matches open. Closing a match only affects this search.
+const latestTarget = computed(() => processGroups.value[0]?.targets[0])
+const expandedProcesses = reactive(new Set<string>())
+const expandedTargets = reactive(new Set<string>())
+const manualExpansion = (group: LogGroup) =>
+  group.kind === 'process' ? expandedProcesses : expandedTargets
+
+// Search opens both levels. Temporary exceptions never overwrite the manual state.
 const collapsedMatches = reactive(new Set<string>())
-const isExpanded = (name: string) =>
-  normalizedQuery.value ? !collapsedMatches.has(name) : expanded.has(name)
+const isExpanded = (group: LogGroup) =>
+  normalizedQuery.value ? !collapsedMatches.has(group.key) : manualExpansion(group).has(group.key)
 
-const toggleProcess = (name: string) => {
-  const toggled = normalizedQuery.value ? collapsedMatches : expanded
-  if (toggled.has(name)) toggled.delete(name)
-  else toggled.add(name)
+const toggleGroup = (group: LogGroup) => {
+  const toggled = normalizedQuery.value ? collapsedMatches : manualExpansion(group)
+  if (toggled.has(group.key)) toggled.delete(group.key)
+  else toggled.add(group.key)
 }
 
-const expandLatestProcess = () => {
-  const latest = processGroups.value[0]
-  if (latest && !isExpanded(latest.name)) toggleProcess(latest.name)
+const expandLatest = () => {
+  const process = processGroups.value[0]
+  const target = latestTarget.value
+  if (!process || !target) return
+  if (!isExpanded(process)) toggleGroup(process)
+  if (!isExpanded(target)) toggleGroup(target)
 }
 
-// Each expanded log keeps its global key and its own virtual measurement.
+// Both headers and every visible log have independent virtual measurements.
 const listItems = computed<LogItem[]>(() => {
   if (!byProcess.value) return filteredLogs.value
   const items: LogItem[] = []
-  for (const group of processGroups.value) {
-    items.push(group)
-    if (isExpanded(group.name)) {
-      for (const log of group.logs) items.push(log)
+  for (const process of processGroups.value) {
+    items.push(process)
+    if (!isExpanded(process)) continue
+    for (const target of process.targets) {
+      items.push(target)
+      if (!isExpanded(target)) continue
+      for (const log of target.logs) items.push(log)
     }
   }
   return items
+})
+
+const latestRowIndex = computed(() => {
+  const process = processGroups.value[0]
+  const target = latestTarget.value
+  if (!process || !target || !isExpanded(process)) return -1
+  return listItems.value.indexOf(isExpanded(target) ? target.logs[0] : target)
 })
 
 const getLogListOffset = () => {
@@ -124,11 +144,8 @@ const getLogListOffset = () => {
 }
 
 const getLatestOffset = () => {
-  const latest = processGroups.value[0]
-  if (latest && isExpanded(latest.name)) {
-    // The first item is the summary; the first log immediately follows it.
-    return logList.value?.getItemStart(1) ?? getLogListOffset()
-  }
+  const index = latestRowIndex.value
+  if (index >= 0) return logList.value?.getItemStart(index) ?? getLogListOffset()
   return getLogListOffset()
 }
 
@@ -139,11 +156,16 @@ const resetFollow = () => {
   pastLatest.value = false
 }
 
+const stopPinning = () => {
+  if (pinFrame !== null) cancelAnimationFrame(pinFrame)
+  pinFrame = null
+}
+
 const jumpToLatest = () => {
   // A synthetic click after touchend must not start a second animation loop.
   if (!page || pinFrame !== null) return
   const scroller = page
-  expandLatestProcess()
+  expandLatest()
   manuallyUnfollowed.value = false
   pastLatest.value = false
 
@@ -153,7 +175,13 @@ const jumpToLatest = () => {
     scroller.scrollTop = byProcess.value ? getLatestOffset() : 0
     pinFrame = performance.now() < until ? requestAnimationFrame(pinTop) : null
   }
-  pinTop()
+  if (byProcess.value) {
+    // Let the virtual list receive the expanded rows before reading their offsets.
+    scroller.scrollTop = getLogListOffset()
+    pinFrame = requestAnimationFrame(pinTop)
+  } else {
+    pinTop()
+  }
 }
 
 // During momentum scrolling Chrome can deliver a tap without a click.
@@ -181,26 +209,27 @@ const handleScroll = () => {
 const setFollowLatest = (value: boolean) => {
   manuallyUnfollowed.value = !value
   if (value) resetFollow()
+  else if (byProcess.value) stopPinning()
 }
 
-// keep-position anchors the row at the viewport edge. When that edge is above the
-// list or inside a group summary, new entries can also appear *below* that anchor.
-// Preserve the first visible log's offset in that case, even if it leaves overscan.
-const keepVisibleLog = async () => {
+// The virtualizer anchors the top edge. New rows can also appear between that
+// edge and the first visible log, or the first target when all logs are folded.
+const keepReadingPosition = async () => {
   const list = logList.value
   const scroller = page
   if (!list || !scroller || !byProcess.value || followLatest.value) return
   const top = scroller.scrollTop
   const bottom = top + scroller.clientHeight
-  const anchor = list
-    .getVirtualRows()
-    .find((row) => typeof row.key === 'number' && row.end > top && row.start < bottom)
+  const visible = list.getVirtualRows().filter((row) => row.end > top && row.start < bottom)
+  const anchor =
+    visible.find((row) => typeof row.key === 'number') ??
+    visible.find((row) => typeof row.key === 'string' && row.key.startsWith('target:'))
   if (!anchor || anchor.start <= top) return
-  const seq = anchor.key
+  const key = anchor.key
   const offset = anchor.start - top
   await nextTick()
   if (logList.value !== list || followLatest.value || !byProcess.value) return
-  const index = listItems.value.findIndex((item) => 'seq' in item && item.seq === seq)
+  const index = listItems.value.findIndex((item) => logKey(item) === key)
   if (index < 0) return
   const start = list.getItemStart(index)
   if (start !== undefined && Math.abs(start - offset - scroller.scrollTop) > 1) {
@@ -252,29 +281,35 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  if (pinFrame !== null) cancelAnimationFrame(pinFrame)
+  stopPinning()
   page?.removeEventListener('scroll', handleScroll)
   page = null
 })
 
 watch([query, view], resetFollow)
-watch([normalizedQuery, logLevel], () => collapsedMatches.clear())
+watch([normalizedQuery, logLevel], () => {
+  // A jump inside search must not open a manual group after the query is cleared.
+  if (byProcess.value) stopPinning()
+  collapsedMatches.clear()
+})
 watch(
-  () => processGroups.value[0]?.name,
+  () => latestTarget.value?.key,
   () => {
-    // A previously collapsed process can become active above the last jump target.
+    // Either level can move ahead of the previous jump target during a new batch.
     if (!byProcess.value || !followLatest.value) return
-    if (pinFrame !== null) expandLatestProcess()
+    if (pinFrame !== null) expandLatest()
     else resetFollow()
   },
 )
 watch(logs, (batch) => {
   if (!batch.length) {
-    expanded.clear()
+    if (byProcess.value) stopPinning()
+    expandedProcesses.clear()
+    expandedTargets.clear()
     collapsedMatches.clear()
     return
   }
-  void keepVisibleLog()
+  void keepReadingPosition()
 })
 </script>
 
@@ -395,7 +430,7 @@ watch(logs, (batch) => {
         :gap="8"
         :keep-position="!followLatest"
         :aria-label="
-          byProcess ? '按进程分组的实时日志，最近活跃的进程在顶部' : '实时日志列表，最新日志在顶部'
+          byProcess ? '按进程和目标分组的实时日志，最近活跃的在顶部' : '实时日志列表，最新日志在顶部'
         "
       >
         <MobileLogRow
@@ -405,8 +440,8 @@ watch(logs, (batch) => {
         <MobileLogProcessHeader
           v-else
           :group="item"
-          :expanded="isExpanded(item.name)"
-          @toggle="toggleProcess"
+          :expanded="isExpanded(item)"
+          @toggle="toggleGroup"
         />
       </MobileVirtualList>
 

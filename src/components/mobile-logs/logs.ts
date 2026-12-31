@@ -1,5 +1,6 @@
 import { LOG_LEVEL } from '@/constant'
 import type { LogWithSeq } from '@/types'
+import * as ipaddr from 'ipaddr.js'
 
 const LEVEL_PRIORITY: Record<string, number> = {
   [LOG_LEVEL.Trace]: 0,
@@ -56,29 +57,147 @@ export const getLogConnection = (log: LogWithSeq) => {
   return connection
 }
 
-export type LogProcessGroup = {
+type LogTarget = {
+  kind: 'domain' | 'ip' | 'other'
   name: string
+}
+
+const SYSTEM_PROCESS = '系统 / 其他'
+const OTHER_TARGET: LogTarget = { kind: 'other', name: '其他 / 无域名' }
+
+const normalizeTarget = (value: string): LogTarget | undefined => {
+  const endpoint = value.match(/^[a-z][\w+.-]*:\/\/([^/?#]+)/i)?.[1] ?? value
+  const bracketed = endpoint.match(/^\[([^\]]+)\](?::\d{1,5})?$/)
+  // A bare IPv6 address can end in a decimal-looking hextet. Only strip a port
+  // from IPv6 when the brackets explicitly delimit the address.
+  if (bracketed || endpoint.indexOf(':') !== endpoint.lastIndexOf(':')) {
+    const address = bracketed?.[1] ?? endpoint
+    if (!ipaddr.IPv6.isValid(address)) return
+    return { kind: 'ip', name: ipaddr.IPv6.parse(address).toString() }
+  }
+
+  const host = endpoint.replace(/:\d{1,5}$/, '').replace(/\.$/, '').toLowerCase()
+  if (/^[\d.]+$/.test(host)) {
+    if (ipaddr.IPv4.isValidFourPartDecimal(host)) return { kind: 'ip', name: host }
+    return
+  }
+  // Require a host marker for single labels so rule text like "match" isn't a target.
+  if (!/[.:]/.test(endpoint) && host !== 'localhost') return
+  if (host.length > 253 || !/^[\p{L}\p{M}\p{N}_.-]+$/u.test(host)) return
+  if (host.split('.').some((part) => !part || part.length > 63 || /^-|-$/.test(part))) return
+  return { kind: 'domain', name: host }
+}
+
+// Match only destination fields. In "dial host --> node" the arrow points at
+// the selected proxy; in a connection record it points at the destination.
+const targetPatterns = [
+  /^\[(?:TCP|UDP)\]\s+dial\s+(\S+)\s+-->/i,
+  /-->\s*(\S+)/,
+  /^\[(?:TCP|UDP)\]\s+(?:dial|connection to|close)\s+(\S+)/i,
+  /^\[(?:TCP|UDP)\]\s+(\S+)\s+dial\b/i,
+  /^\[DNS\]\s+(?:resolve|cache hit|(?:fallback )?query for)\s+(\S+)/i,
+  /^\[HTTP\]\s+tunnel\s+(\S+)/i,
+  /^\[Rule\]\s+evaluate\s+(\S+)/i,
+]
+
+const parseTarget = (payload: string): LogTarget => {
+  for (const pattern of targetPatterns) {
+    const value = payload.match(pattern)?.[1]
+    if (!value) continue
+    const target = normalizeTarget(value)
+    if (target) return target
+  }
+  return OTHER_TARGET
+}
+
+// Only the grouped view needs destination parsing. Reuse it across filters and batches.
+const groupingCache = new WeakMap<
+  LogWithSeq,
+  { process: string; target: LogTarget; targetKey: string }
+>()
+
+const getGrouping = (log: LogWithSeq) => {
+  const cached = groupingCache.get(log)
+  if (cached) return cached
+  const connection = getLogConnection(log)
+  const process = connection?.isProcess ? connection.source : ''
+  const target = parseTarget(log.payload)
+  // Tuple encoding keeps process names and IPv6 colons unambiguous.
+  const targetKey = `target:${JSON.stringify([process, target.kind, target.name])}`
+  const grouping = { process, target, targetKey }
+  groupingCache.set(log, grouping)
+  return grouping
+}
+
+export const matchesLogGroup = (log: LogWithSeq, keyword: string) => {
+  const { process, target } = getGrouping(log)
+  return (
+    (process || SYSTEM_PROCESS).toLowerCase().includes(keyword) ||
+    target.name.toLowerCase().includes(keyword)
+  )
+}
+
+type LogSummary = {
+  key: string
+  latestTime: string
+  count: number
+  warningCount: number
+  errorCount: number
+}
+
+type LogTargetGroup = LogSummary & LogTarget & {
   logs: LogWithSeq[]
-  hasWarning: boolean
-  hasError: boolean
+}
+
+type LogProcessGroup = LogSummary & {
+  kind: 'process'
+  name: string
+  targets: LogTargetGroup[]
+}
+
+export type LogGroup = LogProcessGroup | LogTargetGroup
+
+const createSummary = (key: string, latestTime: string): LogSummary => ({
+  key,
+  latestTime,
+  count: 0,
+  warningCount: 0,
+  errorCount: 0,
+})
+
+const addToSummary = (summary: LogSummary, severity: number) => {
+  summary.count++
+  if (severity === LEVEL_PRIORITY[LOG_LEVEL.Warning]) summary.warningCount++
+  if (severity >= LEVEL_PRIORITY[LOG_LEVEL.Error]) summary.errorCount++
 }
 
 export const groupLogsByProcess = (logs: LogWithSeq[]) => {
-  // Filtering preserves descending global seq. First occurrence orders the groups by
-  // activity even across midnight and when multiple records share the same HH:mm:ss.
+  // Filtered logs retain descending global seq. First occurrence orders both
+  // levels by activity, including ties in HH:mm:ss and batches spanning midnight.
   const groups = new Map<string, LogProcessGroup>()
+  const targets = new Map<string, LogTargetGroup>()
   for (const log of logs) {
-    const connection = getLogConnection(log)
-    const name = connection?.isProcess ? connection.source : ''
+    const { process: name, target, targetKey } = getGrouping(log)
     let group = groups.get(name)
     if (!group) {
-      group = { name, logs: [], hasWarning: false, hasError: false }
+      group = {
+        ...createSummary(`process:${name}`, log.time),
+        kind: 'process',
+        name: name || SYSTEM_PROCESS,
+        targets: [],
+      }
       groups.set(name, group)
     }
-    group.logs.push(log)
+    let destination = targets.get(targetKey)
+    if (!destination) {
+      destination = { ...createSummary(targetKey, log.time), ...target, logs: [] }
+      targets.set(targetKey, destination)
+      group.targets.push(destination)
+    }
+    destination.logs.push(log)
     const severity = logPriority(log.type)
-    if (severity === LEVEL_PRIORITY[LOG_LEVEL.Warning]) group.hasWarning = true
-    if (severity >= LEVEL_PRIORITY[LOG_LEVEL.Error]) group.hasError = true
+    addToSummary(group, severity)
+    addToSummary(destination, severity)
   }
   return [...groups.values()]
 }
