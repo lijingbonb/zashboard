@@ -1,4 +1,38 @@
-# HANDOFF · 连接总览按下载、上传分两行，320/390 回归通过（2026-12-31，最新）
+# HANDOFF · 规则卡片第一行字号、第二行下移和底部留白（2026-12-31，最新）
+
+## 1. 当前总目标与验收标准
+
+按截图 `orca-paste-1798721236478-192e5b9e-aae1-40df-b00a-0a760e5b502f.png` 调整手机规则卡片：第一行「WebRTC_端/域 → WebRTC」两侧文字放大，第二行「#1 RuleSet 大小 11 · 命中 1,312 · 未命中 24,475」整行下移，底部仍有清楚留白。保持卡片宽高、按钮、箭头和整体布局不变。用户要求接近 220K 安全线立即交接，停止测试和新任务。
+
+## 2. 已完成改动清单与当前文件状态
+
+- 交接时只读核对发现，`main`、`origin/main` 均指向 `41becee 调整规则卡片文字层级`。该提交只改 `src/components/mobile-rules/MobileRuleCard.vue`，写本记录前 `git status --short --branch` 为 `## main...origin/main`，工作区干净，规则卡片没有未提交差异。此前「规则卡片尚未提交」的状态已失效。本轮收尾仅更新 `HANDOFF.md`，未暂存、提交或推送。
+- `src/components/mobile-rules/MobileRuleCard.vue:121–138`：`.zd-rule-card :deep(.zd-rule-strip-body)` 仅在规则卡片内将 `row-gap` 从共享的 3px 调到 8px；`.zd-rule-card-payload` 从继承的 12.5px 放大至 14px；`.zd-rule-card-proxy` 从 11.5px 放大至 13px。第二行随网格间距整体下移，未改字号、统计字段或按钮。
+- `src/components/mobile-rules/MobileRuleStrip.vue` 为共用布局，未改。原卡片上下内边距 8px，正文按钮最小高度 44px，网格垂直居中。规则集卡片 `MobileRuleProviderCard.vue`、规则页、数据和测试文件均未在本项修改。
+- 连接页移除协议筛选 `576a5f3`、下载与上传分组 `3f2f9d2` 已由用户明确验收并推送，已结束。
+
+## 3. 已运行验证与真实结果
+
+以下均为收到立即交接要求**之前**的结果。本轮收尾只查 Git 状态、提交和代码位置，没有再构建或测试。
+
+- `npm.cmd run build -- --logLevel error`、`node node_modules/prettier/bin/prettier.cjs --check src/components/mobile-rules/MobileRuleCard.vue`、`node node_modules/eslint/bin/eslint.js src/components/mobile-rules/MobileRuleCard.vue`、`git diff --check` 通过，Git 仅有换行提示。
+- Windows Chrome、DPR 2、本地模拟后端，用截图同名规则及统计数字对照新构建与临时恢复旧样式的几何数据：320×568 和 390×844 下卡片分别为 **296×62px、358×62px**。第二行顶边相对卡片从 32.5px 到 35px，下移 **2.5px**；第二行底边到卡片外底边 **9px**（含 1px 边框）。正文按钮、展开箭头、更新按钮和开关区域的位置、尺寸前后一致。
+- 390px 下首行两侧均完整。320px 折叠时规则名和策略名超出各自可用宽度 12px、6px，沿用原单行省略。第二行统计文字在 320/390 下分别超出可用宽度 87/25px，与改前一致。可展开阅读。未做真机验收。
+- `node test/mobile-scroll.mjs` 首次在日志用例报 `390px: 日志来源或正文不符 mihomo`（`actual: undefined`，`test/mobile-scroll.mjs:813`），此前规则页检查已通过。未改代码或断言，原命令复跑退出 0，输出「移动滚动回归通过」。该次日志取样失败根因未确认。
+
+## 4. 未完成事项与下一步第一条指令
+
+1. 新会话先读本节及 `MobileRuleCard.vue:121–138`、`MobileRuleStrip.vue:34–103`，运行 `git status --short --branch` 和 `git log -1 --oneline` 核对当前版本；若仍是 `41becee` 或后续已包含该提交，不要重复实施或再提交同一改动。
+2. **待用户确认规则卡片最终视觉效果**：重点看第一行字号、第二行下移后 9px 底部留白，以及 320px 下首行省略是否可接受。现有样式已落地，用户本次明确验收的是连接总览。没有新的修改要求时停下等待反馈。
+3. 仅在用户要求继续微调时处理以上视觉点，保持 62px 卡高及按钮位置。不要自行扩展为日志排查、重做连接页或启动其他任务。
+
+## 5. 关键约束与已排雷结论
+
+只调整规则卡片文字和垂直间距，避免修改共享 `.zd-rule-strip-body` 的全局规则或移动按钮。两行各 18px 加 8px 间距正好占满 44px 正文区，继续增大间距可能撑高卡片。区分「第二行位置」和「统计文字横向省略」。未经用户要求不提交、不推送。本会话写完交接即停。
+
+---
+
+# 历史记录 · 连接总览按下载、上传分两行，320/390 回归通过（2026-12-31）
 
 ## 1. 当前总目标与验收标准
 
