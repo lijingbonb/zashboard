@@ -191,17 +191,12 @@ watch(query, resetFollow)
         subtitle="查看后端实时输出，支持暂停、筛选与下载"
         :icon="Logs"
       >
-        <template #actions>
+        <template #pill>
           <span
-            class="zd-mobile-pill"
-            :data-tone="isPaused ? 'medium' : 'info'"
-          >
-            <span
-              class="zd-live-dot size-1.5 rounded-full"
-              :class="isPaused ? 'is-idle' : 'is-live'"
-            />
-            {{ isPaused ? 'PAUSED' : 'LIVE' }}
-          </span>
+            class="zd-live-dot size-1.5 rounded-full"
+            :class="isPaused ? 'is-idle' : 'is-live'"
+          />
+          {{ isPaused ? 'PAUSED' : 'LIVE' }}
         </template>
       </MobilePageHeader>
     </MobileReveal>

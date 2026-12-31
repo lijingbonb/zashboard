@@ -64,9 +64,16 @@ const goBack = () => {
     </div>
 
     <div
-      v-if="$slots.actions"
+      v-if="$slots.pill || $slots.actions"
       class="zd-mobile-page-actions"
+      :class="{ 'has-pill': $slots.pill }"
     >
+      <span
+        v-if="$slots.pill"
+        class="zd-mobile-pill"
+      >
+        <slot name="pill" />
+      </span>
       <slot name="actions" />
     </div>
   </header>

@@ -220,6 +220,39 @@
   gap: 8px;
 }
 
+/* Align the status pill even when the header has no refresh action. */
+.zd-mobile-page-actions.has-pill {
+  min-height: 42px;
+}
+
+.zd-mobile-page-refresh {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  margin: 3px;
+  border: 0;
+  border-radius: var(--zinc-control);
+  color: var(--zd-text);
+  background: transparent;
+  box-shadow: none;
+}
+
+.zd-mobile-page-refresh svg {
+  width: 16px;
+  height: 16px;
+}
+
+.zd-mobile-page-refresh:active {
+  background: var(--zd-muted);
+}
+
+/* 44px touch target without changing the 42px layout footprint. */
+.zd-mobile-page-refresh::after {
+  position: absolute;
+  inset: -4px;
+  content: '';
+}
+
 .mobile-dashboard .zd-mobile-card {
   position: relative;
   min-width: 0;

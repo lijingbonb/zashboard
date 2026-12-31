@@ -305,18 +305,13 @@ onMounted(() => {
         subtitle="查看规则匹配、出站策略与规则集"
         :icon="ScrollText"
       >
+        <template #pill>{{ rules.length }} 条</template>
         <template #actions>
-          <span
-            class="zd-mobile-pill"
-            data-tone="info"
-          >
-            {{ rules.length }} 条
-          </span>
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            class="zd-rules-refresh"
+            class="zd-mobile-page-refresh zd-rules-refresh"
             :disabled="refreshing"
             :aria-label="refreshing ? '正在刷新规则' : '刷新规则'"
             @click="refreshRules"
@@ -546,18 +541,13 @@ onMounted(() => {
   content: none;
 }
 
-.mobile-dashboard :deep(.zd-mobile-page-mark) {
-  border-radius: 8px;
-  box-shadow: none;
-}
-
 .mobile-dashboard :deep(.zd-mobile-empty-icon) {
   border-color: var(--zd-border);
   border-radius: 8px;
   background: var(--zd-muted);
 }
 
-.mobile-dashboard :deep(.zd-mobile-pill) {
+.zd-rules-results :deep(.zd-mobile-pill) {
   border-color: var(--zd-border);
   border-radius: 6px;
   color: var(--zd-primary);
@@ -574,7 +564,6 @@ onMounted(() => {
   outline-offset: 1px;
 }
 
-.zd-rules-refresh,
 .zd-rules-results :deep(.zd-rule-strip .zd-rule-update),
 .mobile-dashboard :deep(.zd-mobile-button-soft) {
   height: 36px;
@@ -585,14 +574,6 @@ onMounted(() => {
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
-}
-
-/* Preserve the original 42px header and 44px row action footprints. */
-.zd-rules-refresh {
-  position: relative;
-  width: 36px;
-  margin: 3px;
-  border: 0;
 }
 
 .zd-rules-results :deep(.zd-rule-strip .zd-rule-update) {
@@ -609,7 +590,6 @@ onMounted(() => {
   background: var(--zd-glass);
 }
 
-.zd-rules-refresh:active,
 .zd-rules-results :deep(.zd-rule-update:active),
 .zd-rules-results :deep(.zd-mobile-button-soft:active),
 .zd-rules-controls :deep(.zd-mobile-search-clear:active) {
@@ -725,16 +705,11 @@ onMounted(() => {
 }
 
 /* Keep the full touch targets around the inset tabs and ghost buttons. */
-.zd-rules-refresh::after,
 .zd-rules-results :deep(.zd-rule-update::after),
 .zd-rules-controls :deep(.zd-mobile-chip::after) {
   position: absolute;
   inset: -4px 0;
   content: '';
-}
-
-.zd-rules-refresh::after {
-  inset: -3px;
 }
 
 .zd-rules-provider-tools {

@@ -107,6 +107,124 @@ const run = async (width, height) => {
     )
   }
 
+  const checkHeader = async (route) => {
+    const label = `${width}px ${route} 顶栏`
+    const selector = '.zd-mobile-page-actions button'
+    await until(`document.querySelector('.zd-mobile-page-actions .zd-mobile-pill') &&
+      getComputedStyle(document.querySelector('.zd-mobile-page-header').closest('.zd-reveal')).opacity === '1' &&
+      !document.querySelector('${selector}:disabled')`)
+    const { common, refresh, badge, dot, muted } = await evaluate(`(() => {
+      const header = document.querySelector('.zd-mobile-page-header')
+      const find = name => header.querySelector('.zd-mobile-' + name)
+      const style = getComputedStyle
+      const size = el => [parseFloat(style(el).width), parseFloat(style(el).height)]
+      const text = el => [style(el).fontSize, style(el).lineHeight, style(el).marginTop]
+      // Resolve colors against each page's own palette, including the rules page's light surface.
+      const color = name => {
+        const css = document.createElement('span').style
+        css.color = style(header).getPropertyValue('--zd-' + name)
+        return css.color
+      }
+      const mark = find('page-mark')
+      const actions = find('page-actions')
+      const pill = actions.querySelector('.zd-mobile-pill')
+      const p = style(pill)
+      const button = actions.querySelector('button')
+      let refresh = null
+      if (button) {
+        const b = style(button)
+        const r = button.getBoundingClientRect()
+        const x = r.left + r.width / 2, y = r.top + r.height / 2
+        const hit = (dx, dy) => button.contains(document.elementFromPoint(x + dx, y + dy))
+        refresh = {
+          size: size(button), margin: b.margin, radius: b.borderRadius, border: b.borderWidth,
+          shadow: b.boxShadow, background: b.backgroundColor, text: b.color === color('text'),
+          icon: size(button.querySelector('svg')),
+          hit44: [-21.5, 21.5].every(d => hit(d, 0) && hit(0, d)),
+        }
+      }
+      return {
+        common: {
+          gaps: [style(header).gap, style(find('page-heading')).gap, style(actions).gap],
+          mark: [...size(mark), style(mark).borderWidth, style(mark).borderRadius, style(mark).boxShadow],
+          markIcon: size(mark.querySelector('svg')),
+          title: text(find('page-title')), subtitle: text(find('page-subtitle')),
+          pill: {
+            height: pill.offsetHeight, minHeight: p.minHeight, padding: p.padding,
+            border: [p.borderWidth, p.borderStyle, p.borderColor === color('border'), p.borderRadius],
+            font: [p.fontSize, p.fontWeight], shadow: p.boxShadow, background: p.backgroundColor,
+          },
+          pillTop: Math.round(pill.getBoundingClientRect().top - header.getBoundingClientRect().top),
+          // The 44px hit area extends 1px past the 42px refresh footprint.
+          fits: actions.getBoundingClientRect().right <= header.getBoundingClientRect().right &&
+            find('page-heading').getBoundingClientRect().right <= actions.getBoundingClientRect().left - 12 &&
+            pill.scrollWidth <= pill.clientWidth && header.scrollWidth <= header.clientWidth + (button ? 1 : 0),
+        },
+        refresh, badge: pill.textContent.trim(), dot: !!pill.querySelector('.zd-live-dot.is-live'),
+        muted: color('muted'),
+      }
+    })()`)
+    const transparent = 'rgba(0, 0, 0, 0)'
+    assert.deepEqual(
+      common,
+      {
+        gaps: ['12px', '12px', '8px'],
+        mark: [40, 40, '0px', '8px', 'none'],
+        markIcon: [19, 19],
+        title: ['20px', '26px', '1px'],
+        subtitle: ['11.5px', '17px', '2px'],
+        pill: {
+          height: 24,
+          minHeight: '24px',
+          padding: '0px 8px',
+          border: ['1px', 'solid', true, '6px'],
+          font: ['10.5px', '550'],
+          shadow: 'none',
+          background: transparent,
+        },
+        pillTop: 9,
+        fits: true,
+      },
+      label,
+    )
+    assert.equal(dot, route === 'logs', label)
+    if (route === 'logs') {
+      assert.equal(badge, 'LIVE', label)
+      assert.equal(refresh, null, label)
+      return
+    }
+    assert.match(badge, route === 'proxies' ? /^\d+ 组$/ : /^\d+ 条$/, label)
+    assert.deepEqual(
+      refresh,
+      {
+        size: [36, 36],
+        margin: '3px',
+        radius: '6px',
+        border: '0px',
+        shadow: 'none',
+        background: transparent,
+        text: true,
+        icon: [16, 16],
+        hit44: true,
+      },
+      label,
+    )
+    const point = await evaluate(`(() => {
+      const r = document.querySelector('${selector}').getBoundingClientRect()
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+    })()`)
+    const mouse = { ...point, button: 'left', clickCount: 1 }
+    await call('Input.dispatchMouseEvent', { ...mouse, type: 'mousePressed' })
+    try {
+      await until(
+        `getComputedStyle(document.querySelector('${selector}')).backgroundColor === '${muted}'`,
+      )
+    } finally {
+      await call('Input.dispatchMouseEvent', { ...mouse, type: 'mouseReleased' })
+    }
+    await until(`!document.querySelector('${selector}').disabled`)
+  }
+
   await page.goto(
     `${app.url}/?hostname=127.0.0.1&port=${mock.port}&disableUpgradeCore=1#/mobile-proxies`,
   )
@@ -220,6 +338,7 @@ const run = async (width, height) => {
     await swipe(-140)
     await onTab(i)
     if (i === 1) await checkFilter('其他')
+    if ([1, 3, 4].includes(i)) await checkHeader(routes[i])
   }
   await swipe(-140)
   await onTab(5)
@@ -251,7 +370,7 @@ const run = async (width, height) => {
   await click('.zd-proxies-refresh')
   await checkFilter('其他')
   await page.close()
-  console.log(`${width}×${height}: 筛选、滑动、路由、底栏回归通过`)
+  console.log(`${width}×${height}: 顶栏、筛选、滑动、路由、底栏回归通过`)
 }
 
 try {

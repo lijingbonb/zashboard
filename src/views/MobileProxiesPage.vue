@@ -224,28 +224,22 @@ onMounted(() => {
   <MobileAppPage active="proxies">
     <MobileReveal :index="0">
       <MobilePageHeader
-        class="zd-proxies-header"
         title="代理"
         subtitle="切换策略节点、查看代理链与延迟"
         :icon="Globe2"
       >
+        <template #pill>{{ proxyGroupList.length }} 组</template>
         <template #actions>
-          <span
-            class="zd-mobile-pill"
-            data-tone="info"
-          >
-            {{ proxyGroupList.length }} 组
-          </span>
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            class="zd-proxies-refresh"
+            class="zd-mobile-page-refresh zd-proxies-refresh"
             :disabled="refreshing"
             :aria-label="refreshing ? '正在刷新代理' : '刷新代理'"
             @click="refreshProxies"
           >
-            <RefreshCw :class="{ 'is-spinning': refreshing }" />
+            <RefreshCw :class="{ 'zd-spin': refreshing }" />
           </Button>
         </template>
       </MobilePageHeader>
@@ -361,67 +355,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.zd-proxies-header {
-  min-width: 0;
-  align-items: center;
-  gap: 8px;
-}
-
-.zd-proxies-header :deep(.zd-mobile-page-heading) {
-  flex: 1;
-  gap: 8px;
-}
-
-.zd-proxies-header :deep(.zd-mobile-page-title) {
-  font-size: 18px;
-  line-height: 22px;
-}
-
-.zd-proxies-header :deep(.zd-mobile-page-subtitle) {
-  margin-top: 1px;
-  font-size: 11px;
-  line-height: 15px;
-}
-
-.zd-proxies-header :deep(.zd-mobile-page-actions) {
-  gap: 6px;
-}
-
-.zd-proxies-header .zd-mobile-pill {
-  padding-inline: 6px;
-}
-
-.zd-proxies-header :deep(.zd-mobile-page-mark),
-.zd-proxies-refresh {
-  width: 36px;
-  height: 36px;
-}
-
-.zd-proxies-refresh {
-  position: relative;
-  border: 1px solid var(--zd-border);
-  border-radius: var(--zinc-control);
-  color: var(--zd-text-2);
-  background: var(--zd-glass);
-  box-shadow: none;
-}
-
-/* Keep the refresh target at 44px around the compact button. */
-.zd-proxies-refresh::after {
-  position: absolute;
-  inset: -5px;
-  content: '';
-}
-
-.zd-proxies-refresh svg {
-  width: 17px;
-  height: 17px;
-}
-
-.zd-proxies-refresh svg.is-spinning {
-  animation: zd-proxies-spin 0.8s linear infinite;
-}
-
 .zd-proxies-section {
   display: flex;
   min-width: 0;
@@ -486,17 +419,5 @@ onMounted(() => {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px 10px;
   align-items: start;
-}
-
-@keyframes zd-proxies-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .zd-proxies-refresh svg.is-spinning {
-    animation-duration: 0.01ms;
-  }
 }
 </style>
