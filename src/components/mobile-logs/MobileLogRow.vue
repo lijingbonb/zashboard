@@ -2,12 +2,13 @@
 import { LOG_LEVEL } from '@/constant'
 import type { LogWithSeq } from '@/types'
 import { computed } from 'vue'
-import { getLogConnection } from './logs'
+import { getLogConnection, getLogHost } from './logs'
 
 type LogTone = 'good' | 'violet' | 'info' | 'medium' | 'high'
 
 const props = defineProps<{
   log: LogWithSeq
+  nested?: boolean
 }>()
 
 const levelMeta = computed<{ label: string; tone?: LogTone }>(() => {
@@ -36,13 +37,27 @@ const levelMeta = computed<{ label: string; tone?: LogTone }>(() => {
 const seqLabel = computed(() => `#${String(props.log.seq).padStart(3, '0')}`)
 
 const connection = computed(() => getLogConnection(props.log))
+const host = computed(() => (props.nested ? getLogHost(props.log) : ''))
+const body = computed(() => {
+  const text = connection.value?.details ?? (props.log.payload || '—')
+  // Only omit a verbatim title. Keep ports, rules and policy chains intact.
+  return host.value && text.trim().toLowerCase() === host.value ? '' : text
+})
 </script>
 
 <template>
   <article
     class="zd-log-row"
+    :class="{ 'is-nested': nested }"
     :data-tone="levelMeta.tone"
   >
+    <div
+      v-if="nested"
+      class="zd-log-title"
+    >
+      <strong>{{ host || '其他日志' }}</strong>
+      <span class="zd-log-time zd-mobile-numeric">{{ log.time }}</span>
+    </div>
     <header class="zd-log-row-head">
       <div class="zd-log-row-tags">
         <span class="zd-log-seq zd-mobile-numeric">{{ seqLabel }}</span>
@@ -66,14 +81,20 @@ const connection = computed(() => getLogConnection(props.log))
           <span class="zd-log-network">{{ connection.network }}</span>
         </template>
       </div>
-      <span class="zd-log-time zd-mobile-numeric">{{ log.time }}</span>
+      <span
+        v-if="!nested"
+        class="zd-log-time zd-mobile-numeric"
+      >
+        {{ log.time }}
+      </span>
     </header>
 
     <p
+      v-if="body"
       class="zd-log-payload"
       :class="{ 'is-empty': !log.payload }"
     >
-      {{ connection?.details ?? (log.payload || '—') }}
+      {{ body }}
     </p>
   </article>
 </template>
@@ -170,14 +191,30 @@ const connection = computed(() => getLogConnection(props.log))
 }
 
 .zd-log-row.is-nested {
-  margin-inline: 10px;
-  padding: 10px 0 12px;
+  padding: 10px 10px 12px;
   border: 0;
-  border-top: 1px solid var(--zd-divider);
-  border-radius: 0;
-  background: transparent;
+  background: var(--zd-inset);
   box-shadow: none;
   font-weight: 600;
+}
+
+.zd-log-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--zd-divider);
+  font-size: 11.5px;
+  line-height: 18px;
+}
+
+.zd-log-title strong {
+  min-width: 0;
+  color: var(--zd-text);
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
 }
 
 .is-nested .zd-log-row-head {
@@ -191,17 +228,16 @@ const connection = computed(() => getLogConnection(props.log))
   flex-wrap: wrap;
 }
 
-/* The process name is already the title of the enclosing card. */
-.is-nested .zd-log-source:has(.zd-log-process) {
-  display: none;
+.is-nested .zd-log-source {
+  flex: 1 1 0;
+}
+
+.is-nested .zd-log-process {
+  font-size: 12px;
 }
 
 .is-nested .zd-mobile-pill {
   background: var(--zd-glass);
-}
-
-.is-nested .zd-log-time {
-  margin-inline-start: auto;
 }
 
 .is-nested .zd-log-payload {

@@ -100,27 +100,30 @@ const hostPatterns = [
   /^\[Rule\]\s+evaluate\s+(\S+)/i,
 ]
 
-const parseSearchHost = (payload: string) => {
+const parseLogHost = (payload: string) => {
   for (const pattern of hostPatterns) {
     const value = payload.match(pattern)?.[1]
     if (!value) continue
     const host = normalizeHost(value)
     if (host) return host.toLowerCase()
   }
-  return '其他 / 无域名'
+  return ''
 }
 
-const searchHosts = new WeakMap<LogWithSeq, string>()
+const logHosts = new WeakMap<LogWithSeq, string>()
 
-export const matchesLogGroup = (log: LogWithSeq, keyword: string) => {
-  if ((processName(log) || SYSTEM_PROCESS).toLowerCase().includes(keyword)) return true
-  let host = searchHosts.get(log)
-  if (host === undefined) {
-    host = parseSearchHost(log.payload)
-    searchHosts.set(log, host)
-  }
-  return host.includes(keyword)
+// The title belongs to one log. It never affects its process, key or position.
+export const getLogHost = (log: LogWithSeq) => {
+  const cached = logHosts.get(log)
+  if (cached !== undefined) return cached
+  const host = parseLogHost(log.payload)
+  logHosts.set(log, host)
+  return host
 }
+
+export const matchesLogGroup = (log: LogWithSeq, keyword: string) =>
+  (processName(log) || SYSTEM_PROCESS).toLowerCase().includes(keyword) ||
+  (getLogHost(log) || '其他 / 无域名').includes(keyword)
 
 export type LogProcessGroup = {
   key: string

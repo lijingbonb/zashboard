@@ -112,16 +112,14 @@ const expandLatest = () => {
 const groupedRows = computed(() => {
   const items: LogItem[] = []
   const processEnds = new Set<LogItem>()
-  const firstLogs = new Set<LogWithSeq>()
   for (const process of processGroups.value) {
     items.push(process)
     if (isExpanded(process)) {
-      firstLogs.add(process.logs[0])
       for (const log of process.logs) items.push(log)
     }
     processEnds.add(items[items.length - 1])
   }
-  return { items, processEnds, firstLogs }
+  return { items, processEnds }
 })
 const listItems = computed<LogItem[]>(() =>
   byProcess.value ? groupedRows.value.items : filteredLogs.value,
@@ -437,13 +435,12 @@ watch(logs, (batch) => {
           :class="{
             'is-process-start': !('seq' in item),
             'is-process-end': groupedRows.processEnds.has(item),
-            'is-log-start': 'seq' in item && groupedRows.firstLogs.has(item),
           }"
         >
           <div class="zd-log-tree-content">
             <MobileLogRow
               v-if="'seq' in item"
-              class="is-nested"
+              nested
               :log="item"
             />
             <MobileLogProcessHeader
@@ -647,6 +644,7 @@ watch(logs, (batch) => {
 
 .zd-log-tree-row:not(.is-process-start) {
   padding-inline: var(--tree-indent) 12px;
+  padding-bottom: var(--tree-gap);
 }
 
 .zd-log-tree-row:not(.is-process-start)::before {
@@ -664,16 +662,6 @@ watch(logs, (batch) => {
 
 .zd-log-tree-row:not(.is-process-start) .zd-log-tree-content {
   position: relative;
-  background: var(--zd-inset);
-}
-
-.is-log-start .zd-log-tree-content {
-  border-top-left-radius: var(--zinc-radius);
-  border-top-right-radius: var(--zinc-radius);
-}
-
-.is-log-start .zd-log-row.is-nested {
-  border-top: 0;
 }
 
 .zd-log-tree-row:not(.is-process-start) .zd-log-tree-content::before {
@@ -684,15 +672,6 @@ watch(logs, (batch) => {
   height: 1px;
   background: var(--zd-border);
   content: '';
-}
-
-.zd-log-tree-row.is-process-end:not(.is-process-start) {
-  padding-bottom: var(--tree-gap);
-}
-
-.is-process-end .zd-log-tree-content {
-  border-bottom-right-radius: var(--zinc-radius);
-  border-bottom-left-radius: var(--zinc-radius);
 }
 
 .zd-log-jump {
