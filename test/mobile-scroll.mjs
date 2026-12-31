@@ -54,14 +54,17 @@ const mock = await createMockServer({
   fixture: {
     logTemplates: [
       { type: 'info', payload: '[TCP] dial example.com --> DIRECT' },
-      { type: 'info', payload: '[TCP] 192.168.100.201:54321(app) -->   a.io:443 match GeoIP(CN)' },
+      {
+        type: 'warning',
+        payload: '[TCP] 192.168.100.201:54321(app) -->   a.io:443 match GeoIP(CN)',
+      },
       {
         type: 'info',
         payload: `[TCP] [::1]:49888 (by.apreleteam.gram, uid=10654) --> ${telegramDetails}`,
       },
       { type: 'info', payload: '[TCP] mihomo --> 223.5.5.5:443 using DIRECT' },
       { type: 'info', payload: `[UDP] [::1]:5353 (${longProcess}) --> dns.test:53 using DIRECT` },
-      { type: 'info', payload: noProcess },
+      { type: 'error', payload: noProcess },
       {
         type: 'debug',
         payload: `[TCP] {sourceIP}:{sourcePort}(app) --> long-payload: ${'example'.repeat(32)}`,
@@ -423,7 +426,9 @@ const run = async () => {
     const layout = await evaluate(`(() => {
       const controls = document.querySelector('.zd-rules-controls')
       const rect = controls.getBoundingClientRect()
+      const outer = getComputedStyle(controls)
       const search = controls.querySelector('.zd-mobile-search')
+      const field = search.getBoundingClientRect()
       const input = search.querySelector('input[type="search"]')
       const page = document.querySelector('${scroller}')
       const cards = [...page.querySelectorAll('${cardSelector}')]
@@ -431,8 +436,9 @@ const run = async () => {
       const first = cards[0].getBoundingClientRect()
       return {
         controlsLeft: rect.left,
-        controlsHeight: rect.height,
-        searchHeight: search.getBoundingClientRect().height,
+        outer: [outer.borderWidth, outer.padding, outer.backgroundColor, outer.boxShadow],
+        searchBox: [field.height, getComputedStyle(search).borderWidth, field.width === first.width],
+        searchFont: [getComputedStyle(input).fontSize, getComputedStyle(input, '::placeholder').fontSize],
         searchOnly: search.matches(':only-child') && controls.querySelectorAll('input, button').length === 1,
         placeholder: input.placeholder,
         ariaLabel: input.getAttribute('aria-label'),
@@ -456,8 +462,9 @@ const run = async () => {
     assert.ok(layout.searchOnly, `${width}px: 搜索卡内有多余控件`)
     assert.equal(layout.placeholder, '搜索类型、匹配内容或策略')
     assert.equal(layout.ariaLabel, '搜索规则')
-    assert.equal(layout.searchHeight, 36)
-    assert.equal(layout.controlsHeight, 48)
+    assert.deepEqual(layout.outer, ['0px', '0px', 'rgba(0, 0, 0, 0)', 'none'])
+    assert.deepEqual(layout.searchBox, [36, '1px', true])
+    assert.deepEqual(layout.searchFont, ['16px', '16px'])
     assert.ok(layout.controlsFit, `${width}px ${cardSelector} 搜索卡横向溢出`)
     assert.ok(Math.abs(layout.cardLeft - layout.controlsLeft) <= 1)
     assert.ok(layout.compact, `${cardSelector} 不是紧凑横条或操作区挤压正文`)
@@ -509,6 +516,18 @@ const run = async () => {
     assert.ok(await evaluate(`document.querySelector('.zd-rule-card .zd-rule-update') !== null`))
     await searchRules('  dstPORT  ')
     assert.deepEqual(await positions('.zd-rule-card'), ['#10', '#11'])
+    assert.ok(
+      await evaluate(`(() => {
+        const search = document.querySelector('.zd-rules-controls .zd-mobile-search')
+        const center = el => {
+          const r = el.getBoundingClientRect()
+          return r.top + r.height / 2
+        }
+        return ['.zd-mobile-search-icon', 'input', '.zd-mobile-search-clear', '.zd-mobile-search-clear svg']
+          .every(selector => Math.abs(center(search.querySelector(selector)) - center(search)) <= 1)
+      })()`),
+      `${width}px: 搜索框内容未垂直居中`,
+    )
     await searchRules('site-599.')
     assert.deepEqual(await positions('.zd-rule-card'), ['#599'])
     await searchRules('group-005')
@@ -603,10 +622,84 @@ const run = async () => {
   const jumpVisible = `document.querySelector('.zd-log-jump') !== null`
   const logTop = `document.querySelector('${scroller}').scrollTop`
   assert.ok(await evaluate(`${logTop} === 0 && ${following} && !(${jumpVisible})`))
+  const touch = (type, point, timestamp) =>
+    call('Input.dispatchTouchEvent', { type, touchPoints: point ? [point] : [], timestamp })
+  const levelStrip = '.zd-logs-level [role="tablist"]'
+  const checkLogLevels = async (width) => {
+    await until(`!document.querySelector('${levelStrip}').getAnimations({ subtree: true }).length`)
+    const layout = await evaluate(`(() => {
+      const strip = document.querySelector('${levelStrip}')
+      const tabs = [...strip.children]
+      const active = tabs.find(el => el.ariaSelected === 'true')
+      const css = getComputedStyle(strip)
+      const selected = getComputedStyle(active)
+      const bounds = strip.getBoundingClientRect()
+      return {
+        labels: tabs.map(el => el.textContent),
+        selected: tabs.filter(el => el.ariaSelected === 'true').map(el => el.textContent),
+        strip: [bounds.height, css.borderRadius, css.gap, css.overflowX],
+        active: [selected.borderRadius, selected.boxShadow],
+        distinct: selected.backgroundColor !== css.backgroundColor &&
+          selected.color !== getComputedStyle(tabs[0]).color,
+        compact: tabs.every(el => {
+          const r = el.getBoundingClientRect()
+          const x = r.left + r.width / 2
+          return r.height === 24 && getComputedStyle(el).fontSize === '11px' &&
+            r.top === bounds.top + 2 && r.left >= bounds.left && r.right <= bounds.right &&
+            el.scrollWidth <= el.clientWidth && [bounds.top + 1, bounds.bottom - 1].every(y =>
+              el.contains(document.elementFromPoint(x, y)))
+        }),
+      }
+    })()`)
+    assert.deepEqual(layout.labels, ['DEBUG', 'INFO', 'WARN', 'ERROR', 'SILENT'])
+    assert.deepEqual(layout.selected, ['INFO'])
+    assert.deepEqual(layout.strip, [28, '6px', '2px', 'auto'])
+    assert.deepEqual(layout.active, ['4px', 'none'])
+    assert.ok(
+      layout.distinct && layout.compact,
+      `${width}px 日志等级条异常: ${JSON.stringify(layout)}`,
+    )
+
+    // Where the labels outgrow the available width, the strip must scroll independently.
+    assert.ok(
+      await evaluate(`(() => {
+        const strip = document.querySelector('${levelStrip}')
+        strip.style.maxWidth = '190px'
+        strip.scrollLeft = strip.scrollWidth
+        const last = strip.lastElementChild.getBoundingClientRect()
+        const visible = strip.scrollLeft > 0 && last.right <= strip.getBoundingClientRect().right + 1
+        strip.style.removeProperty('max-width')
+        strip.scrollLeft = 0
+        return visible
+      })()`),
+      `${width}px: 日志等级条无法横滚至末项`,
+    )
+    for (const [level, expected] of [
+      ['WARN', ['ERROR', 'WARN']],
+      ['ERROR', ['ERROR']],
+      ['SILENT', []],
+      ['INFO', ['ERROR', 'INFO', 'WARN']],
+    ]) {
+      const point = await evaluate(`(() => {
+        const tab = [...document.querySelector('${levelStrip}').children].find(el => el.textContent === '${level}')
+        const r = tab.getBoundingClientRect()
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+      })()`)
+      await touch('touchStart', point)
+      await touch('touchEnd')
+      await until(`document.querySelector('${levelStrip} [aria-selected="true"]')?.textContent === '${level}' &&
+        document.querySelector('${expected.length ? '.zd-log-row' : '.zd-logs-results .zd-mobile-empty'}')`)
+      const visible =
+        await evaluate(`Array.from(document.querySelectorAll('.zd-log-row .zd-mobile-pill'),
+        el => el.textContent)`)
+      assert.deepEqual([...new Set(visible)].sort(), expected, `${width}px: ${level} 筛选错误`)
+    }
+  }
   for (const [width, height] of sizes) {
     await setViewport(width, height)
     const rows = await evaluate(`Array.from(document.querySelectorAll('.zd-log-row'), row => {
-      const level = row.querySelector('.zd-mobile-pill').getBoundingClientRect()
+      const pill = row.querySelector('.zd-mobile-pill')
+      const level = pill.getBoundingClientRect()
       const source = row.querySelector('.zd-log-source')
       const text = row.querySelector('.zd-log-source-text')
       const network = row.querySelector('.zd-log-network')
@@ -619,12 +712,15 @@ const run = async () => {
       }
       return {
         source: source?.textContent, network: network?.textContent, body: body.textContent,
-        fits: sameLine(time) && fontSize(time) === '10.5px' &&
+        fits: sameLine(time) && fontSize(time) === '11.5px' && fontSize(pill) === '11.5px' &&
+          fontSize(row.querySelector('.zd-log-seq')) === '11px' && fontSize(body) === '12.5px' &&
+          getComputedStyle(body).lineHeight === '17px' &&
           row.querySelector('.zd-log-row-head').offsetHeight === 20 &&
           row.offsetHeight === 40 + body.offsetHeight &&
           (!source || (sameLine(source) && sameLine(network) &&
-            fontSize(network) === '10.5px' &&
-            fontSize(text) === (source.textContent === text.textContent ? '11.5px' : '10.5px') &&
+            fontSize(network) === '11.5px' &&
+            fontSize(text) === (source.textContent === text.textContent ? '12.5px' : '11.5px') &&
+            getComputedStyle(text).whiteSpace === 'nowrap' && getComputedStyle(text).textOverflow === 'ellipsis' &&
             source.scrollWidth <= source.clientWidth && text.clientWidth > 0 &&
             (text.scrollWidth <= text.clientWidth || getComputedStyle(text).overflowX === 'auto') &&
             source.getBoundingClientRect().right <= network.getBoundingClientRect().left &&
@@ -654,6 +750,19 @@ const run = async () => {
         `${width}px: 日志来源或正文不符 ${source}`,
       )
     }
+    assert.ok(
+      await evaluate(`(() => {
+        const text = [...document.querySelectorAll('.zd-log-process')].find(el => el.textContent === '${longProcess}')
+        const time = text.closest('.zd-log-row').querySelector('.zd-log-time')
+        const left = time.getBoundingClientRect().left
+        text.scrollLeft = text.scrollWidth
+        const scrolled = text.scrollLeft > 0 && time.getBoundingClientRect().left === left
+        text.scrollLeft = 0
+        return scrolled
+      })()`),
+      `${width}px: 长进程名无法独立横滚`,
+    )
+    await checkLogLevels(width)
   }
   await benchmark('日志', '.zd-log-row')
   await scroll(0.5)
@@ -676,8 +785,6 @@ const run = async () => {
   assert.ok(after.scroll > before.scroll, '没有观察到日志插入')
   assert.equal(after.seq, before.seq, '阅读的日志变了')
   assert.ok(Math.abs(after.offset - before.offset) <= 1, '日志锚点漂移')
-  const touch = (type, point, timestamp) =>
-    call('Input.dispatchTouchEvent', { type, touchPoints: point ? [point] : [], timestamp })
   const checkLogTop = async (width, from, tap = true) => {
     const label = `${width}px ${from}`
     const before = await evaluate(logTop)

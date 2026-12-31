@@ -1,4 +1,33 @@
-# HANDOFF · 规则页顶部只保留搜索框，320/390 回归通过（2026-12-31，最新）
+# HANDOFF · 规则搜索单层边框、日志字号和紧凑等级条，320/390 回归通过（2026-12-31，最新）
+
+## 1. 当前总目标与验收标准
+
+手机规则搜索去掉外卡，放大占位和输入文字。日志各字段字号整体放大一档，等级条改为紧凑分段控件。保留搜索、卡片顺序、日志密度、默认 INFO、触摸筛选和横滚。其他页面及业务逻辑不改。
+
+## 2. 已完成改动清单
+
+- `src/views/MobileRulesPage.vue`：移除包裹 `MobileSearchField` 的卡片，将 `.zd-rules-controls` 移到原 `MobileReveal`。搜索框与列表同宽，高 36px，只有自身的 1px 边框；占位和输入从 14px 调至 16px。保留中文占位、清空和规则集在规则列表下方的顺序。
+- `src/components/mobile-logs/MobileLogRow.vue`：仅调整样式。进程名和正文（含规则、域名）12.5px，等级、地址、协议和时间 11.5px，序号 11px。头行单行，长进程名或地址可省略并独立横滚。保留 20px 头行、17px 正文行高、57px 单行日志卡片及长正文完整换行。
+- `src/views/MobileLogsPage.vue`：仅在 `.zd-logs-level` 内调整共享筛选组件样式。等级条高 28px，内边距和间隔 2px，分段高 24px，字号 11px，外/内圆角 6/4px。保留主题选中色和细边框，去掉选中阴影，伪元素将点按范围扩至整条高度。原生横滚和点击逻辑不变。
+- `test/mobile-scroll.mjs`：增加搜索框单层边框、对齐和字号检查；核对日志计算字号、长进程横滚、等级条几何和上下边缘命中。用 WARN、ERROR 样例验证触摸切换、SILENT 空态和恢复 INFO，保留 DEBUG 长正文、阅读锚点和回到最新等测试。
+- `HANDOFF.md`：本次记录。起始基线 `main` 的 `858a745`，工作区干净。
+
+## 3. 已运行验证与真实结果
+
+- `npm.cmd run build -- --logLevel error`、`npm.cmd run type-check`、上述三个 Vue 文件和 `test/mobile-scroll.mjs` 的 Prettier `--check`、ESLint 均通过。`git diff --check` 通过，仅有 LF/CRLF 提示。
+- Windows PowerShell 设置 `$env:CHROME_BIN = 'C:\Program Files\Google\Chrome\Application\chrome.exe'` 后运行 `node test/mobile-scroll.mjs` 和 `node test/mobile-navigation.mjs`，均退出 0。320×568、390×844 两档滚动、顶栏、筛选、滑动、路由、底栏回归均通过。两档五项等级均完整显示，另在测试中临时缩窄等级条至 190px 验证可横滚至末项。使用系统 Chrome 移动触摸模拟、DPR 2、本地模拟后端，未使用真机或真实后端。
+
+## 4. 未完成事项与下一步第一条指令
+
+开发和验证已完成，按要求停下等待验收。新会话先核对最新反馈及 `git status --short --branch`，无需重复实施。未暂存、提交或推送。
+
+## 5. 关键约束与已排雷结论
+
+下方旧记录的 48px 搜索外卡及原日志字号已失效。单行省略与横滑用于日志头行的进程名或来源地址；原正文使用 `pre-wrap`，长内容按需增高。未改共享组件、主题、规则与日志数据处理、等级订阅或页面布局顺序。
+
+---
+
+# 历史记录 · 规则页顶部只保留搜索框，320/390 回归通过（2026-12-31）
 
 ## 1. 当前总目标与验收标准
 

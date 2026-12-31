@@ -223,14 +223,15 @@ onMounted(() => {
       </MobilePageHeader>
     </MobileReveal>
 
-    <MobileReveal :index="1">
-      <section class="zd-mobile-card zd-rules-controls">
-        <MobileSearchField
-          v-model="query"
-          placeholder="搜索类型、匹配内容或策略"
-          aria-label="搜索规则"
-        />
-      </section>
+    <MobileReveal
+      :index="1"
+      class="zd-rules-controls"
+    >
+      <MobileSearchField
+        v-model="query"
+        placeholder="搜索类型、匹配内容或策略"
+        aria-label="搜索规则"
+      />
     </MobileReveal>
 
     <template v-if="filteredRuleEntries.length || !filteredProviderEntries.length">
@@ -450,30 +451,17 @@ onMounted(() => {
 }
 
 .zd-rules-results :deep(.zd-rule-update:active),
-.zd-rules-results :deep(.zd-mobile-button-soft:active),
-.zd-rules-controls :deep(.zd-mobile-search-clear:active) {
+.zd-rules-results :deep(.zd-mobile-button-soft:active) {
   background: var(--zd-muted);
 }
 
-.zd-rules-controls {
-  padding: 5px 14px;
-}
-
 .zd-rules-controls :deep(.zd-mobile-search) {
-  min-width: 0;
   min-height: 36px;
-  border-radius: 6px;
   box-shadow: none;
 }
 
-.zd-rules-controls :deep(.zd-mobile-search:focus-within) {
-  border-color: var(--zd-primary);
-  box-shadow: 0 0 0 2px var(--zd-border);
-}
-
-.zd-rules-controls :deep(.zd-mobile-search-clear) {
-  border-radius: 6px;
-  background: transparent;
+.zd-rules-controls :deep(.zd-mobile-search-input) {
+  font-size: 16px;
 }
 
 /* Keep the update button's full touch target. */

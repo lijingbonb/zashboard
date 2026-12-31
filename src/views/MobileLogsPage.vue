@@ -348,16 +348,6 @@ watch(query, resetFollow)
   border-radius: var(--zinc-control);
 }
 
-.zd-logs-controls :deep(.zd-mobile-chip-scroll) {
-  margin-inline: 0;
-  padding: 0;
-}
-
-.zd-logs-controls :deep(.zd-mobile-chip) {
-  min-height: 34px;
-  padding-inline: 10px;
-}
-
 .zd-logs-topline {
   display: flex;
   min-width: 0;
@@ -415,10 +405,37 @@ watch(query, resetFollow)
 }
 
 .zd-logs-level {
-  display: flex;
   min-width: 0;
-  flex-direction: column;
-  gap: 0;
+}
+
+.zd-logs-level :deep(.zd-mobile-chip-scroll) {
+  gap: 2px;
+  margin-inline: 0;
+  padding: 2px;
+  border-radius: var(--zinc-control);
+  scroll-padding-inline: 2px;
+}
+
+.zd-logs-level :deep(.zd-mobile-chip) {
+  position: relative;
+  min-height: 24px;
+  flex: 1 0 auto;
+  justify-content: center;
+  padding-inline: 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Include the inset above and below each segment in its tap target. */
+.zd-logs-level :deep(.zd-mobile-chip::after) {
+  position: absolute;
+  inset: -3px 0;
+  content: '';
+}
+
+.zd-logs-level :deep(.zd-mobile-chip.is-active) {
+  box-shadow: none;
 }
 
 .zd-logs-actions {

@@ -124,6 +124,9 @@ const connection = computed(() => {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  font-size: 11.5px;
+  line-height: 15px;
+  white-space: nowrap;
 }
 
 .zd-log-row-tags {
@@ -131,36 +134,35 @@ const connection = computed(() => {
   min-width: 0;
   align-items: center;
   gap: 6px;
-  font-size: 10.5px;
-  line-height: 15px;
 }
 
 .zd-log-row-tags .zd-mobile-pill {
   min-height: 20px;
   padding-inline: 6px;
+  font-size: inherit;
   font-weight: inherit;
 }
 
 .zd-log-seq {
   color: var(--zd-text-3);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .zd-log-source {
   display: inline-flex;
   min-width: 0;
-  white-space: nowrap;
 }
 
 /* Only the process name or address scrolls; the protocol and time stay visible. */
 .zd-log-source-text {
   min-width: 0;
   overflow-x: auto;
+  text-overflow: ellipsis;
   scrollbar-width: none;
 }
 
 .zd-log-process {
-  font-size: 11.5px;
+  font-size: 12.5px;
 }
 
 .zd-log-network {
@@ -170,15 +172,13 @@ const connection = computed(() => {
 .zd-log-time {
   flex: 0 0 auto;
   color: var(--zd-text-3);
-  font-size: 10.5px;
-  line-height: 15px;
 }
 
 .zd-log-payload {
   margin: 3px 0 0;
   color: var(--zd-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
-  font-size: 11.5px;
+  font-size: 12.5px;
   line-height: 17px;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
