@@ -33,6 +33,24 @@ const levelMeta = computed<{ label: string; tone?: LogTone }>(() => {
   }
 })
 const seqLabel = computed(() => `#${String(props.log.seq).padStart(3, '0')}`)
+
+// Clash puts the source first. Leave the process, destination and routing
+// decision together, including any extra details supplied by the backend.
+const connection = computed(() => {
+  const match = props.log.payload.match(
+    /^\[(TCP|UDP)\]\s+((?:\d{1,3}\.){3}\d{1,3}|\[[^\]]+\])(?:\s+(\([^)]+\))\s*)?:(\d{1,5})(?=[\s(])/i,
+  )
+  if (!match) return
+  const [prefix, network, ip, label, port] = match
+  const details = props.log.payload.slice(prefix.length).trimStart()
+  if (!details) return
+  return {
+    ip,
+    port,
+    network,
+    details: label ? `${label} ${details}` : details,
+  }
+})
 </script>
 
 <template>
@@ -49,6 +67,18 @@ const seqLabel = computed(() => `#${String(props.log.seq).padStart(3, '0')}`)
         >
           {{ levelMeta.label }}
         </span>
+        <template v-if="connection">
+          <span class="zd-log-source zd-mobile-numeric">
+            <span
+              class="zd-log-ip"
+              :title="connection.ip"
+            >
+              {{ connection.ip }}
+            </span>
+            <span>:{{ connection.port }}</span>
+          </span>
+          <span class="zd-log-network">{{ connection.network }}</span>
+        </template>
       </div>
       <span class="zd-log-time zd-mobile-numeric">{{ log.time }}</span>
     </header>
@@ -57,7 +87,7 @@ const seqLabel = computed(() => `#${String(props.log.seq).padStart(3, '0')}`)
       class="zd-log-payload"
       :class="{ 'is-empty': !log.payload }"
     >
-      {{ log.payload || '—' }}
+      {{ connection?.details ?? (log.payload || '—') }}
     </p>
   </article>
 </template>
@@ -95,7 +125,9 @@ const seqLabel = computed(() => `#${String(props.log.seq).padStart(3, '0')}`)
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  font-size: 10.5px;
+  line-height: 15px;
 }
 
 .zd-log-row-tags .zd-mobile-pill {
@@ -107,7 +139,22 @@ const seqLabel = computed(() => `#${String(props.log.seq).padStart(3, '0')}`)
 .zd-log-seq {
   color: var(--zd-text-3);
   font-size: 10px;
-  line-height: 15px;
+}
+
+.zd-log-source {
+  display: inline-flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+/* Let long IPv6 addresses scroll without pushing the port or protocol off the row. */
+.zd-log-ip {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.zd-log-network {
+  color: var(--zd-text-2);
 }
 
 .zd-log-time {

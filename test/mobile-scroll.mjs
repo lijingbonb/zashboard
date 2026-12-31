@@ -49,7 +49,16 @@ const mock = await createMockServer({
   fixture: {
     logTemplates: [
       { type: 'info', payload: '[TCP] dial example.com --> DIRECT' },
-      { type: 'debug', payload: `long-payload: ${'example'.repeat(32)}` },
+      { type: 'info', payload: '[TCP] 192.168.100.201:54321(app) --> a.io:443 match GeoIP(CN)' },
+      {
+        type: 'info',
+        payload:
+          '[UDP] [2001:db8:1234:5678:abcd:1234:5678:abcd]:5353 (dns) --> dns.test:53 using DIRECT',
+      },
+      {
+        type: 'debug',
+        payload: `[TCP] {sourceIP}:{sourcePort}(app) --> long-payload: ${'example'.repeat(32)}`,
+      },
     ],
   },
   logs: 1500,
@@ -537,6 +546,62 @@ const run = async () => {
   const following = `document.querySelector('.zd-logs-follow [role="switch"]').getAttribute('aria-checked') === 'true'`
   const jumpVisible = `document.querySelector('.zd-log-jump') !== null`
   assert.ok(await evaluate(following))
+  const sizes = [
+    [320, 568],
+    [viewport.width, viewport.height],
+  ]
+  const setLogViewport = async (width, height) => {
+    await call('Emulation.setDeviceMetricsOverride', {
+      width,
+      height,
+      mobile: true,
+      deviceScaleFactor: 2,
+    })
+    await until(`innerWidth === ${width}`)
+  }
+  for (const [width, height] of sizes) {
+    await setLogViewport(width, height)
+    const rows = await evaluate(`Array.from(document.querySelectorAll('.zd-log-row'), row => {
+      const level = row.querySelector('.zd-mobile-pill').getBoundingClientRect()
+      const source = row.querySelector('.zd-log-source')
+      const ip = row.querySelector('.zd-log-ip')
+      const network = row.querySelector('.zd-log-network')
+      const body = row.querySelector('.zd-log-payload')
+      const sameLine = el => {
+        const rect = el.getBoundingClientRect()
+        return rect.top >= level.top && rect.bottom <= level.bottom && rect.left >= level.right
+      }
+      return {
+        source: source?.textContent, network: network?.textContent, body: body.textContent,
+        fits: (!source || (sameLine(source) && sameLine(network) &&
+          source.scrollWidth <= source.clientWidth &&
+          (ip.scrollWidth <= ip.clientWidth || getComputedStyle(ip).overflowX === 'auto') &&
+          source.getBoundingClientRect().right <= network.getBoundingClientRect().left)) &&
+          body.getBoundingClientRect().top >= level.bottom && row.scrollWidth <= row.clientWidth
+      }
+    })`)
+    assert.ok(
+      rows.every((row) => row.fits),
+      `${width}px: 日志头行错位或卡片溢出`,
+    )
+    assert.equal(
+      rows.find((row) => row.body.includes('dial example.com'))?.body,
+      '[TCP] dial example.com --> DIRECT',
+    )
+    for (const [network, source, body] of [
+      ['TCP', '192.168.100.201:54321', '(app) --> a.io:443 match GeoIP(CN)'],
+      [
+        'UDP',
+        '[2001:db8:1234:5678:abcd:1234:5678:abcd]:5353',
+        '(dns) --> dns.test:53 using DIRECT',
+      ],
+    ]) {
+      assert.deepEqual(
+        rows.find((row) => row.network === network),
+        { network, source, body, fits: true },
+      )
+    }
+  }
   await benchmark('日志', '.zd-log-row')
   await scroll(0.5)
   await until(`!(${following}) && ${jumpVisible}`)
@@ -558,17 +623,35 @@ const run = async () => {
   assert.ok(after.scroll > before.scroll, '没有观察到日志插入')
   assert.equal(after.seq, before.seq, '阅读的日志变了')
   assert.ok(Math.abs(after.offset - before.offset) <= 1, '日志锚点漂移')
-  const checkLogBottom = async (width) => {
-    await until(`!(${following}) && ${jumpVisible}`)
-    const remaining = `(() => {
+  const touch = (type, point) =>
+    call('Input.dispatchTouchEvent', { type, touchPoints: point ? [point] : [] })
+  const checkLogBottom = async (width, from = 'middle') => {
+    const tap = from !== 'middle'
+    await until(`${from === 'top' ? following : `!(${following})`} && ${jumpVisible}`)
+    const position = `(() => {
       const page = document.querySelector('${scroller}')
-      return page.scrollHeight - page.clientHeight - page.scrollTop
+      return { top: page.scrollTop, remaining: page.scrollHeight - page.clientHeight - page.scrollTop }
     })()`
-    const immediate = await evaluate(`(() => {
-      document.querySelector('.zd-log-jump').click()
-      return ${remaining}
-    })()`)
-    assert.ok(Math.abs(immediate) <= 1, `${width}px: 点击后距日志页底部还有 ${immediate}px`)
+    const before = await evaluate(position)
+    assert.ok(before.remaining > 1, `${width}px: 已在底部仍显示跳转按钮`)
+    if (tap) {
+      const point = await evaluate(`(() => {
+        const button = document.querySelector('.zd-log-jump')
+        const rect = button.getBoundingClientRect()
+        const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2
+        return button.contains(document.elementFromPoint(x, y)) ? { x, y } : null
+      })()`)
+      assert.ok(point, `${width}px: 点按位置未命中跳转按钮`)
+      await touch('touchStart', point)
+      await touch('touchEnd')
+    }
+    const immediate = await evaluate(
+      tap ? position : `(document.querySelector('.zd-log-jump').click(), ${position})`,
+    )
+    assert.ok(
+      immediate.top > before.top && Math.abs(immediate.remaining) <= 1,
+      `${width}px: 日志跳转失败 ${JSON.stringify({ before, immediate })}`,
+    )
     // Virtual rows can grow after measurement. Include the padding below the last row.
     await sleep(750)
     const result = await evaluate(`(() => {
@@ -581,7 +664,7 @@ const run = async () => {
       const payload = card.querySelector('.zd-log-payload')
       const navTop = document.querySelector('.zd-bottom-nav').getBoundingClientRect().top
       return {
-        remaining: ${remaining},
+        remaining: ${position}.remaining,
         atLast: Number(last.dataset.index) === count - 1,
         descending: seq(rows[0]) > seq(last),
         clear: last.getBoundingClientRect().bottom <= navTop && rect.top >= 0 && rect.bottom <= navTop,
@@ -610,7 +693,7 @@ const run = async () => {
   await scroll(0.5)
   await until(`!(${following}) && ${jumpVisible}`)
   await scroll(0)
-  await until(`${following} && !(${jumpVisible})`)
+  await until(`${following} && ${jumpVisible}`)
   const latestSeq = `Number(document.querySelector('.zd-logs-list [data-index="0"] .zd-log-seq').textContent.slice(1))`
   const previousSeq = await evaluate(latestSeq)
   await until(`${latestSeq} > ${previousSeq}`)
@@ -636,19 +719,22 @@ const run = async () => {
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })()`)
   await until(`Number(document.querySelector('.zd-logs-count').textContent.split('/')[0]) >= 40`)
-  for (const [width, height] of [
-    [320, 568],
-    [viewport.width, viewport.height],
-  ]) {
-    await call('Emulation.setDeviceMetricsOverride', {
-      width,
-      height,
-      mobile: true,
-      deviceScaleFactor: 2,
-    })
-    await until(`innerWidth === ${width}`)
+  for (const [width, height] of sizes) {
+    await setLogViewport(width, height)
     await scroll(0.5)
     await checkLogBottom(width)
+    await scroll(0)
+    await checkLogBottom(width, 'top')
+
+    // A tap during a fling may produce touchend without a synthetic click.
+    await scroll(0.25)
+    for (let i = 0; i <= 6; i++) {
+      await touch(i ? 'touchMove' : 'touchStart', { x: 100, y: height - 140 - i * 32 })
+      await sleep(14)
+    }
+    await touch('touchEnd')
+    await sleep(90)
+    await checkLogBottom(width, 'fling')
   }
   assert.deepEqual(await evaluate('window.errors'), [])
   console.log('移动滚动回归通过')

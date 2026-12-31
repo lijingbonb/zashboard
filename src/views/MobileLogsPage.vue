@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button'
 import { LOG_LEVEL } from '@/constant'
 import type { LogWithSeq } from '@/types'
 import { ArrowDownToLine, Download, Logs, Pause, Play, SearchX, Trash2 } from '@lucide/vue'
-import { useResizeObserver } from '@vueuse/core'
+import { useEventListener, useResizeObserver } from '@vueuse/core'
 import dayjs from 'dayjs'
 import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 
@@ -51,6 +51,7 @@ let page: HTMLElement | null = null
 const bottomTarget = ref<number | null>(null)
 const followLatest = ref(true)
 const showJumpToLatest = ref(false)
+let tapStart: Touch | undefined
 
 const normalizedQuery = computed(() => query.value.trim().toLowerCase())
 const levelOptions = computed<MobileFilterOption<string>[]>(() =>
@@ -83,42 +84,62 @@ const getLogListOffset = () => {
 
 const resetFollow = () => {
   // 搜索和切换级别时，首条日志已在视野内就保留控件的位置。
-  if (page && (showJumpToLatest.value || bottomTarget.value !== null)) {
-    page.scrollTop = getLogListOffset()
-  }
+  const offset = getLogListOffset()
+  if (page && page.scrollTop > offset + FOLLOW_THRESHOLD) page.scrollTop = offset
   bottomTarget.value = null
   followLatest.value = true
-  showJumpToLatest.value = false
 }
+
+const pageBottom = (el: HTMLElement) => el.scrollHeight - el.clientHeight
 
 const jumpToBottom = () => {
   if (!page) return
-  bottomTarget.value = page.scrollHeight - page.clientHeight
-  page.scrollTop = bottomTarget.value
+  bottomTarget.value = pageBottom(page)
+  if (page.scrollTop !== bottomTarget.value) page.scrollTop = bottomTarget.value
   followLatest.value = true
   showJumpToLatest.value = false
 }
 
-// Keep the last rows mounted on prepend and scroll as soon as Vue commits
-// the new height. ResizeObserver covers later measurements of wrapped rows.
+// During momentum scrolling Chrome can deliver a tap without a click.
+// Only a single-finger tap should trigger the jump, never a drag.
+const startJumpTap = (event: TouchEvent) => {
+  tapStart = event.touches.length === 1 ? event.touches[0] : undefined
+}
+
+const endJumpTap = (event: TouchEvent) => {
+  const start = tapStart
+  tapStart = undefined
+  const end = event.changedTouches[0]
+  if (!start || !end || end.identifier !== start.identifier || event.touches.length) return
+  if (Math.hypot(end.clientX - start.clientX, end.clientY - start.clientY) > 10) return
+  if (event.cancelable) event.preventDefault()
+  jumpToBottom()
+}
+
+// Resize, a new batch and the scroll event can arrive in any order. Before
+// pinning again, check whether the reader moved above both bottom positions.
 const syncBottom = () => {
-  if (bottomTarget.value !== null) jumpToBottom()
+  if (!page) return
+  const bottom = pageBottom(page)
+  if (bottomTarget.value !== null) {
+    if (page.scrollTop >= Math.min(bottomTarget.value, bottom) - 1) {
+      jumpToBottom()
+      return
+    }
+    bottomTarget.value = null
+  }
+  showJumpToLatest.value = bottom - page.scrollTop > 1
 }
 watch(filteredLogs, syncBottom, { flush: 'post' })
 useResizeObserver(logResults, syncBottom)
+useEventListener('resize', syncBottom)
 
 const handleScroll = () => {
-  if (!page) return
-  if (bottomTarget.value !== null) {
-    // Scroll can fire before ResizeObserver. Release only when the reader
-    // moves up past both the previous and the newly measured bottom.
-    const bottom = page.scrollHeight - page.clientHeight
-    if (page.scrollTop >= Math.min(bottomTarget.value, bottom) - 1) return
-    bottomTarget.value = null
+  syncBottom()
+  // Latest entries are at the top, but this button targets the page bottom.
+  if (page && bottomTarget.value === null) {
+    followLatest.value = page.scrollTop <= getLogListOffset() + FOLLOW_THRESHOLD
   }
-  const atLatest = page.scrollTop <= getLogListOffset() + FOLLOW_THRESHOLD
-  followLatest.value = atLatest
-  showJumpToLatest.value = !atLatest
 }
 
 const setFollowLatest = (value: boolean) => {
@@ -326,6 +347,9 @@ watch(query, resetFollow)
       v-if="filteredLogs.length && showJumpToLatest"
       type="button"
       class="zd-log-jump zd-mobile-button-primary"
+      @touchstart.passive="startJumpTap"
+      @touchcancel="tapStart = undefined"
+      @touchend="endJumpTap"
       @click="jumpToBottom"
     >
       <ArrowDownToLine class="size-3.5" />
