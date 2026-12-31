@@ -76,8 +76,8 @@ const indicatorTransition = computed(() =>
   display: grid;
   grid-template-columns: repeat(var(--nav-count), minmax(0, 1fr));
   width: calc(var(--zd-shell-width) - 2 * var(--zd-shell-inset));
-  height: 64px;
-  padding: 4px;
+  height: 56px;
+  padding: 0 4px;
   overflow: hidden;
   border: 1px solid var(--zd-border);
   border-radius: 30px;
