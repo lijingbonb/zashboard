@@ -34,22 +34,20 @@ const levelMeta = computed<{ label: string; tone?: LogTone }>(() => {
 })
 const seqLabel = computed(() => `#${String(props.log.seq).padStart(3, '0')}`)
 
-// Clash puts the source first. Leave the process, destination and routing
-// decision together, including any extra details supplied by the backend.
 const connection = computed(() => {
-  const match = props.log.payload.match(
-    /^\[(TCP|UDP)\]\s+((?:\d{1,3}\.){3}\d{1,3}|\[[^\]]+\])(?:\s+(\([^)]+\))\s*)?:(\d{1,5})(?=[\s(])/i,
+  const { payload } = props.log
+  const match = payload.match(
+    /^\[(TCP|UDP)\]\s+((?:\d{1,3}\.){3}\d{1,3}|\[[^\]]+\])(?:\s+\([^)]+\)\s*)?:(\d{1,5})(?=[\s(]|$)/i,
   )
   if (!match) return
-  const [prefix, network, ip, label, port] = match
-  const details = props.log.payload.slice(prefix.length).trimStart()
-  if (!details) return
-  return {
-    ip,
-    port,
-    network,
-    details: label ? `${label} ${details}` : details,
-  }
+  const [prefix, network, ip, port] = match
+
+  // Only lift a process immediately before the arrow. Parentheses in the
+  // destination or rule belong to the original message.
+  const process = payload.slice(prefix.length).match(/^\s*\(([^()]+)\)\s*(-->[\s\S]*)$/)
+  const name = process?.[1].replace(/(?:^|,)\s*uid\s*=\s*\d+\s*$/i, '').trim()
+  if (process && name) return { network, source: name, details: process[2] }
+  return { network, source: ip, port, details: payload }
 })
 </script>
 
@@ -70,12 +68,12 @@ const connection = computed(() => {
         <template v-if="connection">
           <span class="zd-log-source zd-mobile-numeric">
             <span
-              class="zd-log-ip"
-              :title="connection.ip"
+              class="zd-log-source-text"
+              :title="connection.source"
             >
-              {{ connection.ip }}
+              {{ connection.source }}
             </span>
-            <span>:{{ connection.port }}</span>
+            <span v-if="connection.port">:{{ connection.port }}</span>
           </span>
           <span class="zd-log-network">{{ connection.network }}</span>
         </template>
@@ -147,8 +145,9 @@ const connection = computed(() => {
   white-space: nowrap;
 }
 
-/* Let long IPv6 addresses scroll without pushing the port or protocol off the row. */
-.zd-log-ip {
+/* Only the process name or address scrolls; the protocol and time stay visible. */
+.zd-log-source-text {
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }

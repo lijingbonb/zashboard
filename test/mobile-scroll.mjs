@@ -42,6 +42,10 @@ const ruleProviders = Object.fromEntries(
   }),
 )
 Object.assign(rules[1], { type: 'RuleSet', payload: 'provider-1' })
+const telegramDetails =
+  '--> [2001:67c:4e8:f004::b]:443 match RuleSet(Telegram_IP) using Telegram[德国-02-便宜]'
+const longProcess = 'org.example.messaging.background.network.connection.service'
+const noProcess = '[UDP] [2001:db8:1234:5678:abcd:1234:5678:abcd]:5353 --> dns.test:53 using DIRECT'
 const mock = await createMockServer({
   nodes: panelBench ? 400 : 60,
   rules,
@@ -52,9 +56,10 @@ const mock = await createMockServer({
       { type: 'info', payload: '[TCP] 192.168.100.201:54321(app) --> a.io:443 match GeoIP(CN)' },
       {
         type: 'info',
-        payload:
-          '[UDP] [2001:db8:1234:5678:abcd:1234:5678:abcd]:5353 (dns) --> dns.test:53 using DIRECT',
+        payload: `[TCP] [::1]:49888 (by.apreleteam.gram, uid=10654) ${telegramDetails}`,
       },
+      { type: 'info', payload: `[UDP] [::1]:5353 (${longProcess}) --> dns.test:53 using DIRECT` },
+      { type: 'info', payload: noProcess },
       {
         type: 'debug',
         payload: `[TCP] {sourceIP}:{sourcePort}(app) --> long-payload: ${'example'.repeat(32)}`,
@@ -517,11 +522,12 @@ const run = async () => {
     const page = document.querySelector('${scroller}')
     const controls = document.querySelector('.zd-logs-controls')
     const list = document.querySelector('.zd-logs-list')
-    const rows = list.querySelectorAll('.zd-log-row')
+    const rows = [...list.querySelectorAll('.zd-log-row')]
     const first = rows[0].getBoundingClientRect()
+    const singleLine = rows.find(row => row.textContent.includes('dial example.com'))
     return {
       controlsHeight: controls.getBoundingClientRect().height,
-      rowHeight: first.height,
+      rowHeight: singleLine.getBoundingClientRect().height,
       headHeight: rows[0].querySelector('.zd-log-row-head').getBoundingClientRect().height,
       pillHeight: rows[0].querySelector('.zd-mobile-pill').getBoundingClientRect().height,
       gap: rows[1].getBoundingClientRect().top - first.bottom,
@@ -564,8 +570,9 @@ const run = async () => {
     const rows = await evaluate(`Array.from(document.querySelectorAll('.zd-log-row'), row => {
       const level = row.querySelector('.zd-mobile-pill').getBoundingClientRect()
       const source = row.querySelector('.zd-log-source')
-      const ip = row.querySelector('.zd-log-ip')
+      const text = row.querySelector('.zd-log-source-text')
       const network = row.querySelector('.zd-log-network')
+      const time = row.querySelector('.zd-log-time')
       const body = row.querySelector('.zd-log-payload')
       const sameLine = el => {
         const rect = el.getBoundingClientRect()
@@ -573,11 +580,14 @@ const run = async () => {
       }
       return {
         source: source?.textContent, network: network?.textContent, body: body.textContent,
-        fits: (!source || (sameLine(source) && sameLine(network) &&
-          source.scrollWidth <= source.clientWidth &&
-          (ip.scrollWidth <= ip.clientWidth || getComputedStyle(ip).overflowX === 'auto') &&
-          source.getBoundingClientRect().right <= network.getBoundingClientRect().left)) &&
-          body.getBoundingClientRect().top >= level.bottom && row.scrollWidth <= row.clientWidth
+        fits: sameLine(time) && row.querySelector('.zd-log-row-head').offsetHeight === 20 &&
+          (!source || (sameLine(source) && sameLine(network) &&
+            source.scrollWidth <= source.clientWidth && text.clientWidth > 0 &&
+            (text.scrollWidth <= text.clientWidth || getComputedStyle(text).overflowX === 'auto') &&
+            source.getBoundingClientRect().right <= network.getBoundingClientRect().left &&
+            network.getBoundingClientRect().right <= time.getBoundingClientRect().left)) &&
+          body.getBoundingClientRect().top >= level.bottom && body.scrollWidth <= body.clientWidth &&
+          body.scrollHeight <= body.clientHeight && row.scrollWidth <= row.clientWidth
       }
     })`)
     assert.ok(
@@ -589,16 +599,15 @@ const run = async () => {
       '[TCP] dial example.com --> DIRECT',
     )
     for (const [network, source, body] of [
-      ['TCP', '192.168.100.201:54321', '(app) --> a.io:443 match GeoIP(CN)'],
-      [
-        'UDP',
-        '[2001:db8:1234:5678:abcd:1234:5678:abcd]:5353',
-        '(dns) --> dns.test:53 using DIRECT',
-      ],
+      ['TCP', 'app', '--> a.io:443 match GeoIP(CN)'],
+      ['TCP', 'by.apreleteam.gram', telegramDetails],
+      ['UDP', longProcess, '--> dns.test:53 using DIRECT'],
+      ['UDP', '[2001:db8:1234:5678:abcd:1234:5678:abcd]:5353', noProcess],
     ]) {
       assert.deepEqual(
-        rows.find((row) => row.network === network),
+        rows.find((row) => row.source === source),
         { network, source, body, fits: true },
+        `${width}px: 日志来源或正文不符 ${source}`,
       )
     }
   }
