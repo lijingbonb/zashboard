@@ -1,4 +1,32 @@
-# HANDOFF · 规则搜索单层边框、日志字号和紧凑等级条，320/390 回归通过（2026-12-31，最新）
+# HANDOFF · 连接页移除协议筛选条，320/390 回归通过（2026-12-31，最新）
+
+## 1. 当前总目标与验收标准
+
+移除手机连接页「全部 / TCP / UDP / QUIC」整条控件及各项计数。默认不限制协议，保留原列表顺序、搜索、加载更多、连接详情与关闭操作。其他页面不改，通过 320×568、390×844 回归后停下，不提交。
+
+## 2. 已完成改动清单
+
+- `src/views/MobileConnectionsPage.vue`：移除 `MobileFilterChips`、`NetworkFilter`、`networkFilter`、`filterOptions`、协议计数、筛选判断及原容器布局。`filteredConnections` 无关键词时返回 `activeConnections`，有关键词时仍用 `searchableValues`。`watch(query)` 在搜索变化后恢复首批 24 条。`summary` 保留上下行速度汇总，活跃连接总数、累计流量和卡片协议文字不变。搜索框 `.zd-connection-search` 延用原上下间距，空态只提示更换关键词。
+- `test/mobile-scroll.mjs`：删除点击协议标签的步骤。用 TCP、UDP 53 和 UDP 443（QUIC）混合样例，在两档检查协议条已移除、搜索框与列表相邻、总数 300、首批 24 条、协议混排顺序、卡高 74px、搜索和清空。保留加载至 96 条、详情、焦点、滚动检查；增加模拟关闭 `conn-95` 后总数降至 299 且目标消失的检查。
+- 同一测试文件的 `checkLogLevels`：修正下述偶发的取样时序。非静默等级等待目标级别的日志出现后再读取列表，静默仍等待空态。原等级集合断言和超时不变，未修改日志应用代码。
+- `HANDOFF.md`：更新交接。工作期间上一项规则搜索及日志样式已由用户提交为 `1b9a098`。本项未暂存、提交或推送。
+
+## 3. 已运行验证与真实结果
+
+- `npm.cmd run build -- --logLevel error`、`npm.cmd run type-check`、`node node_modules/prettier/bin/prettier.cjs --check src/views/MobileConnectionsPage.vue test/mobile-scroll.mjs`、`node node_modules/eslint/bin/eslint.js src/views/MobileConnectionsPage.vue test/mobile-scroll.mjs` 通过。`git diff --check` 通过，Git 仅提示 LF/CRLF 转换。
+- Windows PowerShell 设置 `$env:CHROME_BIN = 'C:\Program Files\Google\Chrome\Application\chrome.exe'`，`node test/mobile-navigation.mjs` 两档均通过。首次 `node test/mobile-scroll.mjs` 通过连接页后，在 `checkLogLevels` 报 `390px: INFO 筛选错误`，实际为 `ERROR、WARN`。切回 INFO 时，较高级别的缓存行可在 INFO 批次到达之前渲染。修正测试等待条件后复跑，退出 0，输出「移动滚动回归通过」。使用系统 Chrome 移动触摸模拟、DPR 2、本地模拟后端；未使用真机或真实后端。
+
+## 4. 未完成事项与下一步第一条指令
+
+开发与验证均已完成，按要求停下等待验收。新会话先核对用户最新反馈和 `git status --short --branch`，无新任务时无需重做。未经要求不暂存、提交或推送。
+
+## 5. 关键约束与已排雷结论
+
+默认展示全部协议仍沿用每批 24 条的加载方式。保留活跃连接总数、卡片协议行、详情、共享 `MobileFilterChips.vue` 和数据层的 `connectionAccessor`；这些仍有其他用途。仅在本地模拟后端关闭测试连接。
+
+---
+
+# 历史记录 · 规则搜索单层边框、日志字号和紧凑等级条，320/390 回归通过（2026-12-31）
 
 ## 1. 当前总目标与验收标准
 

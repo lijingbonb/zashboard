@@ -75,6 +75,8 @@ const mock = await createMockServer({
   logIntervalMs: 25,
 })
 mock.activeConnections[0].chains = ['香港 01', 'ALL 延迟最低', 'DNS']
+Object.assign(mock.activeConnections[1].metadata, { network: 'udp', destinationPort: '53' })
+mock.activeConnections[2].metadata.network = 'udp' // UDP on port 443 is shown as QUIC.
 // Keep the benchmark workload at 150 visible cards after removing the all-types tab.
 if (values.bench || panelBench) {
   for (const name of mock.groupNames) mock.proxies[name].type = 'Selector'
@@ -309,8 +311,63 @@ const run = async () => {
   await checkEnd(height)
   await closePanel()
 
+  const sizes = [
+    [320, 568],
+    [viewport.width, viewport.height],
+  ]
+  const setViewport = async (width, height) => {
+    await call('Emulation.setDeviceMetricsOverride', {
+      width,
+      height,
+      mobile: true,
+      deviceScaleFactor: 2,
+    })
+    await until(`innerWidth === ${width} && innerHeight === ${height}`)
+  }
+
   await open('connections', '.zd-connection-card')
-  await checkSummaryGap('.zd-connections-summary', '.zd-connection-controls .zd-mobile-search')
+  const searchConnections = (query) =>
+    evaluate(`(() => {
+      const input = document.querySelector('.zd-connection-search input')
+      input.value = ${JSON.stringify(query)}
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })()`)
+  const checkAllConnections = async () => {
+    await until(
+      `document.querySelector('.zd-connection-load-more')?.textContent.includes('还有 276 条')`,
+    )
+    assert.deepEqual(
+      await evaluate(`Array.from(document.querySelectorAll('.zd-connection-card')).slice(0, 3).map(card =>
+        [card.querySelector('.zd-connection-host').textContent, card.querySelector('.zd-connection-network').textContent])`),
+      [
+        ['example-0.com:443', 'HTTP | tcp'],
+        ['example-1.com:53', 'HTTP | udp'],
+        ['example-2.com:443', 'HTTP | quic'],
+      ],
+    )
+  }
+  for (const [width, height] of sizes) {
+    await setViewport(width, height)
+    await checkSummaryGap('.zd-connections-summary', '.zd-connection-search')
+    await checkSummaryGap('.zd-connection-search', '.zd-connection-card')
+    assert.ok(
+      await evaluate(`document.querySelector('.zd-connection-search + .zd-connection-list') &&
+        !document.querySelector('${scroller} [role="tablist"]') &&
+        document.querySelector('.zd-connections-count strong').textContent === '300' &&
+        document.querySelector('.zd-connection-card').offsetHeight === 74`),
+      `${width}px: 连接总数、搜索框与列表布局异常`,
+    )
+    await checkAllConnections()
+    await searchConnections('  EXAMPLE-1.COM  ')
+    await until(`document.querySelector('.zd-connection-host')?.textContent === 'example-1.com:53'`)
+    assert.equal(await evaluate(`document.querySelectorAll('.zd-connection-card').length`), 1)
+    await searchConnections('no-match.invalid')
+    await until(
+      `document.querySelector('.zd-mobile-empty')?.textContent.includes('没有匹配的连接')`,
+    )
+    await click('.zd-mobile-search-clear')
+    await checkAllConnections()
+  }
   assert.equal(
     await evaluate(`document.querySelector('.zd-connection-chain').textContent.trim()`),
     'DNS → ALL 延迟最低 → 香港 01',
@@ -360,20 +417,12 @@ const run = async () => {
     ),
   )
 
-  await evaluate(`(() => {
-    const input = document.querySelector('.zd-mobile-search-input')
-    input.value = 'example-95.com'
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-  })()`)
+  await searchConnections('example-95.com')
   await until(
     `document.querySelector('.zd-connection-list').textContent.includes('example-95.com')`,
   )
   await click('.zd-mobile-search-clear')
-  await until(`document.querySelector('.zd-connection-load-more')`)
-  await click('.zd-mobile-chip:nth-child(3)')
-  await until(`document.querySelector('.zd-mobile-empty')`)
-  await click('.zd-mobile-chip:first-child')
-  await until(`document.querySelector('.zd-connection-card')`)
+  await checkAllConnections()
   for (let i = 0; i < 3; i++) await click('.zd-connection-load-more')
   await until(
     `document.querySelector('.zd-connection-load-more').textContent.includes('还有 204 条')`,
@@ -405,21 +454,12 @@ const run = async () => {
   await until(
     `document.querySelector('.zd-connection-list').textContent.includes('example-95.com')`,
   )
+  await click('.zd-connection-close[aria-label*="example-95.com"]')
+  await until(`document.querySelector('.zd-connections-count strong').textContent === '299' &&
+    !document.querySelector('.zd-connection-list').textContent.includes('example-95.com')`)
+  assert.ok(!mock.activeConnections.some((connection) => connection.id === 'conn-95'))
 
   await open('rules', '.zd-rule-card')
-  const sizes = [
-    [320, 568],
-    [viewport.width, viewport.height],
-  ]
-  const setViewport = async (width, height) => {
-    await call('Emulation.setDeviceMetricsOverride', {
-      width,
-      height,
-      mobile: true,
-      deviceScaleFactor: 2,
-    })
-    await until(`innerWidth === ${width} && innerHeight === ${height}`)
-  }
   const pageWidth = `Math.max(document.documentElement.scrollWidth, document.body.scrollWidth,
     document.querySelector('${scroller}').scrollWidth)`
   const checkRulesLayout = async (width, cardSelector, textSelector) => {
@@ -687,8 +727,13 @@ const run = async () => {
       })()`)
       await touch('touchStart', point)
       await touch('touchEnd')
-      await until(`document.querySelector('${levelStrip} [aria-selected="true"]')?.textContent === '${level}' &&
-        document.querySelector('${expected.length ? '.zd-log-row' : '.zd-logs-results .zd-mobile-empty'}')`)
+      // Cached WARN/ERROR rows may render before the next INFO batch arrives.
+      const ready = expected.length
+        ? `[...document.querySelectorAll('.zd-log-row .zd-mobile-pill')].some(el => el.textContent === '${level}')`
+        : `document.querySelector('.zd-logs-results .zd-mobile-empty')`
+      await until(
+        `document.querySelector('${levelStrip} [aria-selected="true"]')?.textContent === '${level}' && ${ready}`,
+      )
       const visible =
         await evaluate(`Array.from(document.querySelectorAll('.zd-log-row .zd-mobile-pill'),
         el => el.textContent)`)

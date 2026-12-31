@@ -2,16 +2,12 @@
 import { can } from '@/assembly/backend'
 import {
   activeConnections,
-  connectionAccessor,
   disconnectById,
   downloadTotal,
   uploadTotal,
 } from '@/assembly/connections'
 import MobileAppPage from '@/components/mobile-app/MobileAppPage.vue'
 import MobileEmptyState from '@/components/mobile-app/MobileEmptyState.vue'
-import MobileFilterChips, {
-  type MobileFilterOption,
-} from '@/components/mobile-app/MobileFilterChips.vue'
 import MobilePageHeader from '@/components/mobile-app/MobilePageHeader.vue'
 import MobileSearchField from '@/components/mobile-app/MobileSearchField.vue'
 import MobileVirtualList from '@/components/mobile-app/MobileVirtualList.vue'
@@ -32,10 +28,7 @@ import type { Connection } from '@/types'
 import { Cable, SearchX } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
-type NetworkFilter = 'all' | 'tcp' | 'udp' | 'quic'
-
 const query = ref('')
-const networkFilter = ref<NetworkFilter>('all')
 const selectedId = ref('')
 const detailOpen = ref(false)
 const closingIds = ref(new Set<string>())
@@ -57,42 +50,23 @@ const searchableValues = (connection: Connection) => [
 
 const filteredConnections = computed(() => {
   const keyword = normalizedQuery.value
-  const network = networkFilter.value
-  if (!keyword && network === 'all') return activeConnections.value
-  const accessor = connectionAccessor()
-  return activeConnections.value.filter((connection) => {
-    if (network !== 'all' && accessor.network(connection).toLowerCase() !== network) return false
-    if (!keyword) return true
-    return searchableValues(connection).some((value) => value.toLowerCase().includes(keyword))
-  })
+  if (!keyword) return activeConnections.value
+  return activeConnections.value.filter((connection) =>
+    searchableValues(connection).some((value) => value.toLowerCase().includes(keyword)),
+  )
 })
 
 const visibleConnections = computed(() => filteredConnections.value.slice(0, visibleLimit.value))
 
 const summary = computed(() => {
-  const accessor = connectionAccessor()
-  let tcp = 0
-  let udp = 0
-  let quic = 0
   let downloadSpeed = 0
   let uploadSpeed = 0
   for (const connection of activeConnections.value) {
-    const network = accessor.network(connection).toLowerCase()
-    if (network === 'tcp') tcp++
-    if (network === 'udp') udp++
-    if (network === 'quic') quic++
     downloadSpeed += Math.max(0, connection.downloadSpeed)
     uploadSpeed += Math.max(0, connection.uploadSpeed)
   }
-  return { tcp, udp, quic, downloadSpeed, uploadSpeed }
+  return { downloadSpeed, uploadSpeed }
 })
-
-const filterOptions = computed<MobileFilterOption<NetworkFilter>[]>(() => [
-  { value: 'all', label: '全部', count: activeConnections.value.length },
-  { value: 'tcp', label: 'TCP', count: summary.value.tcp },
-  { value: 'udp', label: 'UDP', count: summary.value.udp },
-  { value: 'quic', label: 'QUIC', count: summary.value.quic },
-])
 
 const selectedConnection = computed(() => {
   if (!selectedId.value) return null
@@ -130,7 +104,7 @@ watch(selectedConnection, (connection) => {
   }
 })
 
-watch([query, networkFilter], () => {
+watch(query, () => {
   visibleLimit.value = 24
 })
 </script>
@@ -161,18 +135,12 @@ watch([query, networkFilter], () => {
       :upload-total="uploadTotal"
     />
 
-    <section class="zd-connection-controls">
-      <MobileSearchField
-        v-model="query"
-        placeholder="搜索域名、规则、来源或进程"
-        aria-label="搜索连接"
-      />
-      <MobileFilterChips
-        v-model="networkFilter"
-        :options="filterOptions"
-        ariaLabel="连接类型筛选"
-      />
-    </section>
+    <MobileSearchField
+      v-model="query"
+      class="zd-connection-search"
+      placeholder="搜索域名、规则、来源或进程"
+      aria-label="搜索连接"
+    />
 
     <MobileVirtualList
       v-if="visibleConnections.length"
@@ -211,9 +179,7 @@ watch([query, networkFilter], () => {
         :icon="activeConnections.length ? SearchX : Cable"
         :title="activeConnections.length ? '没有匹配的连接' : '当前没有活跃连接'"
         :description="
-          activeConnections.length
-            ? '换个关键词或筛选条件再试试。'
-            : '后端有新连接后，这里会实时出现。'
+          activeConnections.length ? '换个关键词再试试。' : '后端有新连接后，这里会实时出现。'
         "
       />
     </section>
@@ -229,10 +195,7 @@ watch([query, networkFilter], () => {
 </template>
 
 <style scoped>
-.zd-connection-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.zd-connection-search {
   margin-block: -6px;
 }
 
