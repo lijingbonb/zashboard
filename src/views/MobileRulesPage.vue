@@ -333,7 +333,6 @@ onMounted(() => {
         <MobileFilterChips
           v-if="hasProviders"
           v-model="view"
-          class="zd-rules-segments"
           :options="viewOptions"
           ariaLabel="规则视图切换"
         />
@@ -341,14 +340,12 @@ onMounted(() => {
         <template v-if="view === 'rules'">
           <MobileFilterChips
             v-model="typeFilter"
-            class="zd-rules-types"
             :options="typeOptions"
             ariaLabel="规则类型筛选"
           />
           <MobileFilterChips
             v-if="hasRuleState"
             v-model="statusFilter"
-            class="zd-rules-segments"
             :options="statusOptions"
             ariaLabel="规则状态筛选"
           />
@@ -622,22 +619,10 @@ onMounted(() => {
 
 .zd-rules-controls :deep(.zd-mobile-chip-scroll) {
   min-width: 0;
+  gap: 6px;
   margin-inline: 0;
   padding: 4px;
   border-radius: 8px;
-}
-
-.zd-rules-controls .zd-rules-segments {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 2px;
-  overflow: visible;
-  scroll-snap-type: none;
-}
-
-.zd-rules-controls .zd-rules-types {
-  gap: 6px;
   background: transparent;
   scroll-padding-inline: 4px;
 }
@@ -645,35 +630,23 @@ onMounted(() => {
 .zd-rules-controls :deep(.zd-mobile-chip) {
   position: relative;
   min-width: 0;
+  max-width: 100%;
   min-height: 24px;
   justify-content: center;
   gap: 3px;
-  padding-inline: 4px;
-  border: 0;
+  padding-inline: 8px;
   border-radius: 6px;
-  background: transparent;
+  background: var(--zd-muted);
   font-weight: 500;
 }
 
-.zd-rules-types :deep(.zd-mobile-chip) {
-  max-width: 100%;
-  padding-inline: 8px;
-  background: var(--zd-muted);
-}
-
-.zd-rules-types :deep(.zd-mobile-chip span:first-child) {
+.zd-rules-controls :deep(.zd-mobile-chip span:first-child) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .zd-rules-controls :deep(.zd-mobile-chip.is-active) {
-  color: var(--zd-text);
   background: var(--zd-glass);
-  box-shadow: var(--zd-shadow-sm);
-}
-
-.zd-rules-types :deep(.zd-mobile-chip.is-active) {
-  outline: 1px solid var(--zd-border);
 }
 
 .zd-rules-controls :deep(.zd-mobile-chip-count) {
@@ -694,10 +667,6 @@ onMounted(() => {
     font-size: 11px;
   }
 
-  .zd-rules-segments :deep(.zd-mobile-chip) {
-    padding-inline: 2px;
-  }
-
   .zd-rules-controls :deep(.zd-mobile-chip-count) {
     min-width: 16px;
     padding-inline: 2px;
@@ -710,6 +679,11 @@ onMounted(() => {
   position: absolute;
   inset: -4px 0;
   content: '';
+}
+
+/* Include the chip's 1px border in the 32px touch target. */
+.zd-rules-controls :deep(.zd-mobile-chip::after) {
+  inset: -5px 0;
 }
 
 .zd-rules-provider-tools {

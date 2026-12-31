@@ -456,38 +456,46 @@ const run = async () => {
         pageWidth: ${pageWidth},
         groups: groups.map(group => {
           const bounds = group.getBoundingClientRect()
+          const strip = getComputedStyle(group)
           const tabs = [...group.children]
-          const first = tabs[0].getBoundingClientRect()
-          const last = tabs.at(-1).getBoundingClientRect()
-          const active = getComputedStyle(group.querySelector('[aria-selected="true"]'))
           return {
             name: group.getAttribute('aria-label'),
             left: bounds.left - rect.left - controls.clientLeft,
             right: rect.right - bounds.right - controls.clientLeft,
-            height: bounds.height,
-            active: active.backgroundColor === 'rgb(255, 255, 255)' && active.boxShadow !== 'none',
+            strip: [bounds.height, strip.backgroundColor, strip.padding, strip.gap],
             labels: tabs.map(tab => tab.firstElementChild.textContent),
             counts: tabs.map(tab => Number(tab.lastElementChild.textContent)),
-            equal: group.scrollWidth === group.clientWidth &&
-              Math.abs(first.left - bounds.left - 4) <= 1 && Math.abs(bounds.right - last.right - 4) <= 1 &&
-              tabs.every(tab => {
-                const r = tab.getBoundingClientRect()
-                const label = tab.firstElementChild.getBoundingClientRect()
-                const count = tab.lastElementChild.getBoundingClientRect()
-                return Math.abs(r.width - first.width) <= 1 && label.left >= r.left && count.right <= r.right &&
-                  Math.abs(label.left - r.left - (r.right - count.right)) <= 1 &&
-                  tab.scrollWidth <= tab.clientWidth && tab.offsetHeight === 24
-              }),
+            chips: tabs.map((tab, i) => {
+              const css = getComputedStyle(tab)
+              const r = tab.getBoundingClientRect()
+              const [label, count] = tab.children
+              const content = label.getBoundingClientRect().width + count.getBoundingClientRect().width +
+                parseFloat(css.columnGap)
+              const left = i ? tabs[i - 1].getBoundingClientRect().right + 6 : bounds.left + 4
+              return {
+                selected: tab.ariaSelected === 'true',
+                size: [r.height, css.minHeight, css.paddingInline, css.borderRadius],
+                font: [css.fontSize, css.fontWeight, css.lineHeight],
+                border: [css.borderWidth, css.borderStyle, css.borderColor],
+                background: css.backgroundColor,
+                shadow: css.boxShadow,
+                leftDelta: r.left - left,
+                topInset: r.top - bounds.top,
+                extraWidth: r.width - content,
+                overflow: [tab, label, count].map(el => el.scrollWidth - el.clientWidth),
+              }
+            }),
           }
         }),
       }
     })()`)
     const inset = width === 320 ? 12 : 16
-    const maxHeight = groupCount === 3 ? 156 : 120
+    const expectedHeight = groupCount === 3 ? 156 : 120
     assert.ok(Math.abs(layout.controlsLeft - inset) <= 1)
-    assert.ok(
-      layout.controlsHeight > 0 && layout.controlsHeight <= maxHeight,
-      `${width}px ${cardSelector} 筛选卡高度 ${layout.controlsHeight}px，要求 ≤ ${maxHeight}px`,
+    assert.equal(
+      layout.controlsHeight,
+      expectedHeight,
+      `${width}px ${cardSelector} 筛选卡高度 ${layout.controlsHeight}px`,
     )
     assert.ok(layout.controlsFit, `${width}px ${cardSelector} 筛选卡横向溢出`)
     assert.ok(Math.abs(layout.cardLeft - layout.controlsLeft) <= 1)
@@ -497,12 +505,33 @@ const run = async () => {
     assert.equal(layout.listOverflow, 'visible')
     assert.ok(layout.pageWidth <= width, `${width}px ${cardSelector} 页面宽 ${layout.pageWidth}px`)
     assert.equal(layout.groups.length, groupCount)
+    const transparent = 'rgba(0, 0, 0, 0)'
+    const selectedShadow = layout.groups[0].chips.find((chip) => chip.selected)?.shadow
+    assert.notEqual(selectedShadow, 'none')
     for (const group of layout.groups) {
       assert.ok(Math.abs(group.left - 14) <= 1 && Math.abs(group.right - 14) <= 1)
-      assert.equal(group.height, 32)
-      assert.ok(group.active, `${width}px ${group.name} 选中样式异常`)
-      if (group.name !== '规则类型筛选') {
-        assert.ok(group.equal, `${width}px ${group.name} 没有等分填满或文字溢出`)
+      assert.deepEqual(group.strip, [32, transparent, '4px', '6px'], group.name)
+      assert.equal(group.chips.filter((chip) => chip.selected).length, 1)
+      for (const [index, chip] of group.chips.entries()) {
+        const detail = `${width}px ${group.name} ${group.labels[index]}`
+        assert.deepEqual(chip.size, [24, '24px', '8px', '6px'], detail)
+        assert.deepEqual(chip.font, [width === 320 ? '11px' : '12px', '500', '16px'], detail)
+        assert.deepEqual(
+          chip.border,
+          ['1px', 'solid', chip.selected ? 'rgb(228, 228, 231)' : transparent],
+          detail,
+        )
+        assert.equal(
+          chip.background,
+          chip.selected ? 'rgb(255, 255, 255)' : 'rgb(244, 244, 245)',
+          detail,
+        )
+        assert.equal(chip.shadow, chip.selected ? selectedShadow : 'none', detail)
+        assert.ok(Math.abs(chip.leftDelta) <= 1, `${detail} 左侧间距偏差 ${chip.leftDelta}px`)
+        assert.equal(chip.topInset, 4, detail)
+        // Both states reserve 8px padding and a 1px border on each side.
+        assert.ok(Math.abs(chip.extraWidth - 18) <= 1, `${detail} 内容外宽度 ${chip.extraWidth}px`)
+        assert.deepEqual(chip.overflow, [0, 0, 0], detail)
       }
     }
     const [view, types, status] = layout.groups

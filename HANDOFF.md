@@ -1,4 +1,32 @@
-# HANDOFF · 日志卡片进程名字号已调整，320/390 回归通过（2026-12-31，最新）
+# HANDOFF · 规则页三排筛选统一为独立标签，320/390 回归通过（2026-12-31，最新）
+
+## 1. 当前总目标与验收标准
+
+规则、类型、状态三排均用透明容器和按内容宽度左对齐的独立标签，保留类型横滑、中文文案、计数、搜索、筛选和卡片高度；320×568、390×844 均通过移动回归。
+
+## 2. 已完成改动清单
+
+- `src/views/MobileRulesPage.vue`：去掉三处专用条类名及等分网格，统一使用 `.zd-rules-controls` 下的 `.zd-mobile-chip-scroll` 和 `.zd-mobile-chip`。容器透明、内边距 4px、间距 6px；标签高 24px、左右内边距 8px、圆角 6px。沿用共享的 1px 边框与选中轻阴影，未选灰底、选中白底，伪元素仅纵向扩展触控范围。
+- `test/mobile-scroll.mjs`：`checkRulesLayout` 改为逐条检查容器样式、标签实际宽度和位置、文字及计数溢出、选中边框和阴影，核对规则/规则集卡片高度 156/120px。保留 `checkTypeStrip` 横滑、无空壳、末项点按和组合筛选测试。
+- `HANDOFF.md`：本次交接。开始时 `main` 基线 `81fbf1e`，工作区干净。本轮未暂存、提交或推送。
+
+## 3. 已运行验证与真实结果
+
+- 首次浏览器检查发现 320px 首个标签的横向溢出量为 `[1, 0, 0]`（标签、文字、计数），源于点击区伪元素向右多伸出 1px。已改为 `inset: -5px 0`，保留 32px 触控高度，零溢出断言不变。
+- 最终 `npm.cmd run build -- --logLevel error`、`npm.cmd run type-check`、`node node_modules/prettier/bin/prettier.cjs --check src/views/MobileRulesPage.vue test/mobile-scroll.mjs`、`node node_modules/eslint/bin/eslint.js src/views/MobileRulesPage.vue test/mobile-scroll.mjs`、`git diff --check` 均退出 0，Git 只有 LF/CRLF 提示。
+- PowerShell 设置 `$env:CHROME_BIN = 'C:\Program Files\Google\Chrome\Application\chrome.exe'`，`node test/mobile-scroll.mjs` 退出 0，输出「移动滚动回归通过」。Windows 系统 Chrome、DPR 2、移动触摸模拟、本地模拟后端，两档均通过。未使用真机或真实后端。
+
+## 4. 未完成事项与下一步第一条指令
+
+本项开发和验证已完成，按用户要求停下，等待验收或下一项明确任务。新会话先核对最新用户反馈和 `git status --short --branch`，无需重复实施。
+
+## 5. 关键约束与已排雷结论
+
+以本节为准。不要恢复规则页第一、三排等分布局或类型行的渐隐遮罩、隐藏文字逻辑。共享 `MobileFilterChips.vue` 和其余页面不改。此前日志字号、规则类型去遮罩、三页顶栏、部署成功通知已由用户验收并提交推送。未经要求不提交、不推送。
+
+---
+
+# 历史记录 · 日志卡片进程名字号已调整，320/390 回归通过（2026-12-31）
 
 ## 1. 当前总目标与验收标准
 
