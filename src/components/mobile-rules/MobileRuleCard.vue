@@ -118,10 +118,15 @@ const metrics = computed(() => {
   opacity: 0.65;
 }
 
+.zd-rule-card :deep(.zd-rule-strip-body) {
+  row-gap: 8px;
+}
+
 .zd-rule-card-payload {
   min-width: 0;
   max-width: 55%;
   flex: 0 1 auto;
+  font-size: 14px;
 }
 
 .zd-rule-card-proxy {
@@ -129,7 +134,7 @@ const metrics = computed(() => {
   max-width: 40%;
   flex: 0 1 auto;
   color: var(--zd-cyan);
-  font-size: 11.5px;
+  font-size: 13px;
 }
 
 .zd-rule-type {
