@@ -121,8 +121,7 @@ jobs:
             "分支：$GITHUB_REF_NAME" \
             "提交：${GITHUB_SHA:0:7}" \
             "提交信息：$COMMIT_MESSAGE" \
-            "触发人：${GITHUB_TRIGGERING_ACTOR:-$GITHUB_ACTOR}" \
-            "Actions：$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            "触发人：${GITHUB_TRIGGERING_ACTOR:-$GITHUB_ACTOR}"
 
           # Pass the token-bearing URL on stdin, never in curl's arguments or output.
           curl --disable --silent --fail --max-time 15 --output /dev/null \
