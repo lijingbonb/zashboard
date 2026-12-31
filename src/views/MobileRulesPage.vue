@@ -3,14 +3,10 @@ import { can } from '@/assembly/backend'
 import { fetchRules, ruleProviderList, rules, updateRuleProvider } from '@/assembly/rules'
 import MobileAppPage from '@/components/mobile-app/MobileAppPage.vue'
 import MobileEmptyState from '@/components/mobile-app/MobileEmptyState.vue'
-import MobileFilterChips, {
-  type MobileFilterOption,
-} from '@/components/mobile-app/MobileFilterChips.vue'
 import MobilePageHeader from '@/components/mobile-app/MobilePageHeader.vue'
 import MobileSearchField from '@/components/mobile-app/MobileSearchField.vue'
 import MobileVirtualList from '@/components/mobile-app/MobileVirtualList.vue'
 import MobileReveal from '@/components/mobile-dashboard/MobileReveal.vue'
-import { ruleTypeLabel } from '@/components/mobile-rules/format'
 import MobileRuleCard from '@/components/mobile-rules/MobileRuleCard.vue'
 import MobileRuleProviderCard from '@/components/mobile-rules/MobileRuleProviderCard.vue'
 import { Button } from '@/components/ui/button'
@@ -22,10 +18,8 @@ import {
 import { notifyRequestError } from '@/helper/request-error'
 import type { Rule, RuleProvider } from '@/types'
 import { RefreshCw, ScrollText, SearchX } from '@lucide/vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
-type RuleView = 'rules' | 'providers'
-type RuleStatusFilter = 'all' | 'enabled' | 'disabled'
 type RuleEntry = {
   key: string
   rule: Rule
@@ -37,14 +31,9 @@ type ProviderEntry = {
   position: number
 }
 
-const ALL_TYPES = '__all__'
-const EMPTY_TYPE = '__empty__'
 const entryKey = (entry: RuleEntry | ProviderEntry) => entry.key
 
 const query = ref('')
-const view = ref<RuleView>('rules')
-const typeFilter = ref(ALL_TYPES)
-const statusFilter = ref<RuleStatusFilter>('all')
 const refreshing = ref(false)
 const loadFailed = ref(false)
 const updatingAllProviders = ref(false)
@@ -53,11 +42,8 @@ const togglingRules = ref(new Set<string>())
 
 const isRuleToggleable = (rule: Rule) => Boolean(rule.uuid || rule.extra)
 const isRuleEnabled = (rule: Rule) => isRuleToggleable(rule) && !isRuleDisabled(rule)
-const isRuleDisabledEntry = (rule: Rule) => isRuleToggleable(rule) && Boolean(isRuleDisabled(rule))
 
 const normalizedQuery = computed(() => query.value.trim().toLowerCase())
-const hasProviders = computed(() => ruleProviderList.value.length > 0)
-const hasRuleState = computed(() => rules.value.some(isRuleToggleable))
 const canUpdateProviders = computed(() => can('ruleProviders'))
 const updatableProviders = computed(() =>
   ruleProviderList.value.filter((provider) => provider.vehicleType !== 'Inline'),
@@ -77,34 +63,12 @@ const ruleEntries = computed<RuleEntry[]>(() =>
   })),
 )
 
-const matchesType = (rule: Rule) => {
-  if (typeFilter.value === ALL_TYPES) return true
-  if (typeFilter.value === EMPTY_TYPE) return !rule.type
-  return rule.type === typeFilter.value.slice('type:'.length)
-}
-
-const matchesStatus = (rule: Rule) => {
-  if (statusFilter.value === 'all') return true
-  if (!isRuleToggleable(rule)) return false
-  const disabled = Boolean(isRuleDisabled(rule))
-  return statusFilter.value === 'disabled' ? disabled : !disabled
-}
-
-const matchesRuleQuery = (rule: Rule) => {
-  const keyword = normalizedQuery.value
-  if (!keyword) return true
-  return [rule.type, rule.payload, rule.proxy].some((value) =>
-    value.toLowerCase().includes(keyword),
-  )
-}
-
 const filteredRuleEntries = computed(() => {
-  if (typeFilter.value === ALL_TYPES && statusFilter.value === 'all' && !normalizedQuery.value) {
-    return ruleEntries.value
-  }
-  return ruleEntries.value.filter(({ rule }) => {
-    return matchesType(rule) && matchesStatus(rule) && matchesRuleQuery(rule)
-  })
+  const keyword = normalizedQuery.value
+  if (!keyword) return ruleEntries.value
+  return ruleEntries.value.filter(({ rule }) =>
+    [rule.type, rule.payload, rule.proxy].some((value) => value.toLowerCase().includes(keyword)),
+  )
 })
 
 const filteredProviderEntries = computed<ProviderEntry[]>(() => {
@@ -121,49 +85,6 @@ const filteredProviderEntries = computed<ProviderEntry[]>(() => {
         value.toLowerCase().includes(keyword),
       )
     })
-})
-
-const viewOptions = computed<MobileFilterOption<RuleView>[]>(() => {
-  const options: MobileFilterOption<RuleView>[] = [
-    { value: 'rules', label: '规则', count: rules.value.length },
-  ]
-  if (hasProviders.value) {
-    options.push({
-      value: 'providers',
-      label: '规则集',
-      count: ruleProviderList.value.length,
-    })
-  }
-  return options
-})
-
-const typeOptions = computed<MobileFilterOption<string>[]>(() => {
-  const counts = new Map<string, number>()
-  for (const rule of rules.value) {
-    counts.set(rule.type, (counts.get(rule.type) ?? 0) + 1)
-  }
-
-  const options: MobileFilterOption<string>[] = [
-    { value: ALL_TYPES, label: '全部类型', count: rules.value.length },
-  ]
-  for (const [type, count] of counts) {
-    options.push({
-      value: type ? `type:${type}` : EMPTY_TYPE,
-      label: ruleTypeLabel(type),
-      count,
-    })
-  }
-  return options
-})
-
-const statusOptions = computed<MobileFilterOption<RuleStatusFilter>[]>(() => {
-  const enabled = rules.value.filter(isRuleEnabled).length
-  const disabled = rules.value.filter(isRuleDisabledEntry).length
-  return [
-    { value: 'all', label: '全部状态', count: rules.value.length },
-    { value: 'enabled', label: '启用', count: enabled },
-    { value: 'disabled', label: '停用', count: disabled },
-  ]
 })
 
 const providerToolDescription = computed(() => {
@@ -190,12 +111,6 @@ const setProviderPending = (name: string, pending: boolean) => {
   if (pending) next.add(name)
   else next.delete(name)
   updatingProviders.value = next
-}
-
-const resetFilters = () => {
-  query.value = ''
-  typeFilter.value = ALL_TYPES
-  statusFilter.value = 'all'
 }
 
 const refreshRules = async () => {
@@ -278,20 +193,6 @@ const updateAllProviders = async () => {
   }
 }
 
-watch(typeOptions, (options) => {
-  if (!options.some((option) => option.value === typeFilter.value)) {
-    typeFilter.value = ALL_TYPES
-  }
-})
-
-watch(hasRuleState, (value) => {
-  if (!value) statusFilter.value = 'all'
-})
-
-watch(hasProviders, (value) => {
-  if (!value && view.value === 'providers') view.value = 'rules'
-})
-
 onMounted(() => {
   void refreshRules()
 })
@@ -326,66 +227,22 @@ onMounted(() => {
       <section class="zd-mobile-card zd-rules-controls">
         <MobileSearchField
           v-model="query"
-          :placeholder="view === 'rules' ? '搜索类型、匹配内容或策略' : '搜索规则集、行为或来源'"
-          :aria-label="view === 'rules' ? '搜索规则' : '搜索规则集'"
+          placeholder="搜索类型、匹配内容或策略"
+          aria-label="搜索规则"
         />
-
-        <MobileFilterChips
-          v-if="hasProviders"
-          v-model="view"
-          :options="viewOptions"
-          ariaLabel="规则视图切换"
-        />
-
-        <template v-if="view === 'rules'">
-          <MobileFilterChips
-            v-model="typeFilter"
-            :options="typeOptions"
-            ariaLabel="规则类型筛选"
-          />
-          <MobileFilterChips
-            v-if="hasRuleState"
-            v-model="statusFilter"
-            :options="statusOptions"
-            ariaLabel="规则状态筛选"
-          />
-        </template>
-
-        <div
-          v-else
-          class="zd-rules-provider-tools"
-        >
-          <div class="zd-rules-provider-copy">
-            <strong>规则集来源</strong>
-            <span>{{ providerToolDescription }}</span>
-          </div>
-          <Button
-            v-if="canUpdateAllProviders"
-            type="button"
-            variant="glass"
-            size="sm"
-            class="zd-mobile-button-soft zd-rules-update-all"
-            :disabled="isAnyProviderUpdating"
-            @click="updateAllProviders"
-          >
-            <RefreshCw :class="{ 'zd-spin': updatingAllProviders }" />
-            {{ updatingAllProviders ? '更新中' : '全部更新' }}
-          </Button>
-        </div>
       </section>
     </MobileReveal>
 
-    <div class="zd-mobile-section-label">
-      <span>{{ view === 'rules' ? '规则列表' : '规则集列表' }}</span>
-      <small v-if="view === 'rules'"> {{ filteredRuleEntries.length }} / {{ rules.length }} </small>
-      <small v-else> {{ filteredProviderEntries.length }} / {{ ruleProviderList.length }} </small>
-    </div>
+    <template v-if="filteredRuleEntries.length || !filteredProviderEntries.length">
+      <div class="zd-mobile-section-label">
+        <span>规则列表</span>
+        <small>{{ filteredRuleEntries.length }} / {{ rules.length }}</small>
+      </div>
 
-    <MobileReveal
-      :index="2"
-      class="zd-rules-results"
-    >
-      <template v-if="view === 'rules'">
+      <MobileReveal
+        :index="2"
+        class="zd-rules-results"
+      >
         <MobileVirtualList
           v-if="filteredRuleEntries.length"
           v-slot="{ item: entry }"
@@ -435,7 +292,7 @@ onMounted(() => {
             </Button>
           </MobileEmptyState>
           <MobileEmptyState
-            v-else-if="!rules.length"
+            v-else-if="!rules.length && !ruleProviderList.length"
             :icon="ScrollText"
             title="暂无规则"
             description="当前后端没有返回规则数据。"
@@ -444,24 +301,50 @@ onMounted(() => {
             v-else
             :icon="SearchX"
             title="没有匹配的规则"
-            description="换个关键词或筛选条件再试试。"
+            description="换个关键词再试试。"
           >
             <Button
               type="button"
               variant="glass"
               size="sm"
               class="zd-mobile-button-soft"
-              @click="resetFilters"
+              @click="query = ''"
             >
-              重置筛选
+              清空搜索
             </Button>
           </MobileEmptyState>
         </section>
-      </template>
+      </MobileReveal>
+    </template>
 
-      <template v-else>
+    <template v-if="filteredProviderEntries.length">
+      <div class="zd-mobile-section-label zd-rules-provider-tools">
+        <div class="zd-rules-provider-copy">
+          <strong>
+            规则集列表
+            <small>{{ filteredProviderEntries.length }} / {{ ruleProviderList.length }}</small>
+          </strong>
+          <span>{{ providerToolDescription }}</span>
+        </div>
+        <Button
+          v-if="canUpdateAllProviders"
+          type="button"
+          variant="glass"
+          size="sm"
+          class="zd-mobile-button-soft zd-rules-update-all"
+          :disabled="isAnyProviderUpdating"
+          @click="updateAllProviders"
+        >
+          <RefreshCw :class="{ 'zd-spin': updatingAllProviders }" />
+          {{ updatingAllProviders ? '更新中' : '全部更新' }}
+        </Button>
+      </div>
+
+      <MobileReveal
+        :index="3"
+        class="zd-rules-results"
+      >
         <MobileVirtualList
-          v-if="filteredProviderEntries.length"
           v-slot="{ item: entry }"
           class="zd-rules-list"
           :items="filteredProviderEntries"
@@ -477,29 +360,8 @@ onMounted(() => {
             @update="updateProvider(entry.provider.name)"
           />
         </MobileVirtualList>
-
-        <section
-          v-else
-          class="zd-mobile-card"
-        >
-          <MobileEmptyState
-            :icon="SearchX"
-            title="没有匹配的规则集"
-            description="换个关键词再试试。"
-          >
-            <Button
-              type="button"
-              variant="glass"
-              size="sm"
-              class="zd-mobile-button-soft"
-              @click="query = ''"
-            >
-              清空搜索
-            </Button>
-          </MobileEmptyState>
-        </section>
-      </template>
-    </MobileReveal>
+      </MobileReveal>
+    </template>
   </MobileAppPage>
 </template>
 
@@ -594,9 +456,6 @@ onMounted(() => {
 }
 
 .zd-rules-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
   padding: 5px 14px;
 }
 
@@ -617,81 +476,11 @@ onMounted(() => {
   background: transparent;
 }
 
-.zd-rules-controls :deep(.zd-mobile-chip-scroll) {
-  min-width: 0;
-  gap: 6px;
-  margin-inline: 0;
-  padding: 4px;
-  border-radius: 8px;
-  background: transparent;
-  scroll-padding-inline: 4px;
-}
-
-.zd-rules-controls :deep(.zd-mobile-chip) {
-  position: relative;
-  min-width: 0;
-  max-width: 100%;
-  min-height: 24px;
-  justify-content: center;
-  gap: 3px;
-  padding-inline: 8px;
-  border-radius: 6px;
-  background: var(--zd-muted);
-  font-weight: 500;
-}
-
-.zd-rules-controls :deep(.zd-mobile-chip span:first-child) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.zd-rules-controls :deep(.zd-mobile-chip.is-active) {
-  background: var(--zd-glass);
-}
-
-.zd-rules-controls :deep(.zd-mobile-chip-count) {
-  padding-inline: 4px;
-  flex: none;
-  border-radius: 4px;
-  color: var(--zd-primary);
-  background: var(--zd-border);
-}
-
-.zd-rules-controls :deep(.zd-mobile-chip.is-active .zd-mobile-chip-count) {
-  background: var(--zd-muted);
-}
-
-@media (max-width: 360px) {
-  .zd-rules-controls :deep(.zd-mobile-chip) {
-    gap: 2px;
-    font-size: 11px;
-  }
-
-  .zd-rules-controls :deep(.zd-mobile-chip-count) {
-    min-width: 16px;
-    padding-inline: 2px;
-  }
-}
-
-/* Keep the full touch targets around the inset tabs and ghost buttons. */
-.zd-rules-results :deep(.zd-rule-update::after),
-.zd-rules-controls :deep(.zd-mobile-chip::after) {
+/* Keep the update button's full touch target. */
+.zd-rules-results :deep(.zd-rule-update::after) {
   position: absolute;
   inset: -4px 0;
   content: '';
-}
-
-/* Include the chip's 1px border in the 32px touch target. */
-.zd-rules-controls :deep(.zd-mobile-chip::after) {
-  inset: -5px 0;
-}
-
-.zd-rules-provider-tools {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
 }
 
 .zd-rules-provider-copy {
@@ -714,7 +503,7 @@ onMounted(() => {
   line-height: 15px;
 }
 
-.zd-rules-controls .zd-rules-update-all {
+.zd-rules-provider-tools .zd-rules-update-all {
   flex: 0 0 auto;
   border-color: var(--zd-primary);
   color: var(--zd-on-primary);

@@ -42,9 +42,6 @@ const ruleProviders = Object.fromEntries(
   }),
 )
 Object.assign(rules[1], { type: 'RuleSet', payload: 'provider-1' })
-rules[6].type = 'ProcessName'
-rules[7].type = 'IP-CIDR'
-rules[8].type = 'CustomKind'
 rules[9].type = rules[10].type = 'DstPort'
 const telegramDetails =
   '[2001:67c:4e8:f004::b]:443 match RuleSet(Telegram_IP) using Telegram[德国-02-便宜]'
@@ -420,28 +417,26 @@ const run = async () => {
     })
     await until(`innerWidth === ${width} && innerHeight === ${height}`)
   }
-  const viewTabs = '.zd-rules-controls [aria-label="规则视图切换"]'
-  const typeTabs = '.zd-rules-controls [aria-label="规则类型筛选"]'
-  const statusTabs = '.zd-rules-controls [aria-label="规则状态筛选"]'
   const pageWidth = `Math.max(document.documentElement.scrollWidth, document.body.scrollWidth,
     document.querySelector('${scroller}').scrollWidth)`
-  const checkRulesLayout = async (width, cardSelector, groupCount, textSelector) => {
-    await until(
-      `!document.querySelector('.zd-rules-controls').getAnimations({ subtree: true }).length`,
-    )
+  const checkRulesLayout = async (width, cardSelector, textSelector) => {
     const layout = await evaluate(`(() => {
       const controls = document.querySelector('.zd-rules-controls')
       const rect = controls.getBoundingClientRect()
-      const groups = [...controls.querySelectorAll('[role="tablist"]')]
+      const search = controls.querySelector('.zd-mobile-search')
+      const input = search.querySelector('input[type="search"]')
       const page = document.querySelector('${scroller}')
-      const list = page.querySelector('.zd-rules-list')
-      const cards = [...list.querySelectorAll('${cardSelector}')]
+      const cards = [...page.querySelectorAll('${cardSelector}')]
+      const list = cards[0].closest('.zd-rules-list')
       const first = cards[0].getBoundingClientRect()
       return {
         controlsLeft: rect.left,
         controlsHeight: rect.height,
-        controlsFit: [controls, ...controls.children].every(el =>
-          el.matches('${typeTabs}') || el.scrollWidth <= el.clientWidth),
+        searchHeight: search.getBoundingClientRect().height,
+        searchOnly: search.matches(':only-child') && controls.querySelectorAll('input, button').length === 1,
+        placeholder: input.placeholder,
+        ariaLabel: input.getAttribute('aria-label'),
+        controlsFit: [controls, search].every(el => el.scrollWidth <= el.clientWidth),
         cardLeft: first.left,
         gap: cards[1].getBoundingClientRect().top - first.bottom,
         pageScroll: page.scrollHeight > page.clientHeight && getComputedStyle(page).overflowY === 'auto',
@@ -450,110 +445,26 @@ const run = async () => {
           const height = card.getBoundingClientRect().height
           const body = card.querySelector('.zd-rule-strip-body').getBoundingClientRect()
           const actions = card.querySelectorAll('.zd-rule-update, .zd-rule-card-toggle')
-          return height >= 60 && height <= 64 && card.scrollWidth <= card.clientWidth + 1 &&
+          return height === 62 && card.scrollWidth <= card.clientWidth + 1 &&
             [...actions].every(action => action.getBoundingClientRect().left >= body.right)
         }),
         pageWidth: ${pageWidth},
-        groups: groups.map(group => {
-          const bounds = group.getBoundingClientRect()
-          const strip = getComputedStyle(group)
-          const tabs = [...group.children]
-          return {
-            name: group.getAttribute('aria-label'),
-            left: bounds.left - rect.left - controls.clientLeft,
-            right: rect.right - bounds.right - controls.clientLeft,
-            strip: [bounds.height, strip.backgroundColor, strip.padding, strip.gap],
-            labels: tabs.map(tab => tab.firstElementChild.textContent),
-            counts: tabs.map(tab => Number(tab.lastElementChild.textContent)),
-            chips: tabs.map((tab, i) => {
-              const css = getComputedStyle(tab)
-              const r = tab.getBoundingClientRect()
-              const [label, count] = tab.children
-              const content = label.getBoundingClientRect().width + count.getBoundingClientRect().width +
-                parseFloat(css.columnGap)
-              const left = i ? tabs[i - 1].getBoundingClientRect().right + 6 : bounds.left + 4
-              return {
-                selected: tab.ariaSelected === 'true',
-                size: [r.height, css.minHeight, css.paddingInline, css.borderRadius],
-                font: [css.fontSize, css.fontWeight, css.lineHeight],
-                border: [css.borderWidth, css.borderStyle, css.borderColor],
-                background: css.backgroundColor,
-                shadow: css.boxShadow,
-                leftDelta: r.left - left,
-                topInset: r.top - bounds.top,
-                extraWidth: r.width - content,
-                overflow: [tab, label, count].map(el => el.scrollWidth - el.clientWidth),
-              }
-            }),
-          }
-        }),
       }
     })()`)
     const inset = width === 320 ? 12 : 16
-    const expectedHeight = groupCount === 3 ? 156 : 120
     assert.ok(Math.abs(layout.controlsLeft - inset) <= 1)
-    assert.equal(
-      layout.controlsHeight,
-      expectedHeight,
-      `${width}px ${cardSelector} 筛选卡高度 ${layout.controlsHeight}px`,
-    )
-    assert.ok(layout.controlsFit, `${width}px ${cardSelector} 筛选卡横向溢出`)
+    assert.ok(layout.searchOnly, `${width}px: 搜索卡内有多余控件`)
+    assert.equal(layout.placeholder, '搜索类型、匹配内容或策略')
+    assert.equal(layout.ariaLabel, '搜索规则')
+    assert.equal(layout.searchHeight, 36)
+    assert.equal(layout.controlsHeight, 48)
+    assert.ok(layout.controlsFit, `${width}px ${cardSelector} 搜索卡横向溢出`)
     assert.ok(Math.abs(layout.cardLeft - layout.controlsLeft) <= 1)
     assert.ok(layout.compact, `${cardSelector} 不是紧凑横条或操作区挤压正文`)
     assert.ok(Math.abs(layout.gap - 8) <= 1)
     assert.ok(layout.pageScroll)
     assert.equal(layout.listOverflow, 'visible')
     assert.ok(layout.pageWidth <= width, `${width}px ${cardSelector} 页面宽 ${layout.pageWidth}px`)
-    assert.equal(layout.groups.length, groupCount)
-    const transparent = 'rgba(0, 0, 0, 0)'
-    const selectedShadow = layout.groups[0].chips.find((chip) => chip.selected)?.shadow
-    assert.notEqual(selectedShadow, 'none')
-    for (const group of layout.groups) {
-      assert.ok(Math.abs(group.left - 14) <= 1 && Math.abs(group.right - 14) <= 1)
-      assert.deepEqual(group.strip, [32, transparent, '4px', '6px'], group.name)
-      assert.equal(group.chips.filter((chip) => chip.selected).length, 1)
-      for (const [index, chip] of group.chips.entries()) {
-        const detail = `${width}px ${group.name} ${group.labels[index]}`
-        assert.deepEqual(chip.size, [24, '24px', '8px', '6px'], detail)
-        assert.deepEqual(chip.font, [width === 320 ? '11px' : '12px', '500', '16px'], detail)
-        assert.deepEqual(
-          chip.border,
-          ['1px', 'solid', chip.selected ? 'rgb(228, 228, 231)' : transparent],
-          detail,
-        )
-        assert.equal(
-          chip.background,
-          chip.selected ? 'rgb(255, 255, 255)' : 'rgb(244, 244, 245)',
-          detail,
-        )
-        assert.equal(chip.shadow, chip.selected ? selectedShadow : 'none', detail)
-        assert.ok(Math.abs(chip.leftDelta) <= 1, `${detail} 左侧间距偏差 ${chip.leftDelta}px`)
-        assert.equal(chip.topInset, 4, detail)
-        // Both states reserve 8px padding and a 1px border on each side.
-        assert.ok(Math.abs(chip.extraWidth - 18) <= 1, `${detail} 内容外宽度 ${chip.extraWidth}px`)
-        assert.deepEqual(chip.overflow, [0, 0, 0], detail)
-      }
-    }
-    const [view, types, status] = layout.groups
-    assert.deepEqual(view.labels, ['规则', '规则集'])
-    assert.deepEqual(view.counts, [600, 24])
-    if (groupCount === 3) {
-      assert.deepEqual(types.labels, [
-        '全部类型',
-        '域名',
-        '规则集类型',
-        '域名关键词',
-        '域名正则',
-        '域名后缀',
-        '进程名',
-        '目标网段',
-        'CustomKind',
-        '目标端口',
-      ])
-      assert.deepEqual(types.counts, [600, 149, 1, 148, 149, 148, 1, 1, 1, 2])
-      assert.deepEqual(status.labels, ['全部状态', '启用', '停用'])
-      assert.deepEqual(status.counts, [600, 480, 120])
-    }
     const body = `${cardSelector} .zd-rule-strip-body`
     await click(body)
     await until(`(() => {
@@ -566,67 +477,29 @@ const run = async () => {
     await click(body)
     await until(`document.querySelector('${cardSelector}').getBoundingClientRect().height <= 64`)
   }
-  const checkTypeStrip = async (width, fraction) => {
-    const result = await evaluate(`(() => {
-      const row = document.querySelector('${typeTabs}')
-      const max = row.scrollWidth - row.clientWidth
-      row.scrollLeft = max * ${fraction}
-      const bounds = row.getBoundingClientRect()
-      const style = getComputedStyle(row)
-      const clear = [style, getComputedStyle(row, '::before'), getComputedStyle(row, '::after')]
-        .every(s => s.backgroundColor === 'rgba(0, 0, 0, 0)' && s.backgroundImage === 'none' &&
-          s.boxShadow === 'none')
-      const complete = []
-      const partial = []
-      const invalid = []
-      let right = bounds.left
-      for (const tab of row.children) {
-        const r = tab.getBoundingClientRect()
-        if (r.right <= bounds.left || r.left >= bounds.right) continue
-        const [label, count] = tab.children
-        const left = Math.max(bounds.left, r.left)
-        const end = Math.min(bounds.right, r.right)
-        const hit = document.elementFromPoint((left + end) / 2, r.top + r.height / 2)
-        const readable = [label, count].every(el => el.textContent.trim() &&
-          el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) &&
-          el.clientWidth > 0 && el.scrollWidth <= el.clientWidth)
-        // The scrollport can crop the next chip, but the chip itself must keep its text and hit area.
-        if (!readable || left < right || (end - left > 1 && !tab.contains(hit)) ||
-          label.getBoundingClientRect().left < r.left || count.getBoundingClientRect().right > r.right ||
-          tab.scrollWidth > tab.clientWidth || tab.offsetHeight !== 24) {
-          invalid.push(tab.textContent)
-        }
-        right = end
-        const fullyInside = r.left >= bounds.left && r.right <= bounds.right
-        if (fullyInside) complete.push(label.textContent)
-        else if (end - left > 8) partial.push(label.textContent)
-      }
-      return {
-        max, offset: row.scrollLeft, overflow: style.overflowX, clear, complete, partial, invalid,
-        start: row.firstElementChild.getBoundingClientRect().left - bounds.left,
-        end: bounds.right - row.lastElementChild.getBoundingClientRect().right,
-      }
+  const searchRules = (query) =>
+    evaluate(`(() => {
+      const input = document.querySelector('.zd-rules-controls input')
+      input.value = ${JSON.stringify(query)}
+      input.dispatchEvent(new Event('input', { bubbles: true }))
     })()`)
-    const detail = `${width}px 类型筛选：${JSON.stringify(result)}`
-    assert.ok(result.max > 0 && result.overflow === 'auto', detail)
-    assert.ok(result.clear, detail)
-    assert.deepEqual(result.invalid, [], detail)
-    assert.ok(result.complete.length >= 2, detail)
-    if (fraction === 0) {
-      assert.ok(Math.abs(result.start - 4) <= 1, detail)
-      assert.equal(result.complete[0], '全部类型', detail)
-    }
-    if (fraction === 0.5) assert.ok(result.offset > 0 && result.offset < result.max, detail)
-    if (fraction === 1) {
-      assert.ok(Math.abs(result.offset - result.max) <= 1, detail)
-      assert.ok(Math.abs(result.end - 4) <= 1, detail)
-      assert.equal(result.complete.at(-1), '目标端口', detail)
-    }
-    return result.partial.length
+  const positions = (card) =>
+    evaluate(
+      `Array.from(document.querySelectorAll('${card} .zd-rule-index'), el => el.textContent)`,
+    )
+  const checkCleared = async () => {
+    await until(`document.querySelector('.zd-rules-controls input').value === '' &&
+      !document.querySelector('.zd-rules-controls .zd-mobile-search-clear') &&
+      document.querySelector('.zd-rule-card .zd-rule-index')?.textContent === '#1'`)
+    assert.deepEqual(
+      await evaluate(`Array.from(document.querySelectorAll('.zd-mobile-section-label small'),
+        el => el.textContent.trim())`),
+      ['600 / 600', '24 / 24'],
+    )
   }
   for (const [width, height] of sizes) {
     await setViewport(width, height)
-    await checkRulesLayout(width, '.zd-rule-card', 3, '.zd-rule-card-payload')
+    await checkRulesLayout(width, '.zd-rule-card', '.zd-rule-card-payload')
     await checkBodyWeight(
       600,
       '.zd-rule-card-payload',
@@ -634,55 +507,49 @@ const run = async () => {
       '.zd-rule-card-metrics',
     )
     assert.ok(await evaluate(`document.querySelector('.zd-rule-card .zd-rule-update') !== null`))
-    let partial = 0
-    for (const fraction of [0, 0.5, 1]) partial += await checkTypeStrip(width, fraction)
-    assert.ok(partial > 0, `${width}px: 未覆盖半露出的类型标签`)
-    const lastType = await evaluate(`(() => {
-      const tab = document.querySelector('${typeTabs}').lastElementChild
-      const r = tab.getBoundingClientRect()
-      const x = r.x + r.width / 2, y = r.y + r.height / 2
-      return tab.contains(document.elementFromPoint(x, y)) ? { x, y } : null
-    })()`)
-    assert.ok(lastType, `${width}px: 末项无法点按`)
-    await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [lastType] })
-    await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-    // Measure the 4px end inset after the touch press and its scale transition have ended.
-    await until(`(() => {
-      const tab = document.querySelector('${typeTabs}').lastElementChild
-      return tab.ariaSelected === 'true' && !tab.matches(':active') && getComputedStyle(tab).transform === 'none'
-    })()`)
-    await checkTypeStrip(width, 1)
-    await click(`${statusTabs} [role="tab"]:last-child`)
-    const positions = () =>
-      evaluate(`Array.from(document.querySelectorAll('.zd-rule-index'), el => el.textContent)`)
-    assert.deepEqual(await positions(), ['#11'])
-    await click(`${statusTabs} [role="tab"]:nth-child(2)`)
-    assert.deepEqual(await positions(), ['#10'])
-    await click(`${statusTabs} [role="tab"]:first-child`)
-    assert.deepEqual(await positions(), ['#10', '#11'])
-    await click(`${typeTabs} [role="tab"]:first-child`)
-    await evaluate(`(() => {
-      const input = document.querySelector('.zd-rules-controls input')
-      input.value = 'dstport'
-      input.dispatchEvent(new Event('input', { bubbles: true }))
-    })()`)
-    assert.deepEqual(await positions(), ['#10', '#11'])
+    await searchRules('  dstPORT  ')
+    assert.deepEqual(await positions('.zd-rule-card'), ['#10', '#11'])
+    await searchRules('site-599.')
+    assert.deepEqual(await positions('.zd-rule-card'), ['#599'])
+    await searchRules('group-005')
+    assert.equal((await positions('.zd-rule-card'))[0], '#6')
+    assert.equal(
+      await evaluate(`document.querySelector('.zd-mobile-section-label small').textContent.trim()`),
+      '100 / 600',
+    )
     await click('.zd-rules-controls .zd-mobile-search-clear')
-    await checkTypeStrip(width, 0)
-    await click(`${viewTabs} [role="tab"]:nth-child(2)`)
+    await checkCleared()
+    await searchRules('inline')
     await until(`document.querySelector('.zd-provider-card')`)
-    await checkRulesLayout(width, '.zd-provider-card', 1, '.zd-provider-name')
-    if (width !== viewport.width) {
-      await click(`${viewTabs} [role="tab"]:first-child`)
-      await until(`document.querySelector('.zd-rule-card')`)
-    }
+    assert.deepEqual(await positions('.zd-provider-card'), ['#3'])
+    assert.deepEqual(await positions('.zd-rule-card'), [])
+    await searchRules('no-match.invalid')
+    await until(`document.querySelector('.zd-rules-results .zd-mobile-empty')`)
+    await click('.zd-rules-results .zd-mobile-button-soft')
+    await checkCleared()
+
+    await evaluate(
+      `document.querySelector('.zd-rules-provider-tools').scrollIntoView({ block: 'center' })`,
+    )
+    await until(`(() => {
+      const rules = document.querySelectorAll('.zd-rule-card')
+      const last = rules[rules.length - 1]
+      const first = document.querySelector('.zd-provider-card')
+      const heading = document.querySelector('.zd-rules-provider-tools').getBoundingClientRect()
+      return last?.querySelector('.zd-rule-index').textContent === '#600' &&
+        first?.querySelector('.zd-rule-index').textContent === '#1' &&
+        last.getBoundingClientRect().top >= 0 && last.getBoundingClientRect().bottom <= heading.top &&
+        first.getBoundingClientRect().top >= heading.bottom && first.getBoundingClientRect().bottom < innerHeight
+    })()`)
+    await checkRulesLayout(width, '.zd-provider-card', '.zd-provider-name')
+    await checkBodyWeight(600, '.zd-provider-count', '.zd-provider-meta', '.zd-provider-updated')
+    await scroll(1)
+    await until(
+      `Array.from(document.querySelectorAll('.zd-provider-card .zd-rule-index')).at(-1)?.textContent === '#24'`,
+    )
+    await scroll(0)
+    await checkCleared()
   }
-  await checkBodyWeight(600, '.zd-provider-count', '.zd-provider-meta', '.zd-provider-updated')
-  await scroll(1)
-  await until(`document.querySelector('.zd-rules-list').textContent.includes('#24')`)
-  await scroll(0)
-  await click(`${viewTabs} [role="tab"]:first-child`)
-  await until(`document.querySelector('.zd-rule-card')`)
   await benchmark('规则', '.zd-rule-card')
   await scroll(0.5)
   assert.ok(
@@ -692,8 +559,6 @@ const run = async () => {
     })`),
     '规则列表中段露白',
   )
-  await scroll(1)
-  await until(`document.querySelector('.zd-rules-list').textContent.includes('#600')`)
 
   await open('logs', '.zd-log-row')
   await checkBodyWeight(

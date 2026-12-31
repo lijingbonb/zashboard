@@ -1,4 +1,33 @@
-# HANDOFF · 规则页三排筛选统一为独立标签，320/390 回归通过（2026-12-31，最新）
+# HANDOFF · 规则页顶部只保留搜索框，320/390 回归通过（2026-12-31，最新）
+
+## 1. 当前总目标与验收标准
+
+删除规则页的「规则/规则集」、类型、状态三排筛选控件及其专用代码。保留中文搜索、输入与清空、原匹配字段、列表顺序、卡片高度和操作。只改规则页及其回归，完成后停下，不提交。
+
+## 2. 已完成改动清单
+
+- `src/views/MobileRulesPage.vue`：`.zd-rules-controls` 仅保留 `MobileSearchField`，占位为「搜索类型、匹配内容或策略」。移除三排标签、选项、计数、选中状态、监听、类型和状态判断以及标签专用样式。无匹配时可清空搜索。
+- 原切换条是进入规则集的唯一入口。为保留规则集搜索和更新，规则集以独立列表接在规则列表后，全部更新按钮随规则集标题显示。`filteredRuleEntries` 仍匹配类型、匹配内容、策略；`filteredProviderEntries` 仍匹配名称、行为、来源。两者共用原搜索词，保留去首尾空白和忽略大小写。两种卡片、虚拟列表组件和共享搜索框未改。
+- 删除 `src/components/mobile-rules/format.ts`：`ruleTypeLabel` 和名称表只供原类型标签使用。
+- `test/mobile-scroll.mjs`：删除三排标签的样式、计数、横滑及切换断言。检查搜索卡只有搜索框、中文占位、输入、两处清空、结果序号和计数、卡片展开收起、两列表衔接和末项。
+- `HANDOFF.md`：更新交接。开始时 `main` 基线 `1c4770c`，工作区干净。
+
+## 3. 已运行验证与真实结果
+
+- `npm.cmd run build -- --logLevel error`、`npm.cmd run type-check`、`node node_modules/eslint/bin/eslint.js src/views/MobileRulesPage.vue test/mobile-scroll.mjs`、`node node_modules/prettier/bin/prettier.cjs --check src/views/MobileRulesPage.vue test/mobile-scroll.mjs` 均通过。测试脚本初次格式检查有提示，格式化后复查通过。`git diff --check` 通过，只有换行提示。
+- PowerShell 设置 `$env:CHROME_BIN = 'C:\Program Files\Google\Chrome\Application\chrome.exe'`，执行 `node test/mobile-scroll.mjs`，退出 0，输出「移动滚动回归通过」。320×568 和 390×844 下搜索框高 36px，搜索卡随内容收至 48px，规则和规则集的折叠卡片均高 62px，间距 8px。通过第 600 条规则与首个规则集的衔接、滚至第 24 个规则集等检查。使用 Windows Chrome 触摸模拟、DPR 2、本地模拟后端，未使用真机或真实后端。
+
+## 4. 未完成事项与下一步第一条指令
+
+开发和验证已完成，按要求停下等待验收。新会话先核对用户反馈和 `git status --short --branch`，无需重做。未暂存、提交或推送。
+
+## 5. 关键约束与已排雷结论
+
+本节取代下方三排标签任务。不要恢复标签和原 156/120px 筛选卡占位。其他页面、共享组件、规则和规则集卡片、数据层均未改动。
+
+---
+
+# 历史记录 · 规则页三排筛选统一为独立标签，320/390 回归通过（2026-12-31）
 
 ## 1. 当前总目标与验收标准
 
