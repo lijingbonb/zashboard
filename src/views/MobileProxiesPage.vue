@@ -364,25 +364,37 @@ onMounted(() => {
 
 .zd-proxies-section > .zd-mobile-chip-scroll {
   min-width: 0;
-  gap: 4px;
+  gap: 2px;
   margin: -6px 0 0;
   padding: 2px;
+  border-radius: var(--zinc-control);
   scroll-padding-inline: 2px;
 }
 
 .zd-proxies-section :deep(.zd-mobile-chip) {
+  position: relative;
+  min-height: 24px;
   flex: 1 0 auto;
   justify-content: center;
   gap: 4px;
   padding-inline: 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Keep the inset above and below each segment in its tap target. */
+.zd-proxies-section :deep(.zd-mobile-chip::after) {
+  position: absolute;
+  inset: -3px 0;
+  content: '';
+}
+
+.zd-proxies-section :deep(.zd-mobile-chip.is-active) {
+  box-shadow: none;
 }
 
 @media (max-width: 360px) {
-  .zd-proxies-section :deep(.zd-mobile-chip) {
-    padding-inline: 4px;
-    font-size: 11px;
-  }
-
   .zd-proxies-section :deep(.zd-mobile-chip-count) {
     min-width: 16px;
     padding-inline: 3px;

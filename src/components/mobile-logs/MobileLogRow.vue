@@ -124,7 +124,7 @@ const connection = computed(() => {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   line-height: 15px;
   white-space: nowrap;
 }
@@ -145,7 +145,7 @@ const connection = computed(() => {
 
 .zd-log-seq {
   color: var(--zd-text-3);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .zd-log-source {
@@ -162,7 +162,7 @@ const connection = computed(() => {
 }
 
 .zd-log-process {
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 
 .zd-log-network {
@@ -178,7 +178,7 @@ const connection = computed(() => {
   margin: 3px 0 0;
   color: var(--zd-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 17px;
   overflow-wrap: anywhere;
   white-space: pre-wrap;

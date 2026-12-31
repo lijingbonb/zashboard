@@ -778,14 +778,14 @@ const run = async () => {
       }
       return {
         source: source?.textContent, network: network?.textContent, body: body.textContent,
-        fits: sameLine(time) && fontSize(time) === '11.5px' && fontSize(pill) === '11.5px' &&
-          fontSize(row.querySelector('.zd-log-seq')) === '11px' && fontSize(body) === '12.5px' &&
+        fits: sameLine(time) && fontSize(time) === '12.5px' && fontSize(pill) === '12.5px' &&
+          fontSize(row.querySelector('.zd-log-seq')) === '12px' && fontSize(body) === '13.5px' &&
           getComputedStyle(body).lineHeight === '17px' &&
           row.querySelector('.zd-log-row-head').offsetHeight === 20 &&
           row.offsetHeight === 40 + body.offsetHeight &&
           (!source || (sameLine(source) && sameLine(network) &&
-            fontSize(network) === '11.5px' &&
-            fontSize(text) === (source.textContent === text.textContent ? '12.5px' : '11.5px') &&
+            fontSize(network) === '12.5px' &&
+            fontSize(text) === (source.textContent === text.textContent ? '13.5px' : '12.5px') &&
             getComputedStyle(text).whiteSpace === 'nowrap' && getComputedStyle(text).textOverflow === 'ellipsis' &&
             source.scrollWidth <= source.clientWidth && text.clientWidth > 0 &&
             (text.scrollWidth <= text.clientWidth || getComputedStyle(text).overflowX === 'auto') &&
