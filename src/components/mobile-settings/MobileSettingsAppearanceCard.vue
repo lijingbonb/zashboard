@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import MobileCard from '@/components/mobile-app/MobileCard.vue'
 import MobileSheet from '@/components/mobile-app/MobileSheet.vue'
 import MobileSwitch from '@/components/mobile-app/MobileSwitch.vue'
+import { Button } from '@/components/ui/button'
 import { ALL_THEME, EMOJIS, FONTS } from '@/constant'
 import { themeColorScheme } from '@/helper/theme'
 import {
@@ -13,6 +15,7 @@ import {
   theme,
 } from '@/store/settings'
 import { Check, ChevronRight, Monitor, MoonStar, Palette, Smile, Sun, Type } from '@lucide/vue'
+import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui'
 import { computed, ref } from 'vue'
 
 const THEME_LABELS: Record<string, string> = {
@@ -112,31 +115,31 @@ const setEmoji = (value: EMOJIS) => {
 </script>
 
 <template>
-  <section class="zd-mobile-card zd-mobile-card-pad zd-mobile-settings-appearance-card">
-    <header class="zd-mobile-card-header">
-      <h2 class="zd-mobile-card-title">主题与外观</h2>
-    </header>
-
-    <div
-      class="zd-appearance-modes"
-      role="group"
+  <MobileCard
+    title="主题与外观"
+    class="zd-mobile-settings-appearance-card"
+  >
+    <ToggleGroupRoot
+      class="zd-mobile-toggle-group zd-appearance-modes"
+      type="single"
+      :model-value="activeMode"
+      :roving-focus="false"
       aria-label="外观模式"
     >
-      <button
+      <ToggleGroupItem
         v-for="mode in appearanceModes"
         :key="mode.key"
-        type="button"
-        :aria-pressed="activeMode === mode.key"
+        :value="mode.key"
         @click="setAppearanceMode(mode.key)"
       >
         <component
           :is="mode.icon"
-          class="size-4"
+          data-icon="inline-start"
           aria-hidden="true"
         />
         {{ mode.label }}
-      </button>
-    </div>
+      </ToggleGroupItem>
+    </ToggleGroupRoot>
 
     <div class="zd-mobile-settings-appearance-list">
       <button
@@ -146,7 +149,7 @@ const setEmoji = (value: EMOJIS) => {
       >
         <span class="zd-mobile-row-icon">
           <Palette
-            class="size-4"
+            data-icon="inline-start"
             aria-hidden="true"
           />
         </span>
@@ -155,7 +158,8 @@ const setEmoji = (value: EMOJIS) => {
           <span class="zd-mobile-row-description">{{ themeSummary }}</span>
         </span>
         <ChevronRight
-          class="zd-mobile-settings-appearance-chevron size-4"
+          class="zd-mobile-settings-appearance-chevron"
+          data-icon="inline-end"
           aria-hidden="true"
         />
       </button>
@@ -167,7 +171,7 @@ const setEmoji = (value: EMOJIS) => {
       >
         <span class="zd-mobile-row-icon">
           <Type
-            class="size-4"
+            data-icon="inline-start"
             aria-hidden="true"
           />
         </span>
@@ -176,7 +180,8 @@ const setEmoji = (value: EMOJIS) => {
           <span class="zd-mobile-row-description">{{ fontLabel(font) }}</span>
         </span>
         <ChevronRight
-          class="zd-mobile-settings-appearance-chevron size-4"
+          class="zd-mobile-settings-appearance-chevron"
+          data-icon="inline-end"
           aria-hidden="true"
         />
       </button>
@@ -188,7 +193,7 @@ const setEmoji = (value: EMOJIS) => {
       >
         <span class="zd-mobile-row-icon">
           <Smile
-            class="size-4"
+            data-icon="inline-start"
             aria-hidden="true"
           />
         </span>
@@ -197,7 +202,8 @@ const setEmoji = (value: EMOJIS) => {
           <span class="zd-mobile-row-description">{{ emojiLabel(emoji) }}</span>
         </span>
         <ChevronRight
-          class="zd-mobile-settings-appearance-chevron size-4"
+          class="zd-mobile-settings-appearance-chevron"
+          data-icon="inline-end"
           aria-hidden="true"
         />
       </button>
@@ -227,22 +233,22 @@ const setEmoji = (value: EMOJIS) => {
             <small>{{ themeLabel(defaultTheme) }}</small>
           </div>
           <div class="zd-mobile-settings-theme-grid">
-            <button
+            <Button
               v-for="name in themeOptions"
               :key="`default-${name}`"
               type="button"
-              class="zd-mobile-settings-theme-option"
-              :class="{ 'is-active': defaultTheme === name }"
+              class="min-w-0 justify-between"
+              :variant="defaultTheme === name ? 'secondary' : 'outline'"
               :aria-pressed="defaultTheme === name"
               @click="setDefaultTheme(name)"
             >
-              <span>{{ themeLabel(name) }}</span>
+              <span class="truncate">{{ themeLabel(name) }}</span>
               <Check
                 v-if="defaultTheme === name"
-                class="size-3.5"
+                data-icon="inline-end"
                 aria-hidden="true"
               />
-            </button>
+            </Button>
           </div>
         </section>
 
@@ -252,22 +258,22 @@ const setEmoji = (value: EMOJIS) => {
             <small>{{ themeLabel(darkTheme) }}</small>
           </div>
           <div class="zd-mobile-settings-theme-grid">
-            <button
+            <Button
               v-for="name in themeOptions"
               :key="`dark-${name}`"
               type="button"
-              class="zd-mobile-settings-theme-option"
-              :class="{ 'is-active': darkTheme === name }"
+              class="min-w-0 justify-between"
+              :variant="darkTheme === name ? 'secondary' : 'outline'"
               :aria-pressed="darkTheme === name"
               @click="setDarkTheme(name)"
             >
-              <span>{{ themeLabel(name) }}</span>
+              <span class="truncate">{{ themeLabel(name) }}</span>
               <Check
                 v-if="darkTheme === name"
-                class="size-3.5"
+                data-icon="inline-end"
                 aria-hidden="true"
               />
-            </button>
+            </Button>
           </div>
         </section>
       </div>
@@ -279,21 +285,22 @@ const setEmoji = (value: EMOJIS) => {
       description="字体设置会应用到支持全局字体样式的界面。"
     >
       <div class="zd-mobile-settings-option-list">
-        <button
+        <Button
           v-for="value in fontOptions"
           :key="value"
           type="button"
-          class="zd-mobile-settings-option-row"
-          :class="{ 'is-active': font === value }"
+          class="zd-mobile-settings-option-row justify-between rounded-none"
+          :variant="font === value ? 'secondary' : 'ghost'"
+          :aria-pressed="font === value"
           @click="setFont(value)"
         >
           <span>{{ fontLabel(value) }}</span>
           <Check
-            v-if="font === value"
-            class="size-4"
+            :class="{ invisible: font !== value }"
+            data-icon="inline-end"
             aria-hidden="true"
           />
-        </button>
+        </Button>
       </div>
     </MobileSheet>
 
@@ -303,53 +310,32 @@ const setEmoji = (value: EMOJIS) => {
       description="选择用于 Emoji 显示的字体方案。"
     >
       <div class="zd-mobile-settings-option-list">
-        <button
+        <Button
           v-for="value in emojiOptions"
           :key="value"
           type="button"
-          class="zd-mobile-settings-option-row"
-          :class="{ 'is-active': emoji === value }"
+          class="zd-mobile-settings-option-row justify-between rounded-none"
+          :variant="emoji === value ? 'secondary' : 'ghost'"
+          :aria-pressed="emoji === value"
           @click="setEmoji(value)"
         >
           <span>{{ emojiLabel(value) }}</span>
           <Check
-            v-if="emoji === value"
-            class="size-4"
+            :class="{ invisible: emoji !== value }"
+            data-icon="inline-end"
             aria-hidden="true"
           />
-        </button>
+        </Button>
       </div>
     </MobileSheet>
-  </section>
+  </MobileCard>
 </template>
 
 <style scoped>
 .zd-appearance-modes {
   display: grid;
   grid-template-columns: 1fr 1fr 1.3fr;
-  gap: 2px;
-  margin: 6px 0 7px;
-  padding: 2px;
-  border: 1px solid var(--zd-border);
-  border-radius: var(--zinc-radius);
-  background: var(--zd-inset);
-}
-
-.zd-appearance-modes button {
-  display: flex;
-  min-height: 34px;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  border: 1px solid transparent;
-  border-radius: var(--zinc-control);
-  color: var(--zd-text-2);
-  font-size: 12px;
-  font-weight: 610;
-}
-
-.zd-mobile-settings-appearance-list .zd-mobile-settings-appearance-row {
-  min-height: 44px;
+  margin-bottom: 8px;
 }
 
 .zd-mobile-settings-appearance-row .zd-mobile-row-content {
@@ -378,7 +364,7 @@ const setEmoji = (value: EMOJIS) => {
 .zd-mobile-settings-theme-sheet {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 16px;
 }
 
 .zd-mobile-settings-theme-auto-row {
@@ -386,7 +372,7 @@ const setEmoji = (value: EMOJIS) => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px 12px;
+  padding: 12px;
   border: 1px solid var(--zd-divider);
   border-radius: var(--zinc-radius);
   background: var(--zd-muted);
@@ -433,36 +419,7 @@ const setEmoji = (value: EMOJIS) => {
 .zd-mobile-settings-theme-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-}
-
-.zd-mobile-settings-theme-option {
-  display: flex;
-  min-height: 40px;
-  min-width: 0;
-  align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  padding: 0 10px;
-  border: 1px solid var(--zd-border);
-  border-radius: var(--zinc-control);
-  color: var(--zd-text-2);
-  background: var(--zd-muted);
-  font-size: 11px;
-  line-height: 15px;
-  text-align: left;
-}
-
-.zd-mobile-settings-theme-option span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.zd-mobile-settings-theme-option.is-active {
-  border-color: var(--zd-selected-border);
-  color: var(--zd-selected-text);
-  background: var(--zd-selected);
 }
 
 .zd-mobile-settings-option-list {
@@ -474,28 +431,11 @@ const setEmoji = (value: EMOJIS) => {
   background: var(--zd-glass);
 }
 
-.zd-mobile-settings-option-row {
-  display: flex;
-  min-height: 48px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  padding: 0 13px;
-  border: 0;
-  border-top: 1px solid var(--zd-divider);
-  color: var(--zd-text-2);
-  background: transparent;
-  font-size: 12.5px;
-  text-align: left;
+.zd-mobile-settings-option-row + .zd-mobile-settings-option-row {
+  border-top-color: var(--zd-divider);
 }
 
-.zd-mobile-settings-option-row:first-child {
-  border-top: 0;
-}
-
-.zd-mobile-settings-option-row.is-active {
-  color: var(--zd-cyan);
-  background: var(--zd-muted);
+.zd-mobile-settings-option-list .zd-mobile-settings-option-row:focus-visible {
+  outline-offset: -2px;
 }
 </style>

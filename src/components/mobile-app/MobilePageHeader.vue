@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { ChevronLeft } from '@lucide/vue'
 import type { Component } from 'vue'
 import { useRouter } from 'vue-router'
+import MobileBadge from './MobileBadge.vue'
 
 const props = defineProps<{
   title: string
@@ -28,23 +29,20 @@ const goBack = () => {
     <div class="zd-mobile-page-heading">
       <Button
         v-if="backTo"
-        variant="ghost"
+        variant="outline"
         size="icon"
         class="zd-mobile-back-button"
         aria-label="返回"
         @click="goBack"
       >
-        <ChevronLeft class="size-5" />
+        <ChevronLeft data-icon="inline-start" />
       </Button>
       <div
         v-else-if="icon"
         class="zd-brand-mark zd-mobile-page-mark"
         aria-hidden="true"
       >
-        <component
-          :is="icon"
-          class="size-[19px]"
-        />
+        <component :is="icon" />
       </div>
 
       <div class="min-w-0">
@@ -68,12 +66,12 @@ const goBack = () => {
       class="zd-mobile-page-actions"
       :class="{ 'has-pill': $slots.pill }"
     >
-      <span
+      <MobileBadge
         v-if="$slots.pill"
         class="zd-mobile-pill"
       >
         <slot name="pill" />
-      </span>
+      </MobileBadge>
       <slot name="actions" />
     </div>
   </header>

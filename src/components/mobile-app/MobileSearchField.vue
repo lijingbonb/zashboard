@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
 import { Search, X } from '@lucide/vue'
 
 withDefaults(
@@ -19,12 +20,18 @@ defineEmits<{
 </script>
 
 <template>
-  <label class="zd-mobile-search">
-    <Search
-      class="zd-mobile-search-icon"
-      aria-hidden="true"
-    />
+  <label
+    class="zd-mobile-search"
+    data-slot="input-group"
+  >
+    <span data-slot="input-group-addon">
+      <Search
+        class="zd-mobile-search-icon"
+        aria-hidden="true"
+      />
+    </span>
     <input
+      data-slot="input-group-control"
       :value="modelValue"
       :placeholder="placeholder"
       :aria-label="ariaLabel"
@@ -34,14 +41,19 @@ defineEmits<{
       class="zd-mobile-search-input"
       @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
     />
-    <button
+    <span
       v-if="modelValue"
-      type="button"
-      class="zd-mobile-search-clear"
-      aria-label="清空搜索"
-      @click="$emit('update:modelValue', '')"
+      data-slot="input-group-addon"
     >
-      <X class="size-4" />
-    </button>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        class="zd-mobile-search-clear"
+        aria-label="清空搜索"
+        @click="$emit('update:modelValue', '')"
+      >
+        <X data-icon="inline-end" />
+      </Button>
+    </span>
   </label>
 </template>

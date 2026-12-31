@@ -38,9 +38,8 @@ defineEmits<{
 
     <Button
       type="button"
-      variant="glass"
-      size="sm"
-      class="zd-status-pill min-h-11 px-3.5 text-[11.5px] font-semibold"
+      :variant="status === 'probing' ? 'secondary' : 'outline'"
+      class="zd-status-pill"
       :data-status="status"
       :aria-label="`后端状态：${statusLabel}，点击管理后端`"
       @click="$emit('openBackend')"
@@ -51,7 +50,7 @@ defineEmits<{
       />
       <span>{{ statusLabel }}</span>
       <ChevronRight
-        class="size-3.5 opacity-50"
+        data-icon="inline-end"
         aria-hidden="true"
       />
     </Button>

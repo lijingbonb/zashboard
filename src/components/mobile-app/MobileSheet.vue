@@ -10,6 +10,7 @@ import {
   DialogPortal,
   DialogRoot,
   DialogTitle,
+  Separator,
 } from 'reka-ui'
 
 defineProps<{
@@ -53,10 +54,14 @@ const open = defineModel<boolean>('open', { default: false })
               size="icon"
               aria-label="关闭"
             >
-              <X class="size-5" />
+              <X data-icon="inline-end" />
             </Button>
           </DialogClose>
         </header>
+        <Separator
+          decorative
+          class="zd-mobile-separator"
+        />
         <div class="zd-mobile-sheet-body">
           <slot />
         </div>
@@ -89,8 +94,10 @@ const open = defineModel<boolean>('open', { default: false })
   bottom: 0;
   left: 0;
   z-index: 90;
+  display: flex;
   width: min(100%, 480px);
   max-height: min(86dvh, 760px);
+  flex-direction: column;
   margin: 0 auto;
   overflow: hidden;
   border: 1px solid var(--zd-border);
@@ -111,40 +118,51 @@ const open = defineModel<boolean>('open', { default: false })
 }
 
 .zd-mobile-sheet-handle {
-  width: 38px;
+  width: 40px;
   height: 4px;
-  margin: 9px auto 3px;
-  border-radius: 2px;
-  background: var(--zd-border-strong);
+  flex: none;
+  margin: 12px auto 0;
+  border-radius: 999px;
+  background: var(--zd-border);
 }
 
 .zd-mobile-sheet-header {
   display: flex;
+  flex: none;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 16px 12px 20px;
-  border-bottom: 1px solid var(--zd-divider);
+  padding: 16px;
+}
+
+.zd-mobile-sheet-header button {
+  position: relative;
+}
+
+.zd-mobile-sheet-header button::after {
+  position: absolute;
+  inset: -4px;
+  content: '';
 }
 
 .zd-mobile-sheet-title {
   color: var(--zd-text);
-  font-size: 17px;
+  font-size: 16px;
   line-height: 24px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.02em;
 }
 
 .zd-mobile-sheet-description {
-  margin-top: 2px;
+  margin-top: 4px;
   color: var(--zd-text-2);
-  font-size: 12px;
-  line-height: 18px;
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .zd-mobile-sheet-body {
-  max-height: calc(min(86dvh, 760px) - 76px);
-  padding: 14px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  min-height: 0;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
 }

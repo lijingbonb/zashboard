@@ -12,6 +12,12 @@
   --zinc-shadow: 0 1px 2px rgb(0 0 0 / 5%);
   --zinc-radius: 8px;
   --zinc-control: 6px;
+  --zd-control-height: 36px;
+  --zd-control-sm: 32px;
+  --zd-control-icon: 16px;
+  --zd-card-padding: 16px;
+  --zd-ring: color-mix(in srgb, var(--zd-text-2) 40%, transparent);
+  --zd-invalid-ring: color-mix(in srgb, var(--zd-danger) 20%, transparent);
 
   --zd-bg: var(--zinc-background);
   --zd-canvas: none;

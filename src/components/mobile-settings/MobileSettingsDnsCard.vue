@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { can } from '@/assembly/backend'
+import MobileCard from '@/components/mobile-app/MobileCard.vue'
 import MobileEmptyState from '@/components/mobile-app/MobileEmptyState.vue'
 import MobileSettingsConfirmSheet from '@/components/mobile-settings/MobileSettingsConfirmSheet.vue'
 import MobileSettingsDnsQuerySheet from '@/components/mobile-settings/MobileSettingsDnsQuerySheet.vue'
@@ -94,11 +95,10 @@ watch(confirmOpen, (isOpen) => {
 </script>
 
 <template>
-  <section class="zd-mobile-card zd-mobile-card-pad zd-mobile-settings-dns-card">
-    <header class="zd-mobile-card-header">
-      <h2 class="zd-mobile-card-title">DNS 与缓存</h2>
-    </header>
-
+  <MobileCard
+    title="DNS 与缓存"
+    class="zd-mobile-settings-dns-card"
+  >
     <template v-if="hasDnsCapability">
       <div class="zd-mobile-settings-dns-list">
         <button
@@ -109,7 +109,7 @@ watch(confirmOpen, (isOpen) => {
         >
           <span class="zd-mobile-row-icon">
             <Search
-              class="size-4"
+              data-icon="inline-start"
               aria-hidden="true"
             />
           </span>
@@ -118,7 +118,8 @@ watch(confirmOpen, (isOpen) => {
             <span class="zd-mobile-row-description">查询 A / AAAA / HTTPS 记录</span>
           </span>
           <ArrowRight
-            class="zd-mobile-settings-dns-link-arrow size-4"
+            class="zd-mobile-settings-dns-link-arrow"
+            data-icon="inline-end"
             aria-hidden="true"
           />
         </button>
@@ -130,7 +131,6 @@ watch(confirmOpen, (isOpen) => {
           <span class="zd-mobile-row-icon">
             <component
               :is="flushAction.icon"
-              class="size-4"
               aria-hidden="true"
             />
           </span>
@@ -140,15 +140,15 @@ watch(confirmOpen, (isOpen) => {
           </div>
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
-            class="zd-mobile-settings-action-button zd-mobile-button-soft"
             :disabled="flushAction.running"
             @click="requestAction(flushAction)"
           >
             <LoaderCircle
               v-if="flushAction.running"
-              class="zd-spin size-3.5"
+              class="zd-spin"
+              data-icon="inline-start"
               aria-hidden="true"
             />
             {{ flushAction.running ? '清理中' : '清理' }}
@@ -162,7 +162,6 @@ watch(confirmOpen, (isOpen) => {
           <span class="zd-mobile-row-icon">
             <component
               :is="fakeIpAction.icon"
-              class="size-4"
               aria-hidden="true"
             />
           </span>
@@ -172,15 +171,15 @@ watch(confirmOpen, (isOpen) => {
           </div>
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
-            class="zd-mobile-settings-action-button zd-mobile-button-soft"
             :disabled="fakeIpAction.running"
             @click="requestAction(fakeIpAction)"
           >
             <LoaderCircle
               v-if="fakeIpAction.running"
-              class="zd-spin size-3.5"
+              class="zd-spin"
+              data-icon="inline-start"
               aria-hidden="true"
             />
             {{ fakeIpAction.running ? '清理中' : '清理' }}
@@ -195,7 +194,7 @@ watch(confirmOpen, (isOpen) => {
         >
           <span class="zd-mobile-row-icon">
             <Database
-              class="size-4"
+              data-icon="inline-start"
               aria-hidden="true"
             />
           </span>
@@ -204,7 +203,8 @@ watch(confirmOpen, (isOpen) => {
             <span class="zd-mobile-row-description">查看缓存、日志和规则</span>
           </span>
           <ArrowRight
-            class="zd-mobile-settings-dns-link-arrow size-4"
+            class="zd-mobile-settings-dns-link-arrow"
+            data-icon="inline-end"
             aria-hidden="true"
           />
         </button>
@@ -229,7 +229,7 @@ watch(confirmOpen, (isOpen) => {
       :busy="confirmBusy"
       @confirm="confirmAction"
     />
-  </section>
+  </MobileCard>
 </template>
 
 <style scoped>

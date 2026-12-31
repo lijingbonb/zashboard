@@ -3,6 +3,9 @@ import { can } from '@/assembly/backend'
 import { daeCapabilities } from '@/assembly/capabilities'
 import { configs, updateConfigs } from '@/assembly/config'
 import { backendProbe } from '@/assembly/version'
+import MobileAlert from '@/components/mobile-app/MobileAlert.vue'
+import MobileBadge from '@/components/mobile-app/MobileBadge.vue'
+import MobileCard from '@/components/mobile-app/MobileCard.vue'
 import MobileEmptyState from '@/components/mobile-app/MobileEmptyState.vue'
 import MobileSwitch from '@/components/mobile-app/MobileSwitch.vue'
 import MobileSettingsConfirmSheet from '@/components/mobile-settings/MobileSettingsConfirmSheet.vue'
@@ -26,6 +29,7 @@ import {
   ShieldOff,
   Wrench,
 } from '@lucide/vue'
+import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui'
 import { computed, nextTick, ref, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -418,16 +422,18 @@ const handleAction = (action: BackendAction) => {
 </script>
 
 <template>
-  <section class="zd-mobile-card zd-mobile-card-pad zd-mobile-settings-core-card">
-    <header class="zd-mobile-card-header">
-      <h2 class="zd-mobile-card-title">核心配置</h2>
-      <span
-        class="zd-mobile-pill"
+  <MobileCard
+    title="核心配置"
+    class="zd-mobile-settings-core-card"
+  >
+    <template #action>
+      <MobileBadge
+        :variant="connected ? 'secondary' : 'outline'"
         :data-tone="connected ? 'good' : activeBackend ? 'info' : undefined"
       >
         {{ coreStatusLabel }}
-      </span>
-    </header>
+      </MobileBadge>
+    </template>
 
     <template v-if="!activeBackend">
       <MobileEmptyState
@@ -438,41 +444,35 @@ const handleAction = (action: BackendAction) => {
     </template>
 
     <template v-else>
-      <div
+      <MobileAlert
         v-if="!connected"
-        class="zd-mobile-settings-notice"
+        :icon="Info"
+        title="等待后端连接"
+        class="my-2"
       >
-        <Info
-          class="size-4"
-          aria-hidden="true"
-        />
-        <div>
-          <strong>等待后端连接</strong>
-          <p>连接完成后会读取运行配置；部分操作可能暂时不可用。</p>
-        </div>
-      </div>
+        连接完成后会读取运行配置；部分操作可能暂时不可用。
+      </MobileAlert>
 
       <template v-if="configPatchAvailable && connected">
         <section class="zd-mobile-settings-mode-row">
           <span class="zd-mobile-settings-group-heading">运行模式</span>
-          <div
-            class="zd-mobile-settings-chip-row"
-            role="group"
+          <ToggleGroupRoot
+            class="zd-mobile-toggle-group zd-mobile-settings-chip-row"
+            type="single"
+            :model-value="currentMode"
+            :roving-focus="false"
             aria-label="运行模式"
           >
-            <button
+            <ToggleGroupItem
               v-for="mode in modeOptions"
               :key="mode"
-              type="button"
-              class="zd-mobile-settings-chip"
-              :class="{ 'is-active': mode === currentMode }"
-              :aria-pressed="mode === currentMode"
+              :value="mode"
               :disabled="configBusy || mode === currentMode"
               @click="requestMode(mode)"
             >
               {{ modeLabel(mode) }}
-            </button>
-          </div>
+            </ToggleGroupItem>
+          </ToggleGroupRoot>
         </section>
 
         <section aria-label="网络监听">
@@ -496,24 +496,23 @@ const handleAction = (action: BackendAction) => {
             class="zd-mobile-settings-stack-row"
           >
             <div class="zd-mobile-settings-switch-title">TUN 栈</div>
-            <div
-              class="zd-mobile-settings-chip-row"
-              role="group"
+            <ToggleGroupRoot
+              class="zd-mobile-toggle-group zd-mobile-settings-chip-row"
+              type="single"
+              :model-value="currentStack"
+              :roving-focus="false"
               aria-label="TUN 栈"
             >
-              <button
+              <ToggleGroupItem
                 v-for="stack in stackOptions"
                 :key="stack"
-                type="button"
-                class="zd-mobile-settings-chip is-compact"
-                :class="{ 'is-active': stack === currentStack }"
-                :aria-pressed="stack === currentStack"
+                :value="stack"
                 :disabled="configBusy || stack === currentStack"
                 @click="requestTunStack(stack)"
               >
                 {{ stack }}
-              </button>
-            </div>
+              </ToggleGroupItem>
+            </ToggleGroupRoot>
           </div>
 
           <div class="zd-mobile-settings-switch-row">
@@ -536,7 +535,6 @@ const handleAction = (action: BackendAction) => {
                 type="button"
                 variant="ghost"
                 size="sm"
-                class="zd-mobile-settings-inline-button zd-mobile-button-soft"
                 :disabled="configBusy"
                 @click="portsOpen = true"
               >
@@ -557,33 +555,23 @@ const handleAction = (action: BackendAction) => {
         </section>
       </template>
 
-      <div
+      <MobileAlert
         v-else-if="connected && !configPatchAvailable"
-        class="zd-mobile-settings-notice"
+        :icon="Info"
+        title="当前后端不支持通用配置 patch"
+        class="my-2"
       >
-        <Info
-          class="size-4"
-          aria-hidden="true"
-        />
-        <div>
-          <strong>当前后端不支持通用配置 patch</strong>
-          <p>请通过核心操作中的配置源入口，或下方专用能力入口管理运行参数。</p>
-        </div>
-      </div>
+        请通过核心操作中的配置源入口，或下方专用能力入口管理运行参数。
+      </MobileAlert>
 
-      <div
+      <MobileAlert
         v-if="tunDisabled"
-        class="zd-mobile-settings-notice is-muted"
+        :icon="ShieldOff"
+        title="当前后端已禁用 TUN 控制"
+        class="my-2"
       >
-        <ShieldOff
-          class="size-4"
-          aria-hidden="true"
-        />
-        <div>
-          <strong>当前后端已禁用 TUN 控制</strong>
-          <p>该限制来自后端配置，不会提供 TUN 开关。</p>
-        </div>
-      </div>
+        该限制来自后端配置，不会提供 TUN 开关。
+      </MobileAlert>
 
       <section
         v-if="coreActions.length"
@@ -602,7 +590,6 @@ const handleAction = (action: BackendAction) => {
             <span class="zd-mobile-row-icon">
               <component
                 :is="action.icon"
-                class="size-4"
                 aria-hidden="true"
               />
             </span>
@@ -616,15 +603,15 @@ const handleAction = (action: BackendAction) => {
             </div>
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               size="sm"
-              class="zd-mobile-settings-action-button zd-mobile-button-soft"
               :disabled="action.running || configBusy"
               @click="handleAction(action)"
             >
               <LoaderCircle
                 v-if="action.running"
-                class="zd-spin size-3.5"
+                class="zd-spin"
+                data-icon="inline-start"
                 aria-hidden="true"
               />
               {{ actionButtonLabel(action) }}
@@ -652,7 +639,6 @@ const handleAction = (action: BackendAction) => {
             <span class="zd-mobile-row-icon">
               <component
                 :is="link.icon"
-                class="size-4"
                 aria-hidden="true"
               />
             </span>
@@ -661,7 +647,8 @@ const handleAction = (action: BackendAction) => {
               <span class="zd-mobile-row-description">{{ link.description }}</span>
             </span>
             <ArrowRight
-              class="zd-mobile-settings-link-arrow size-4"
+              class="zd-mobile-settings-link-arrow"
+              data-icon="inline-end"
               aria-hidden="true"
             />
           </button>
@@ -684,61 +671,24 @@ const handleAction = (action: BackendAction) => {
       :busy="confirmBusy"
       @confirm="confirmPending"
     />
-  </section>
+  </MobileCard>
 </template>
 
 <style scoped>
-.zd-mobile-settings-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  margin: 6px 0;
-  padding: 7px 8px;
-  border: 1px solid var(--zd-border);
-  border-radius: var(--zinc-control);
-  color: var(--zd-cyan);
-  background: var(--zd-muted);
-}
-
-.zd-mobile-settings-notice.is-muted {
-  border-color: var(--zd-border);
-  color: var(--zd-text-2);
-  background: var(--zd-muted);
-}
-
-.zd-mobile-settings-notice > svg {
-  flex: 0 0 auto;
-  margin-top: 1px;
-}
-
-.zd-mobile-settings-notice strong {
-  display: block;
-  font-size: 11.5px;
-  line-height: 16px;
-  font-weight: 620;
-}
-
-.zd-mobile-settings-notice p {
-  margin: 2px 0 0;
-  color: var(--zd-text-2);
-  font-size: 10.5px;
-  line-height: 16px;
-}
-
 .zd-mobile-settings-group {
   border-top: 1px solid var(--zd-divider);
 }
 
 .zd-mobile-settings-group-heading {
   display: flex;
-  min-height: 33px;
+  min-height: var(--zd-control-height);
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   color: var(--zd-text);
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 700;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
 }
 
 .zd-mobile-settings-group-heading small {
@@ -753,7 +703,7 @@ const handleAction = (action: BackendAction) => {
   min-height: 44px;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   padding: 4px 0;
 }
 
@@ -762,47 +712,7 @@ const handleAction = (action: BackendAction) => {
 }
 
 .zd-mobile-settings-chip-row {
-  display: flex;
   width: min(68%, 225px);
-  flex-wrap: wrap;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--zd-divider);
-  border-radius: var(--zinc-radius);
-  background: var(--zd-inset);
-}
-
-.zd-mobile-settings-chip {
-  min-height: 30px;
-  max-width: 100%;
-  flex: 1 0 auto;
-  padding: 0 3px;
-  border: 1px solid transparent;
-  border-radius: var(--zinc-control);
-  color: var(--zd-text-2);
-  background: transparent;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 620;
-  overflow-wrap: anywhere;
-  transition:
-    color 160ms ease,
-    border-color 160ms ease,
-    background 160ms ease,
-    transform 140ms ease;
-}
-
-.zd-mobile-settings-chip.is-compact {
-  font-size: 11px;
-}
-
-.zd-mobile-settings-chip:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.zd-mobile-settings-chip:disabled:not(.is-active) {
-  cursor: default;
-  opacity: 0.55;
 }
 
 .zd-mobile-settings-switch-row {
@@ -811,24 +721,23 @@ const handleAction = (action: BackendAction) => {
   min-height: 48px;
   align-items: center;
   gap: 8px;
-  padding: 5px 0;
+  padding: 8px 0;
   border-top: 1px solid var(--zd-divider);
 }
 
 .zd-mobile-settings-switch-title {
   margin: 0;
   color: var(--zd-text);
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 660;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
 }
 
 .zd-mobile-settings-switch-description {
-  margin: 1px 0 0;
+  margin: 4px 0 0;
   color: var(--zd-text-3);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 16px;
-  font-weight: 520;
 }
 
 .zd-mobile-settings-ports-block {
@@ -845,18 +754,6 @@ const handleAction = (action: BackendAction) => {
   font-size: 13px;
   line-height: 18px;
   font-weight: 670;
-}
-
-.zd-mobile-settings-inline-button {
-  height: 32px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: var(--zinc-control);
-  color: var(--zd-cyan);
-  background: transparent;
-  box-shadow: none;
-  font-size: 11.5px;
-  font-weight: 650;
 }
 
 .zd-mobile-settings-port-chips {
@@ -902,11 +799,6 @@ const handleAction = (action: BackendAction) => {
 @media (max-width: 340px) {
   .zd-mobile-settings-chip-row {
     width: 72%;
-  }
-
-  .zd-mobile-settings-chip.is-compact {
-    padding-inline: 2px;
-    font-size: 10.5px;
   }
 
   .zd-mobile-settings-port-chip strong {

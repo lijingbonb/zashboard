@@ -85,22 +85,31 @@ const handleSave = () => {
     description="端口会直接写入当前后端配置；保存前会再次确认。"
   >
     <div class="zd-mobile-settings-ports">
-      <div class="zd-mobile-settings-port-grid">
+      <div
+        class="zd-mobile-settings-port-grid"
+        data-slot="field-group"
+      >
         <label
           v-for="port in PORT_FIELDS"
           :key="port.key"
-          class="zd-mobile-settings-port-field"
+          class="zd-mobile-field zd-mobile-settings-port-field"
+          data-slot="field"
+          :data-invalid="parsedValue(port.key) === null"
           :for="`mobile-port-${port.key}`"
         >
-          <span class="zd-mobile-settings-port-label">
+          <span
+            class="zd-mobile-settings-port-label"
+            data-slot="field-label"
+          >
             <span>{{ port.label }}</span>
             <small>{{ port.hint }}</small>
           </span>
           <input
             :id="`mobile-port-${port.key}`"
             v-model="draft[port.key]"
-            class="zd-mobile-settings-port-input zd-mobile-numeric"
-            :class="{ 'is-invalid': parsedValue(port.key) === null }"
+            class="zd-mobile-input zd-mobile-settings-port-input zd-mobile-numeric"
+            :aria-invalid="parsedValue(port.key) === null"
+            :aria-describedby="parsedValue(port.key) === null ? 'mobile-port-error' : undefined"
             type="number"
             inputmode="numeric"
             min="0"
@@ -112,6 +121,7 @@ const handleSave = () => {
 
       <p
         v-if="invalidFields.length"
+        id="mobile-port-error"
         class="zd-mobile-settings-form-error"
         role="alert"
       >
@@ -127,16 +137,14 @@ const handleSave = () => {
       <div class="zd-mobile-settings-port-actions">
         <Button
           type="button"
-          variant="ghost"
-          class="zd-mobile-settings-port-button zd-mobile-button-soft"
+          variant="outline"
           @click="open = false"
         >
           取消
         </Button>
         <Button
           type="button"
-          variant="ghost"
-          class="zd-mobile-settings-port-button zd-mobile-button-primary"
+          variant="primary"
           :disabled="!canSave"
           @click="handleSave"
         >
@@ -151,21 +159,17 @@ const handleSave = () => {
 .zd-mobile-settings-ports {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .zd-mobile-settings-port-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
+  gap: 8px;
 }
 
 .zd-mobile-settings-port-field {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 7px;
-  padding: 11px;
+  padding: 12px;
   border: 1px solid var(--zd-divider);
   border-radius: var(--zinc-radius);
   background: var(--zd-muted);
@@ -177,13 +181,10 @@ const handleSave = () => {
 
 .zd-mobile-settings-port-label {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  color: var(--zd-text-2);
-  font-size: 11.5px;
-  line-height: 16px;
-  font-weight: 600;
+  gap: 4px 8px;
 }
 
 .zd-mobile-settings-port-label small {
@@ -194,21 +195,6 @@ const handleSave = () => {
 }
 
 .zd-mobile-settings-port-input {
-  width: 100%;
-  min-width: 0;
-  height: 40px;
-  padding: 0 11px;
-  border: 1px solid var(--zd-border);
-  border-radius: var(--zinc-control);
-  outline: none;
-  color: var(--zd-text);
-  background: var(--zd-field);
-  font: inherit;
-  font-size: 13px;
-  line-height: 18px;
-  transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease;
   appearance: textfield;
 }
 
@@ -216,15 +202,6 @@ const handleSave = () => {
 .zd-mobile-settings-port-input::-webkit-outer-spin-button {
   margin: 0;
   appearance: none;
-}
-
-.zd-mobile-settings-port-input:focus {
-  border-color: var(--zd-selected-border);
-  box-shadow: 0 0 0 2px var(--zd-border);
-}
-
-.zd-mobile-settings-port-input.is-invalid {
-  border-color: var(--zd-danger);
 }
 
 .zd-mobile-settings-form-error,
@@ -245,13 +222,6 @@ const handleSave = () => {
 .zd-mobile-settings-port-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
-}
-
-.zd-mobile-settings-port-button {
-  min-height: 46px;
-  border-radius: var(--zinc-control);
-  font-size: 13px;
-  font-weight: 620;
+  gap: 8px;
 }
 </style>

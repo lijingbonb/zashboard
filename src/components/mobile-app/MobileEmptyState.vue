@@ -14,16 +14,16 @@ withDefaults(
 </script>
 
 <template>
-  <div class="zd-mobile-empty">
+  <div
+    class="zd-mobile-empty"
+    data-slot="empty"
+  >
     <div
       v-if="icon"
       class="zd-mobile-empty-icon"
       aria-hidden="true"
     >
-      <component
-        :is="icon"
-        class="size-6"
-      />
+      <component :is="icon" />
     </div>
     <p class="zd-mobile-empty-title">
       {{ title }}
@@ -36,7 +36,7 @@ withDefaults(
     </p>
     <div
       v-if="$slots.default"
-      class="mt-1"
+      data-slot="empty-content"
     >
       <slot />
     </div>

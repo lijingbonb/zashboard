@@ -114,7 +114,7 @@ watch(
       v-if="sectionComponent"
       :index="1"
     >
-      <section class="zd-mobile-card zd-mobile-legacy-settings">
+      <section class="zd-mobile-card zd-mobile-card-pad zd-mobile-legacy-settings">
         <component :is="sectionComponent" />
       </section>
     </MobileReveal>
@@ -124,7 +124,6 @@ watch(
 <style scoped>
 .zd-mobile-legacy-settings {
   overflow: visible;
-  padding: 14px 12px 16px;
 }
 
 .zd-mobile-legacy-settings :deep(> div) {
@@ -154,9 +153,9 @@ watch(
 }
 
 .zd-mobile-legacy-settings :deep(.setting-item) {
-  min-height: 52px;
-  gap: 10px;
-  padding: 10px 12px;
+  min-height: 48px;
+  gap: 8px;
+  padding: 8px 12px;
   border-color: var(--zd-divider);
   color: var(--zd-text);
 }
@@ -177,9 +176,9 @@ watch(
 
 .zd-mobile-legacy-settings :deep(.setting-item-label) {
   color: var(--zd-text);
-  font-size: 12.5px;
-  line-height: 18px;
-  font-weight: 580;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
 }
 
 .zd-mobile-legacy-settings :deep(.setting-item-label svg) {
@@ -191,43 +190,9 @@ watch(
   background: var(--zd-muted);
 }
 
-.zd-mobile-legacy-settings :deep(.input),
-.zd-mobile-legacy-settings :deep(.select),
-.zd-mobile-legacy-settings :deep(.textarea) {
-  min-height: 38px;
-  border: 1px solid var(--zd-border);
-  border-radius: var(--zinc-control);
-  color: var(--zd-text);
-  background-color: var(--zd-field);
-  font-size: 12px;
-  outline: none;
-}
-
 .zd-mobile-legacy-settings :deep(.select option) {
   color: var(--zd-text);
   background: var(--zd-solid);
-}
-
-.zd-mobile-legacy-settings :deep(.btn) {
-  min-height: 38px;
-  border: 1px solid var(--zd-border);
-  border-radius: var(--zinc-control);
-  color: var(--zd-text);
-  background: var(--zd-glass);
-  box-shadow: none;
-  font-size: 11.5px;
-}
-
-.zd-mobile-legacy-settings :deep(.btn-primary),
-.zd-mobile-legacy-settings :deep(.btn-neutral) {
-  border-color: var(--zd-primary);
-  color: var(--zd-on-primary);
-  background: var(--zd-primary);
-}
-
-.zd-mobile-legacy-settings :deep(.btn-ghost) {
-  border-color: transparent;
-  background: transparent;
 }
 
 /* The optional overview preview uses a shared canvas with baked-in series colors. */

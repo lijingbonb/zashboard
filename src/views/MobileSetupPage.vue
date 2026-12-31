@@ -1,13 +1,15 @@
 <template>
   <MobileAppPage :show-nav="false">
-    <div
-      class="zd-mobile-card zd-mobile-card-pad flex flex-col gap-3"
+    <MobileCard
+      as="div"
+      heading="h1"
+      :title="$t('setup')"
+      class="flex flex-col gap-3"
       @keydown.enter="handleSubmit(form)"
     >
-      <header class="zd-mobile-card-header">
-        <h1 class="zd-mobile-card-title">{{ $t('setup') }}</h1>
+      <template #action>
         <DashboardSettings />
-      </header>
+      </template>
 
       <BackendForm v-model="form" />
 
@@ -19,28 +21,32 @@
         @retry="reachability.retry"
       />
 
-      <button
-        class="btn btn-primary btn-sm w-full"
+      <Button
+        variant="primary"
+        class="btn-primary w-full"
         :disabled="!canSubmit"
         @click="handleSubmit(form)"
       >
-        <span
+        <LoaderCircle
           v-if="isSubmitting"
-          class="loading loading-spinner loading-xs"
-        ></span>
+          data-icon="inline-start"
+          class="zd-spin"
+          aria-hidden="true"
+        />
         {{ isSubmitting ? $t('backendConnecting') : $t('submit') }}
-      </button>
+      </Button>
 
-      <button
+      <Button
         v-if="backendList.length"
-        class="btn btn-ghost btn-sm w-full"
+        variant="ghost"
+        class="w-full"
         @click="openBackendManager()"
       >
         {{ $t('manageBackends') }}
-      </button>
+      </Button>
 
       <LanguageSelect />
-    </div>
+    </MobileCard>
   </MobileAppPage>
 </template>
 
@@ -49,8 +55,10 @@ import { probeBackend } from '@/assembly/probe'
 import DashboardSettings from '@/components/common/DashboardSettings.vue'
 import ReachabilityIndicator from '@/components/common/ReachabilityIndicator.vue'
 import MobileAppPage from '@/components/mobile-app/MobileAppPage.vue'
+import MobileCard from '@/components/mobile-app/MobileCard.vue'
 import BackendForm from '@/components/settings/backend/BackendForm.vue'
 import LanguageSelect from '@/components/settings/general/LanguageSelect.vue'
+import { Button } from '@/components/ui/button'
 import { syncSettingsFromCore } from '@/helper/auto-import-settings'
 import { useBackendReachability } from '@/composables/use-backend-reachability'
 import { describeProbeFailure } from '@/helper/connectivity'
@@ -59,6 +67,7 @@ import { getBackendFromUrl, getBackendProbeUrl, getOriginBackend } from '@/helpe
 import { leaveSetupPage } from '@/router'
 import { addBackend, backendList, openBackendManager } from '@/store/setup'
 import type { Backend, BackendType } from '@/types'
+import { LoaderCircle } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 
 type SetupForm = Omit<Backend, 'uuid'>

@@ -11,6 +11,7 @@ import {
   proxyLatencyTest,
   proxyMap,
 } from '@/assembly/proxies'
+import MobileAlert from '@/components/mobile-app/MobileAlert.vue'
 import MobileAppPage from '@/components/mobile-app/MobileAppPage.vue'
 import MobileEmptyState from '@/components/mobile-app/MobileEmptyState.vue'
 import MobileFilterChips, {
@@ -239,7 +240,10 @@ onMounted(() => {
             :aria-label="refreshing ? '正在刷新代理' : '刷新代理'"
             @click="refreshProxies"
           >
-            <RefreshCw :class="{ 'zd-spin': refreshing }" />
+            <RefreshCw
+              data-icon="inline-start"
+              :class="{ 'zd-spin': refreshing }"
+            />
           </Button>
         </template>
       </MobilePageHeader>
@@ -266,27 +270,24 @@ onMounted(() => {
           @update:model-value="selectedTypes[activeUuid] = $event"
         />
 
-        <div
+        <MobileAlert
           v-if="loadError && proxyGroupList.length"
-          class="zd-proxies-inline-error"
-          role="alert"
+          :icon="CircleAlert"
+          destructive
         >
-          <CircleAlert
-            class="size-4 shrink-0"
-            aria-hidden="true"
-          />
-          <span>刷新失败，当前显示上次同步的数据。</span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            class="zd-proxies-retry-inline"
-            :disabled="refreshing"
-            @click="refreshProxies"
-          >
-            重试
-          </Button>
-        </div>
+          刷新失败，当前显示上次同步的数据。
+          <template #action>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              :disabled="refreshing"
+              @click="refreshProxies"
+            >
+              重试
+            </Button>
+          </template>
+        </MobileAlert>
 
         <div
           v-if="filteredGroups.length"
@@ -329,9 +330,8 @@ onMounted(() => {
         >
           <Button
             type="button"
-            variant="glass"
+            variant="outline"
             size="sm"
-            class="zd-mobile-button-soft"
             :disabled="refreshing"
             @click="refreshProxies"
           >
@@ -363,67 +363,7 @@ onMounted(() => {
 }
 
 .zd-proxies-section > .zd-mobile-chip-scroll {
-  min-width: 0;
-  gap: 2px;
-  margin: -6px 0 0;
-  padding: 2px;
-  border-radius: var(--zinc-control);
-  scroll-padding-inline: 2px;
-}
-
-.zd-proxies-section :deep(.zd-mobile-chip) {
-  position: relative;
-  min-height: 24px;
-  flex: 1 0 auto;
-  justify-content: center;
-  gap: 4px;
-  padding-inline: 6px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-/* Keep the inset above and below each segment in its tap target. */
-.zd-proxies-section :deep(.zd-mobile-chip::after) {
-  position: absolute;
-  inset: -3px 0;
-  content: '';
-}
-
-.zd-proxies-section :deep(.zd-mobile-chip.is-active) {
-  box-shadow: none;
-}
-
-@media (max-width: 360px) {
-  .zd-proxies-section :deep(.zd-mobile-chip-count) {
-    min-width: 16px;
-    padding-inline: 3px;
-  }
-}
-
-.zd-proxies-inline-error {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--zd-danger);
-  font-size: 10.5px;
-  line-height: 15px;
-}
-
-.zd-proxies-inline-error > span {
-  min-width: 0;
-  flex: 1;
-}
-
-.zd-proxies-retry-inline {
-  min-height: 32px;
-  flex: 0 0 auto;
-  padding: 0 10px;
-  border: 1px solid var(--zd-border);
-  border-radius: var(--zinc-control);
-  color: var(--zd-danger);
-  background: var(--zd-glass);
-  font-size: 10px;
+  margin-top: -6px;
 }
 
 .zd-proxies-list {

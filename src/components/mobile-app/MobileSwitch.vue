@@ -19,12 +19,16 @@ defineEmits<{
 
 <template>
   <SwitchRoot
+    data-slot="switch"
     :model-value="modelValue"
     :disabled="disabled"
     :aria-label="ariaLabel"
     class="zd-mobile-switch"
     @update:model-value="$emit('update:modelValue', $event)"
   >
-    <SwitchThumb class="zd-mobile-switch-thumb" />
+    <SwitchThumb
+      data-slot="switch-thumb"
+      class="zd-mobile-switch-thumb"
+    />
   </SwitchRoot>
 </template>

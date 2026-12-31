@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MobileBadge from '@/components/mobile-app/MobileBadge.vue'
 import MobileEmptyState from '@/components/mobile-app/MobileEmptyState.vue'
 import MobileSheet from '@/components/mobile-app/MobileSheet.vue'
 import { Button } from '@/components/ui/button'
@@ -74,20 +75,19 @@ const handleRefresh = () => {
               <p class="zd-mobile-settings-backend-option-name">
                 {{ backendLabel(backend) }}
               </p>
-              <span class="zd-mobile-pill">
+              <MobileBadge>
                 {{ backendTypeLabel(backend) }}
-              </span>
+              </MobileBadge>
             </div>
             <p class="zd-mobile-settings-backend-option-meta">
               {{ getHostFromBackend(backend) }}
             </p>
             <div class="zd-mobile-settings-backend-option-status">
-              <span
-                class="zd-mobile-pill"
-                :data-tone="stateCopy(stateOf(backend.uuid).status).tone"
+              <MobileBadge
+                :variant="stateCopy(stateOf(backend.uuid).status).tone === 'high' ? 'destructive' : 'secondary'"
               >
                 {{ stateCopy(stateOf(backend.uuid).status).label }}
-              </span>
+              </MobileBadge>
               <span
                 v-if="stateOf(backend.uuid).status === 'online'"
                 class="zd-mobile-settings-backend-latency zd-mobile-numeric"
@@ -100,31 +100,27 @@ const handleRefresh = () => {
           <div class="zd-mobile-settings-backend-option-actions">
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               size="icon"
-              class="zd-mobile-settings-icon-button"
               :aria-label="`编辑 ${backendLabel(backend)}`"
               @click="$emit('edit', backend.uuid)"
             >
               <SquarePen
-                class="size-4"
+                data-icon="inline-start"
                 aria-hidden="true"
               />
             </Button>
 
-            <span
+            <MobileBadge
               v-if="backend.uuid === activeUuid"
-              class="zd-mobile-pill"
-              data-tone="good"
+              variant="secondary"
             >
               当前
-            </span>
+            </MobileBadge>
             <Button
               v-else
               type="button"
-              variant="ghost"
-              size="sm"
-              class="zd-mobile-settings-small-button zd-mobile-button-soft"
+              variant="outline"
               @click="$emit('select', backend)"
             >
               切换
@@ -136,13 +132,12 @@ const handleRefresh = () => {
       <div class="zd-mobile-settings-backend-sheet-actions">
         <Button
           type="button"
-          variant="ghost"
-          class="zd-mobile-settings-sheet-button zd-mobile-button-soft"
+          variant="outline"
           :disabled="isProbing"
           @click="handleRefresh"
         >
           <RefreshCw
-            class="size-4"
+            data-icon="inline-start"
             :class="{ 'zd-spin': isProbing }"
             aria-hidden="true"
           />
@@ -150,12 +145,11 @@ const handleRefresh = () => {
         </Button>
         <Button
           type="button"
-          variant="ghost"
-          class="zd-mobile-settings-sheet-button zd-mobile-button-primary"
+          variant="primary"
           @click="$emit('create')"
         >
           <Plus
-            class="size-4"
+            data-icon="inline-start"
             aria-hidden="true"
           />
           添加后端
@@ -171,12 +165,11 @@ const handleRefresh = () => {
       >
         <Button
           type="button"
-          variant="ghost"
-          class="zd-mobile-settings-empty-button zd-mobile-button-primary"
+          variant="primary"
           @click="$emit('create')"
         >
           <Plus
-            class="size-4"
+            data-icon="inline-start"
             aria-hidden="true"
           />
           添加后端
@@ -190,21 +183,21 @@ const handleRefresh = () => {
 .zd-mobile-settings-backend-sheet {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .zd-mobile-settings-backend-list {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
 }
 
 .zd-mobile-settings-backend-option {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 10px;
-  padding: 11px;
+  gap: 8px;
+  padding: 12px;
   border: 1px solid var(--zd-border);
   border-radius: var(--zinc-radius);
   background: var(--zd-muted);
@@ -241,7 +234,7 @@ const handleRefresh = () => {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .zd-mobile-settings-backend-option-name {
@@ -268,8 +261,8 @@ const handleRefresh = () => {
 .zd-mobile-settings-backend-option-status {
   display: flex;
   align-items: center;
-  gap: 7px;
-  margin-top: 7px;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .zd-mobile-settings-backend-latency {
@@ -282,42 +275,13 @@ const handleRefresh = () => {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 6px;
-}
-
-.zd-mobile-settings-icon-button {
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--zd-border);
-  border-radius: var(--zinc-control);
-  color: var(--zd-text-2);
-  background: var(--zd-glass);
-}
-
-.zd-mobile-settings-small-button {
-  min-width: 54px;
-  height: 36px;
-  padding: 0 11px;
-  border-radius: var(--zinc-control);
-  font-size: 11.5px;
+  gap: 8px;
 }
 
 .zd-mobile-settings-backend-sheet-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
-}
-
-.zd-mobile-settings-sheet-button,
-.zd-mobile-settings-empty-button {
-  min-height: 46px;
-  border-radius: var(--zinc-control);
-  font-size: 13px;
-  font-weight: 620;
-}
-
-.zd-mobile-settings-empty-button {
-  min-width: 144px;
+  gap: 8px;
 }
 
 @media (max-width: 360px) {

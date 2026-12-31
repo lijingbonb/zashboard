@@ -118,15 +118,16 @@ const rawJson = computed(() => (props.connection ? JSON.stringify(props.connecti
         </div>
       </section>
 
-      <button
+      <Button
         type="button"
-        class="zd-connection-raw-toggle"
+        variant="outline"
+        class="zd-connection-raw-toggle justify-between"
         :aria-expanded="showRaw"
         @click="showRaw = !showRaw"
       >
         <span>原始连接数据</span>
         <span>{{ showRaw ? '收起' : '展开' }}</span>
-      </button>
+      </Button>
       <pre
         v-if="showRaw"
         class="zd-connection-raw"
@@ -135,12 +136,12 @@ const rawJson = computed(() => (props.connection ? JSON.stringify(props.connecti
       <Button
         v-if="canClose"
         type="button"
-        variant="glass"
+        variant="destructive"
         class="zd-connection-detail-close"
         :disabled="closing"
         @click="$emit('closeConnection')"
       >
-        <X class="size-4" />
+        <X data-icon="inline-start" />
         {{ closing ? '正在关闭…' : '关闭这条连接' }}
       </Button>
     </div>
@@ -205,23 +206,6 @@ const rawJson = computed(() => (props.connection ? JSON.stringify(props.connecti
   font-weight: 600;
 }
 
-.zd-connection-raw-toggle {
-  display: flex;
-  min-height: 44px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 12px;
-  border: 1px solid var(--zd-divider);
-  border-radius: var(--zinc-control);
-  color: var(--zd-text-2);
-  background: var(--zd-glass);
-  font-size: 11.5px;
-}
-
-.zd-connection-raw-toggle span:last-child {
-  color: var(--zd-cyan);
-}
-
 .zd-connection-raw {
   max-height: 240px;
   margin: -6px 0 0;
@@ -235,13 +219,5 @@ const rawJson = computed(() => (props.connection ? JSON.stringify(props.connecti
   line-height: 16px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.zd-connection-detail-close {
-  min-height: 46px;
-  border-color: var(--zd-border);
-  border-radius: var(--zinc-control);
-  color: var(--zd-danger);
-  background: var(--zd-glass);
 }
 </style>

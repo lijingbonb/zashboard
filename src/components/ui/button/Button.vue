@@ -18,13 +18,14 @@ defineOptions({ name: 'UiButton', inheritAttrs: false })
 
 const props = withDefaults(defineProps<Props>(), {
   as: 'button',
-  variant: 'glass',
+  variant: 'primary',
   size: 'md',
 })
 </script>
 
 <template>
   <Primitive
+    data-slot="button"
     v-bind="$attrs"
     :as="as"
     :as-child="asChild"

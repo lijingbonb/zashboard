@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { configs } from '@/assembly/config'
 import { backendProbe, version } from '@/assembly/version'
+import MobileBadge from '@/components/mobile-app/MobileBadge.vue'
+import MobileCard from '@/components/mobile-app/MobileCard.vue'
 import MobileEmptyState from '@/components/mobile-app/MobileEmptyState.vue'
 import type { DashboardConnectionStatus } from '@/components/mobile-dashboard/types'
 import MobileSettingsBackendSheet from '@/components/mobile-settings/MobileSettingsBackendSheet.vue'
@@ -120,27 +122,24 @@ const confirmSwitch = () => {
 </script>
 
 <template>
-  <section class="zd-mobile-card zd-mobile-card-pad zd-mobile-settings-backend-card">
-    <header class="zd-mobile-card-header">
-      <div class="zd-mobile-card-heading">
-        <h2 class="zd-mobile-card-title">后端配置</h2>
-        <span class="zd-mobile-settings-hint">已保存 {{ backendList.length }} 个后端</span>
-      </div>
-      <span
-        class="zd-mobile-pill"
+  <MobileCard
+    title="后端配置"
+    class="zd-mobile-settings-backend-card"
+  >
+    <template #description>已保存 {{ backendList.length }} 个后端</template>
+    <template #action>
+      <MobileBadge
+        :variant="statusTone === 'high' ? 'destructive' : 'secondary'"
         :data-tone="statusTone"
       >
         {{ statusLabel }}
-      </span>
-    </header>
+      </MobileBadge>
+    </template>
 
     <template v-if="activeBackend">
       <div class="zd-mobile-settings-backend-hero">
         <span class="zd-mobile-row-icon">
-          <Server
-            class="size-[18px]"
-            aria-hidden="true"
-          />
+          <Server aria-hidden="true" />
         </span>
         <div class="min-w-0 flex-1">
           <p
@@ -157,36 +156,39 @@ const confirmSwitch = () => {
         <Button
           v-if="backendList.length > 1"
           type="button"
-          variant="ghost"
-          class="zd-mobile-settings-card-button zd-mobile-button-primary"
+          variant="primary"
+          size="sm"
+          class="min-w-0 flex-1"
           @click="openSwitchSheet"
         >
           <ChevronRight
-            class="size-4"
+            data-icon="inline-start"
             aria-hidden="true"
           />
           切换后端
         </Button>
         <Button
           type="button"
-          variant="ghost"
-          class="zd-mobile-settings-card-button zd-mobile-button-soft"
+          variant="outline"
+          size="sm"
+          class="min-w-0 flex-1"
           @click="editActiveBackend"
         >
           <SquarePen
-            class="size-4"
+            data-icon="inline-start"
             aria-hidden="true"
           />
           编辑当前
         </Button>
         <Button
           type="button"
-          variant="ghost"
-          class="zd-mobile-settings-card-button zd-mobile-button-soft"
+          variant="outline"
+          size="sm"
+          class="min-w-0 flex-1"
           @click="addBackend"
         >
           <Plus
-            class="size-4"
+            data-icon="inline-start"
             aria-hidden="true"
           />
           添加后端
@@ -208,20 +210,20 @@ const confirmSwitch = () => {
           <Button
             v-if="backendList.length"
             type="button"
-            variant="ghost"
-            class="zd-mobile-settings-card-button zd-mobile-button-soft"
+            variant="outline"
+            size="sm"
             @click="openSwitchSheet"
           >
             选择后端
           </Button>
           <Button
             type="button"
-            variant="ghost"
-            class="zd-mobile-settings-card-button zd-mobile-button-primary"
+            variant="primary"
+            size="sm"
             @click="addBackend"
           >
             <Plus
-              class="size-4"
+              data-icon="inline-start"
               aria-hidden="true"
             />
             添加后端
@@ -244,31 +246,26 @@ const confirmSwitch = () => {
       confirm-label="切换后端"
       @confirm="confirmSwitch"
     />
-  </section>
+  </MobileCard>
 </template>
 
 <style scoped>
-.zd-mobile-card-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 8px;
-}
-
 .zd-mobile-settings-backend-hero {
   display: flex;
   min-width: 0;
   align-items: center;
   gap: 8px;
-  margin-top: 4px;
-  padding: 2px 0;
+  padding-block: 4px;
 }
 
 .zd-mobile-settings-backend-hero .zd-mobile-row-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--zinc-control);
-  background: var(--zd-selected);
+  width: var(--zd-control-sm);
+  height: var(--zd-control-sm);
+}
+
+.zd-mobile-settings-backend-hero svg {
+  width: var(--zd-control-icon);
+  height: var(--zd-control-icon);
 }
 
 .zd-mobile-settings-backend-name {
@@ -294,40 +291,14 @@ const confirmSwitch = () => {
 
 .zd-mobile-settings-backend-actions {
   display: flex;
-  gap: 6px;
-  margin: 7px 0 2px;
-}
-
-.zd-mobile-settings-card-button {
-  min-width: 0;
-  height: 36px;
-  flex: 1;
-  gap: 5px;
-  padding: 0 4px;
-  border-radius: var(--zinc-control);
-  font-size: 12px;
-  font-weight: 650;
-}
-
-.zd-mobile-settings-card-button svg {
-  width: 15px;
-  height: 15px;
-}
-
-.zd-mobile-button-soft svg {
-  color: var(--zd-cyan);
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .zd-mobile-settings-empty-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px;
-}
-
-@media (max-width: 340px) {
-  .zd-mobile-settings-card-button {
-    font-size: 11.5px;
-  }
+  gap: 8px;
 }
 </style>

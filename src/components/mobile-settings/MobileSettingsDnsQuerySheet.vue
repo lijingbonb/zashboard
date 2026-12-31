@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { queryDNS } from '@/assembly/config'
+import MobileAlert from '@/components/mobile-app/MobileAlert.vue'
+import MobileBadge from '@/components/mobile-app/MobileBadge.vue'
 import MobileEmptyState from '@/components/mobile-app/MobileEmptyState.vue'
 import MobileSheet from '@/components/mobile-app/MobileSheet.vue'
 import { Button } from '@/components/ui/button'
@@ -7,6 +9,7 @@ import { useStorage } from '@/composables/use-storage'
 import { getRequestErrorMessage, notifyRequestError } from '@/helper/request-error'
 import type { DNSQuery } from '@/types'
 import { LoaderCircle, Search } from '@lucide/vue'
+import { Separator, ToggleGroupItem, ToggleGroupRoot } from 'reka-ui'
 import { computed, reactive, ref } from 'vue'
 
 const DNS_TYPES = ['A', 'AAAA', 'HTTPS'] as const
@@ -80,17 +83,19 @@ const useHistoryName = (name: string) => {
     <div class="zd-mobile-settings-dns-query">
       <form
         class="zd-mobile-settings-dns-form"
+        data-slot="field-group"
         @submit.prevent="runQuery"
       >
         <label
-          class="zd-mobile-settings-field"
+          class="zd-mobile-field"
+          data-slot="field"
           for="mobile-dns-query-name"
         >
-          <span class="zd-mobile-settings-field-label">域名</span>
+          <span data-slot="field-label">域名</span>
           <input
             id="mobile-dns-query-name"
             v-model="form.name"
-            class="zd-mobile-settings-input"
+            class="zd-mobile-input"
             type="text"
             inputmode="url"
             autocomplete="off"
@@ -101,81 +106,87 @@ const useHistoryName = (name: string) => {
           />
         </label>
 
-        <div class="zd-mobile-settings-field">
-          <span class="zd-mobile-settings-field-label">记录类型</span>
-          <div class="zd-mobile-settings-chip-row">
-            <button
+        <div
+          class="zd-mobile-field"
+          data-slot="field"
+        >
+          <span data-slot="field-label">记录类型</span>
+          <ToggleGroupRoot
+            class="zd-mobile-toggle-group"
+            type="single"
+            :roving-focus="false"
+            :model-value="form.type"
+            aria-label="记录类型"
+          >
+            <ToggleGroupItem
               v-for="type in DNS_TYPES"
               :key="type"
-              type="button"
-              class="zd-mobile-settings-chip"
-              :class="{ 'is-active': form.type === type }"
+              :value="type"
               @click="form.type = type"
             >
               {{ type }}
-            </button>
-          </div>
+            </ToggleGroupItem>
+          </ToggleGroupRoot>
         </div>
 
         <div
           v-if="queryHistory.length"
-          class="zd-mobile-settings-history"
+          class="zd-mobile-field"
+          data-slot="field"
         >
-          <span class="zd-mobile-settings-field-label">最近查询</span>
+          <span data-slot="field-label">最近查询</span>
           <div class="zd-mobile-settings-history-list">
-            <button
+            <Button
               v-for="item in queryHistory"
               :key="item"
               type="button"
-              class="zd-mobile-settings-history-chip"
-              :class="{ 'is-active': form.name === item }"
+              size="sm"
+              :variant="form.name === item ? 'secondary' : 'outline'"
               @click="useHistoryName(item)"
             >
               {{ item }}
-            </button>
+            </Button>
           </div>
         </div>
 
         <Button
           type="submit"
-          variant="ghost"
-          class="zd-mobile-settings-dns-submit zd-mobile-button-primary"
+          variant="primary"
           :disabled="querying"
         >
           <LoaderCircle
             v-if="querying"
-            class="zd-spin size-4"
+            class="zd-spin"
+            data-icon="inline-start"
             aria-hidden="true"
           />
           <Search
             v-else
-            class="size-4"
+            data-icon="inline-start"
             aria-hidden="true"
           />
           {{ querying ? '查询中…' : '开始查询' }}
         </Button>
       </form>
 
-      <p
+      <MobileAlert
         v-if="errorMessage"
-        class="zd-mobile-settings-dns-error"
-        role="alert"
+        destructive
       >
         {{ errorMessage }}
-      </p>
+      </MobileAlert>
 
       <section
         v-else-if="result"
         class="zd-mobile-settings-dns-result"
       >
+        <Separator
+          decorative
+          class="zd-mobile-separator"
+        />
         <div class="zd-mobile-settings-dns-summary">
-          <span
-            class="zd-mobile-pill"
-            :data-tone="answerList.length ? 'good' : 'medium'"
-          >
-            状态码 {{ result.status }}
-          </span>
-          <span class="zd-mobile-pill"> {{ answerList.length }} 条 Answer </span>
+          <MobileBadge variant="secondary">状态码 {{ result.status }}</MobileBadge>
+          <MobileBadge>{{ answerList.length }} 条 Answer</MobileBadge>
         </div>
 
         <p
@@ -195,7 +206,7 @@ const useHistoryName = (name: string) => {
             class="zd-mobile-settings-dns-answer"
           >
             <div class="zd-mobile-settings-dns-answer-heading">
-              <span class="zd-mobile-pill">{{ recordTypeLabel(answer.type) }}</span>
+              <MobileBadge>{{ recordTypeLabel(answer.type) }}</MobileBadge>
               <span class="zd-mobile-settings-dns-ttl zd-mobile-numeric">
                 TTL {{ answer.TTL }}
               </span>
@@ -217,108 +228,29 @@ const useHistoryName = (name: string) => {
         />
       </section>
 
-      <div
+      <MobileAlert
         v-else
-        class="zd-mobile-settings-dns-idle"
+        :icon="Search"
       >
-        <Search
-          class="size-5"
-          aria-hidden="true"
-        />
-        <p>输入域名并选择记录类型，结果会按后端原始响应展示。</p>
-      </div>
+        输入域名并选择记录类型，结果会按后端原始响应展示。
+      </MobileAlert>
     </div>
   </MobileSheet>
 </template>
 
 <style scoped>
-.zd-mobile-settings-dns-query {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
+.zd-mobile-settings-dns-query,
 .zd-mobile-settings-dns-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-
-.zd-mobile-settings-field {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.zd-mobile-settings-field-label {
-  color: var(--zd-text-2);
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 600;
-}
-
-.zd-mobile-settings-input {
-  width: 100%;
-  min-width: 0;
-  height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--zd-border);
-  border-radius: var(--zinc-control);
-  outline: none;
-  color: var(--zd-text);
-  background: var(--zd-field);
-  font: inherit;
-  font-size: 13px;
-  line-height: 18px;
-  transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease;
-}
-
-.zd-mobile-settings-input::placeholder {
-  color: var(--zd-text-3);
-}
-
-.zd-mobile-settings-input:focus {
-  border-color: var(--zd-selected-border);
-  box-shadow: 0 0 0 2px var(--zd-border);
-}
-
-.zd-mobile-settings-chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.zd-mobile-settings-chip {
-  min-height: 36px;
-  padding: 0 13px;
-  border: 1px solid var(--zd-border);
-  border-radius: var(--zinc-control);
-  color: var(--zd-text-2);
-  background: var(--zd-muted);
-  font-size: 11.5px;
-  font-weight: 570;
-}
-
-.zd-mobile-settings-chip.is-active {
-  border-color: var(--zd-selected-border);
-  color: var(--zd-selected-text);
-  background: var(--zd-glass);
-  box-shadow: var(--zd-shadow-sm);
-}
-
-.zd-mobile-settings-history {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+  gap: 16px;
 }
 
 .zd-mobile-settings-history-list {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   margin: 0 -16px;
-  padding: 0 16px 2px;
+  padding: 4px 16px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -327,54 +259,16 @@ const useHistoryName = (name: string) => {
   display: none;
 }
 
-.zd-mobile-settings-history-chip {
-  min-height: 32px;
-  flex: 0 0 auto;
-  padding: 0 10px;
-  border: 1px solid var(--zd-border);
-  border-radius: var(--zinc-control);
-  color: var(--zd-text-3);
-  background: var(--zd-muted);
-  font-size: 10.5px;
-}
-
-.zd-mobile-settings-history-chip.is-active {
-  color: var(--zd-text);
-  border-color: var(--zd-selected-border);
-  background: var(--zd-selected);
-}
-
-.zd-mobile-settings-dns-submit {
-  min-height: 46px;
-  border-radius: var(--zinc-control);
-  font-size: 13px;
-  font-weight: 620;
-}
-
-.zd-mobile-settings-dns-error {
-  margin: 0;
-  padding: 11px 12px;
-  border: 1px solid var(--zd-border);
-  border-radius: var(--zinc-radius);
-  color: var(--zd-danger);
-  background: var(--zd-muted);
-  font-size: 11px;
-  line-height: 17px;
-  overflow-wrap: anywhere;
-}
-
 .zd-mobile-settings-dns-result {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-top: 13px;
-  border-top: 1px solid var(--zd-divider);
+  gap: 12px;
 }
 
 .zd-mobile-settings-dns-summary {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
+  gap: 8px;
 }
 
 .zd-mobile-settings-dns-question {
@@ -392,7 +286,7 @@ const useHistoryName = (name: string) => {
 }
 
 .zd-mobile-settings-dns-answer {
-  padding: 11px;
+  padding: 12px;
   border: 1px solid var(--zd-divider);
   border-radius: var(--zinc-radius);
   background: var(--zd-muted);
@@ -428,19 +322,4 @@ const useHistoryName = (name: string) => {
   overflow-wrap: anywhere;
 }
 
-.zd-mobile-settings-dns-idle {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 12px;
-  border: 1px dashed var(--zd-border);
-  border-radius: var(--zinc-radius);
-  color: var(--zd-text-3);
-}
-
-.zd-mobile-settings-dns-idle p {
-  margin: 0;
-  font-size: 11px;
-  line-height: 17px;
-}
 </style>

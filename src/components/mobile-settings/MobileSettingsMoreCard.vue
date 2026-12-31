@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MobileCard from '@/components/mobile-app/MobileCard.vue'
 import MobileSettingsConfirmSheet from '@/components/mobile-settings/MobileSettingsConfirmSheet.vue'
 import { mobileSettingsSection } from '@/composables/use-mobile-tab-navigation'
 import { SETTINGS_MENU_KEY } from '@/constant'
@@ -13,6 +14,7 @@ import {
   Server,
   SlidersHorizontal,
 } from '@lucide/vue'
+import { Separator } from 'reka-ui'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -67,11 +69,10 @@ const handleReset = () => {
 </script>
 
 <template>
-  <section class="zd-mobile-card zd-mobile-card-pad zd-mobile-settings-more-card">
-    <header class="zd-mobile-card-header">
-      <h2 class="zd-mobile-card-title">更多设置</h2>
-    </header>
-
+  <MobileCard
+    title="更多设置"
+    class="zd-mobile-settings-more-card"
+  >
     <div class="zd-mobile-settings-category-list">
       <button
         v-for="category in categories"
@@ -83,7 +84,7 @@ const handleReset = () => {
         <span class="zd-mobile-row-icon">
           <component
             :is="category.icon"
-            class="size-4"
+            data-icon="inline-start"
             aria-hidden="true"
           />
         </span>
@@ -92,12 +93,17 @@ const handleReset = () => {
           <span class="zd-mobile-row-description">{{ category.description }}</span>
         </span>
         <ChevronRight
-          class="zd-mobile-settings-more-chevron size-4"
+          class="zd-mobile-settings-more-chevron"
+          data-icon="inline-end"
           aria-hidden="true"
         />
       </button>
     </div>
 
+    <Separator
+      decorative
+      class="zd-mobile-separator"
+    />
     <div class="zd-mobile-settings-data-list">
       <button
         type="button"
@@ -106,7 +112,7 @@ const handleReset = () => {
       >
         <span class="zd-mobile-row-icon is-cyan">
           <Download
-            class="size-4"
+            data-icon="inline-start"
             aria-hidden="true"
           />
         </span>
@@ -115,7 +121,8 @@ const handleReset = () => {
           <span class="zd-mobile-row-description">下载本地面板配置文件</span>
         </span>
         <ChevronRight
-          class="zd-mobile-settings-more-chevron size-4"
+          class="zd-mobile-settings-more-chevron"
+          data-icon="inline-end"
           aria-hidden="true"
         />
       </button>
@@ -127,7 +134,7 @@ const handleReset = () => {
       >
         <span class="zd-mobile-row-icon is-danger">
           <RotateCcw
-            class="size-4"
+            data-icon="inline-start"
             aria-hidden="true"
           />
         </span>
@@ -136,7 +143,8 @@ const handleReset = () => {
           <span class="zd-mobile-row-description">清空面板设置并刷新，后端列表将保留</span>
         </span>
         <ChevronRight
-          class="zd-mobile-settings-more-chevron size-4"
+          class="zd-mobile-settings-more-chevron"
+          data-icon="inline-end"
           aria-hidden="true"
         />
       </button>
@@ -150,15 +158,10 @@ const handleReset = () => {
       tone="danger"
       @confirm="handleReset"
     />
-  </section>
+  </MobileCard>
 </template>
 
 <style scoped>
-.zd-mobile-settings-data-list {
-  margin-top: 4px;
-  border-top: 1px solid var(--zd-border);
-}
-
 .zd-mobile-settings-data-row:first-child {
   border-top: 0;
 }

@@ -46,41 +46,7 @@ import { Settings2 } from '@lucide/vue'
 </template>
 
 <style scoped>
-.zd-settings-page :deep(.zd-dashboard-stack) {
-  gap: 8px;
-}
-
-.zd-settings-page :deep(.zd-mobile-card) {
-  padding: 9px 12px 8px;
-}
-
-.zd-settings-page :deep(.zd-mobile-card-header) {
-  min-height: 24px;
-  align-items: center;
-  margin-bottom: 3px;
-}
-
-.zd-settings-page :deep(.zd-mobile-card-title) {
-  flex: none;
-  font-weight: 720;
-}
-
-.zd-settings-page :deep(.zd-mobile-settings-hint) {
-  color: var(--zd-text-3);
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 550;
-}
-
-.zd-settings-page :deep(.zd-mobile-pill) {
-  min-height: 21px;
-  gap: 4px;
-  padding: 0 7px;
-  font-size: 11px;
-  font-weight: 650;
-}
-
-.zd-settings-page :deep(.zd-mobile-pill[data-tone='good']::before) {
+.zd-settings-page :deep(.zd-mobile-badge[data-tone='good']::before) {
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -95,7 +61,7 @@ import { Settings2 } from '@lucide/vue'
   min-height: 48px;
   align-items: center;
   gap: 8px;
-  padding: 5px 0;
+  padding: 8px 0;
   border-top: 1px solid var(--zd-divider);
   color: inherit;
   text-align: left;
@@ -105,57 +71,43 @@ import { Settings2 } from '@lucide/vue'
   background: var(--zd-muted);
 }
 
+@media (hover: hover) {
+  .zd-settings-page :deep(button.zd-mobile-settings-row:hover) {
+    background: var(--zd-muted);
+  }
+}
+
 .zd-settings-page :deep(.zd-mobile-settings-row .zd-mobile-row-icon) {
-  width: 28px;
-  height: 28px;
+  width: var(--zd-control-sm);
+  height: var(--zd-control-sm);
   border-radius: var(--zinc-control);
+}
+
+.zd-settings-page :deep(.zd-mobile-settings-row svg) {
+  width: var(--zd-control-icon);
+  height: var(--zd-control-icon);
 }
 
 .zd-settings-page :deep(:where(.zd-mobile-row-content)) {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1px;
+  gap: 4px;
 }
 
 .zd-settings-page :deep(.zd-mobile-row-title) {
   max-width: 100%;
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 670;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
 }
 
 .zd-settings-page :deep(:where(.zd-mobile-row-description)) {
   margin: 0;
   overflow: visible;
-  font-weight: 510;
+  font-size: 12px;
+  font-weight: 400;
   overflow-wrap: anywhere;
   white-space: normal;
-}
-
-.zd-settings-page :deep(.zd-mobile-settings-action-button) {
-  min-width: 52px;
-  height: 34px;
-  flex: none;
-  padding: 0 8px;
-  border-radius: var(--zinc-control);
-  color: var(--zd-cyan);
-  font-size: 11.5px;
-  font-weight: 650;
-}
-
-.zd-settings-page :deep(.zd-mobile-settings-chip.is-active),
-.zd-settings-page :deep(.zd-appearance-modes button[aria-pressed='true']) {
-  border-color: var(--zd-border);
-  color: var(--zd-text);
-  background: var(--zd-glass);
-  box-shadow: var(--zd-shadow-sm);
-  font-weight: 720;
-}
-
-@media (max-width: 340px) {
-  .zd-settings-page :deep(.zd-mobile-card) {
-    padding-inline: 10px;
-  }
 }
 </style>

@@ -217,7 +217,10 @@ onMounted(() => {
             :aria-label="refreshing ? '正在刷新规则' : '刷新规则'"
             @click="refreshRules"
           >
-            <RefreshCw :class="{ 'zd-spin': refreshing }" />
+            <RefreshCw
+              data-icon="inline-start"
+              :class="{ 'zd-spin': refreshing }"
+            />
           </Button>
         </template>
       </MobilePageHeader>
@@ -284,7 +287,7 @@ onMounted(() => {
           >
             <Button
               type="button"
-              variant="glass"
+              variant="outline"
               size="sm"
               class="zd-mobile-button-soft"
               @click="refreshRules"
@@ -306,7 +309,7 @@ onMounted(() => {
           >
             <Button
               type="button"
-              variant="glass"
+              variant="outline"
               size="sm"
               class="zd-mobile-button-soft"
               @click="query = ''"
@@ -330,13 +333,16 @@ onMounted(() => {
         <Button
           v-if="canUpdateAllProviders"
           type="button"
-          variant="glass"
+          variant="primary"
           size="sm"
-          class="zd-mobile-button-soft zd-rules-update-all"
+          class="zd-rules-update-all"
           :disabled="isAnyProviderUpdating"
           @click="updateAllProviders"
         >
-          <RefreshCw :class="{ 'zd-spin': updatingAllProviders }" />
+          <RefreshCw
+            data-icon="inline-start"
+            :class="{ 'zd-spin': updatingAllProviders }"
+          />
           {{ updatingAllProviders ? '更新中' : '全部更新' }}
         </Button>
       </div>
@@ -392,6 +398,20 @@ onMounted(() => {
   color: var(--zd-text);
 }
 
+.mobile-dashboard :deep(.zd-mobile-page-header),
+.mobile-dashboard :deep(.zd-mobile-search),
+.mobile-dashboard :deep(.zd-mobile-empty),
+.zd-rules-provider-tools {
+  --zd-field: var(--zd-glass);
+  --color-base-100: var(--zd-glass);
+  --color-base-200: var(--zd-muted);
+  --color-base-300: var(--zd-border);
+  --color-base-border: var(--zd-border);
+  --color-base-content: var(--zd-text);
+  --color-primary: var(--zd-primary);
+  --color-primary-content: var(--zd-on-primary);
+}
+
 .mobile-dashboard :deep(.zd-dashboard-scroll .zd-mobile-card) {
   border-color: var(--zd-border);
   border-radius: 8px;
@@ -399,12 +419,6 @@ onMounted(() => {
 
 .mobile-dashboard :deep(.zd-mobile-card::before) {
   content: none;
-}
-
-.mobile-dashboard :deep(.zd-mobile-empty-icon) {
-  border-color: var(--zd-border);
-  border-radius: 8px;
-  background: var(--zd-muted);
 }
 
 .zd-rules-results :deep(.zd-mobile-pill) {
@@ -424,44 +438,22 @@ onMounted(() => {
   outline-offset: 1px;
 }
 
-.zd-rules-results :deep(.zd-rule-strip .zd-rule-update),
-.mobile-dashboard :deep(.zd-mobile-button-soft) {
+.zd-rules-results :deep(.zd-rule-strip .zd-rule-update) {
+  position: relative;
   height: 36px;
+  margin-block: 4px;
+  border: 0;
   border-radius: 6px;
   color: var(--zd-text);
   background: transparent;
   box-shadow: none;
   font-size: 14px;
-  line-height: 20px;
+  line-height: 16px;
   font-weight: 500;
 }
 
-.zd-rules-results :deep(.zd-rule-strip .zd-rule-update) {
-  position: relative;
-  margin-block: 4px;
-  border: 0;
-  line-height: 16px;
-}
-
-.mobile-dashboard :deep(.zd-mobile-button-soft) {
-  margin-block: -2px;
-  padding-inline: 8px;
-  border: 1px solid var(--zd-border);
-  background: var(--zd-glass);
-}
-
-.zd-rules-results :deep(.zd-rule-update:active),
-.zd-rules-results :deep(.zd-mobile-button-soft:active) {
+.zd-rules-results :deep(.zd-rule-update:active) {
   background: var(--zd-muted);
-}
-
-.zd-rules-controls :deep(.zd-mobile-search) {
-  min-height: 36px;
-  box-shadow: none;
-}
-
-.zd-rules-controls :deep(.zd-mobile-search-input) {
-  font-size: 16px;
 }
 
 /* Keep the update button's full touch target. */
@@ -489,13 +481,6 @@ onMounted(() => {
   color: var(--zd-text-3);
   font-size: 10.5px;
   line-height: 15px;
-}
-
-.zd-rules-provider-tools .zd-rules-update-all {
-  flex: 0 0 auto;
-  border-color: var(--zd-primary);
-  color: var(--zd-on-primary);
-  background: var(--zd-primary);
 }
 
 .zd-rules-results {

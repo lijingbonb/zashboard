@@ -334,7 +334,7 @@ watch(logs, (batch) => {
 
       <section
         ref="controlsRef"
-        class="zd-mobile-card zd-logs-controls"
+        class="zd-mobile-card zd-mobile-card-pad zd-logs-controls"
       >
         <div class="zd-logs-topline">
           <div class="zd-logs-summary">
@@ -371,36 +371,41 @@ watch(logs, (batch) => {
         <div class="zd-logs-actions">
           <Button
             type="button"
-            variant="glass"
+            :variant="isPaused ? 'primary' : 'outline'"
             size="sm"
             class="zd-log-action"
-            :class="isPaused ? 'zd-mobile-button-primary' : 'zd-mobile-button-soft'"
             @click="togglePause"
           >
-            <Play v-if="isPaused" />
-            <Pause v-else />
+            <Play
+              v-if="isPaused"
+              data-icon="inline-start"
+            />
+            <Pause
+              v-else
+              data-icon="inline-start"
+            />
             {{ isPaused ? '继续' : '暂停' }}
           </Button>
           <Button
             type="button"
-            variant="glass"
+            variant="outline"
             size="sm"
-            class="zd-mobile-button-soft zd-log-action"
+            class="zd-log-action"
             :disabled="!logs.length"
             @click="clearLogs"
           >
-            <Trash2 />
+            <Trash2 data-icon="inline-start" />
             清空
           </Button>
           <Button
             type="button"
-            variant="glass"
+            variant="outline"
             size="sm"
-            class="zd-mobile-button-soft zd-log-action"
+            class="zd-log-action"
             :disabled="!logs.length"
             @click="downloadLogs"
           >
-            <Download />
+            <Download data-icon="inline-start" />
             下载
           </Button>
         </div>
@@ -467,9 +472,8 @@ watch(logs, (batch) => {
           <Button
             v-if="logs.length && normalizedQuery"
             type="button"
-            variant="glass"
+            variant="outline"
             size="sm"
-            class="zd-mobile-button-soft"
             @click="query = ''"
           >
             清空搜索
@@ -478,18 +482,19 @@ watch(logs, (batch) => {
       </section>
     </MobileReveal>
 
-    <button
+    <Button
       v-if="filteredLogs.length && showJumpToLatest"
       type="button"
-      class="zd-log-jump zd-mobile-button-primary"
+      variant="primary"
+      class="zd-log-jump"
       @touchstart="startJumpTap"
       @touchcancel="tapStart = undefined"
       @touchend="endJumpTap"
       @click="jumpToLatest"
     >
-      <ArrowUpToLine class="size-3.5" />
+      <ArrowUpToLine data-icon="inline-start" />
       回到最新
-    </button>
+    </Button>
   </MobileAppPage>
 </template>
 
@@ -497,19 +502,13 @@ watch(logs, (batch) => {
 .zd-logs-controls {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 7px 10px;
-}
-
-.zd-logs-controls :deep(.zd-mobile-search) {
-  min-height: 40px;
-  border-radius: var(--zinc-control);
+  gap: 8px;
 }
 
 .zd-logs-topline {
   display: flex;
   min-width: 0;
-  min-height: 26px;
+  min-height: var(--zd-control-height);
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -536,81 +535,25 @@ watch(logs, (batch) => {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 5px;
-  padding: 1px 4px 1px 8px;
-  border: 1px solid var(--zd-border);
-  border-radius: var(--zinc-control);
+  gap: 8px;
   color: var(--zd-text-2);
-  background: var(--zd-muted);
-  font-size: 10px;
-  line-height: 14px;
+  font-size: 12px;
+  line-height: 16px;
   white-space: nowrap;
 }
 
-.zd-logs-follow :deep(.zd-mobile-switch) {
-  width: 40px;
-  height: 24px;
-  padding: 2px;
-}
-
-.zd-logs-follow :deep(.zd-mobile-switch-thumb) {
-  width: 18px;
-  height: 18px;
-}
-
-.zd-logs-follow :deep(.zd-mobile-switch[data-state='checked'] .zd-mobile-switch-thumb) {
-  transform: translateX(16px);
-}
-
 .zd-logs-view {
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .zd-logs-segments {
   min-width: 0;
 }
 
-.zd-logs-segments :deep(.zd-mobile-chip-scroll) {
-  gap: 2px;
-  margin-inline: 0;
-  padding: 2px;
-  border-radius: var(--zinc-control);
-  scroll-padding-inline: 2px;
-}
-
-.zd-logs-segments :deep(.zd-mobile-chip) {
-  position: relative;
-  min-height: 24px;
-  flex: 1 0 auto;
-  justify-content: center;
-  padding-inline: 6px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-/* Include the inset above and below each segment in its tap target. */
-.zd-logs-segments :deep(.zd-mobile-chip::after) {
-  position: absolute;
-  inset: -3px 0;
-  content: '';
-}
-
-.zd-logs-segments :deep(.zd-mobile-chip.is-active) {
-  box-shadow: none;
-}
-
 .zd-logs-actions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.zd-log-action {
-  min-height: 32px;
-  padding: 0 4px;
-  border-radius: var(--zinc-control);
-  font-size: 10.5px;
+  gap: 8px;
 }
 
 .zd-logs-results {
@@ -680,25 +623,5 @@ watch(logs, (batch) => {
   right: max(16px, calc((100vw - 460px) / 2 + 16px));
   bottom: calc(86px + env(safe-area-inset-bottom, 0px));
   z-index: 2;
-  display: inline-flex;
-  min-height: 36px;
-  align-items: center;
-  gap: 5px;
-  padding: 0 12px;
-  border-width: 1px;
-  border-radius: var(--zinc-control);
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 650;
-}
-
-.zd-log-jump:active {
-  transform: scale(0.97);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .zd-log-jump:active {
-    transform: none;
-  }
 }
 </style>

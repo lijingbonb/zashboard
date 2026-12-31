@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends string">
 import { useTemplateRef, watch } from 'vue'
+import MobileBadge from './MobileBadge.vue'
 
 export type MobileFilterOption<TValue extends string = string> = {
   value: TValue
@@ -39,6 +40,7 @@ watch(
   <div
     ref="strip"
     class="zd-mobile-chip-scroll"
+    data-slot="tabs-list"
     role="tablist"
     :aria-label="ariaLabel"
   >
@@ -47,18 +49,20 @@ watch(
       :key="option.value"
       type="button"
       role="tab"
+      data-slot="tabs-trigger"
       class="zd-mobile-chip"
       :class="{ 'is-active': modelValue === option.value }"
       :aria-selected="modelValue === option.value"
       @click="$emit('update:modelValue', option.value)"
     >
       <span>{{ option.label }}</span>
-      <span
+      <MobileBadge
         v-if="option.count !== undefined"
+        variant="secondary"
         class="zd-mobile-chip-count"
       >
         {{ option.count }}
-      </span>
+      </MobileBadge>
     </button>
   </div>
 </template>

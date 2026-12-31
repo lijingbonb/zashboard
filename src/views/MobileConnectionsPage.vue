@@ -14,6 +14,7 @@ import MobileVirtualList from '@/components/mobile-app/MobileVirtualList.vue'
 import MobileConnectionCard from '@/components/mobile-connections/MobileConnectionCard.vue'
 import MobileConnectionDetailsSheet from '@/components/mobile-connections/MobileConnectionDetailsSheet.vue'
 import MobileConnectionsSummary from '@/components/mobile-connections/MobileConnectionsSummary.vue'
+import { Button } from '@/components/ui/button'
 import {
   getChainsStringFromConnection,
   getConnectionRule,
@@ -116,14 +117,9 @@ watch(query, () => {
       subtitle="查看实时会话、流量与策略链路"
       :icon="Cable"
     >
-      <template #actions>
-        <span
-          class="zd-mobile-pill"
-          data-tone="info"
-        >
-          <span class="zd-live-dot is-live size-1.5 rounded-full" />
-          LIVE
-        </span>
+      <template #pill>
+        <span class="zd-live-dot is-live size-1.5 rounded-full" />
+        LIVE
       </template>
     </MobilePageHeader>
 
@@ -161,15 +157,16 @@ watch(query, () => {
       />
     </MobileVirtualList>
 
-    <button
+    <Button
       v-if="visibleConnections.length < filteredConnections.length"
       type="button"
-      class="zd-connection-load-more zd-mobile-button-soft"
+      variant="outline"
+      class="zd-connection-load-more"
       @click="visibleLimit += 24"
     >
       加载更多连接
       <span> 还有 {{ filteredConnections.length - visibleConnections.length }} 条 </span>
-    </button>
+    </Button>
 
     <section
       v-if="!visibleConnections.length"
@@ -197,23 +194,5 @@ watch(query, () => {
 <style scoped>
 .zd-connection-search {
   margin-block: -6px;
-}
-
-.zd-connection-load-more {
-  display: flex;
-  min-height: 46px;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  border: 1px solid var(--zd-border);
-  border-radius: var(--zinc-control);
-  font-size: 12px;
-  font-weight: 560;
-}
-
-.zd-connection-load-more span {
-  color: var(--zd-text-3);
-  font-size: 10.5px;
-  font-weight: 500;
 }
 </style>
