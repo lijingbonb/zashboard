@@ -39,12 +39,18 @@ const connection = computed(() => {
   const match = payload.match(
     /^\[(TCP|UDP)\]\s+((?:\d{1,3}\.){3}\d{1,3}|\[[^\]]+\])(?:\s+\([^)]+\)\s*)?:(\d{1,5})(?=[\s(]|$)/i,
   )
-  if (!match) return
+  if (!match) {
+    // Internal connections can start with just a process, e.g. "[TCP] mihomo --> …".
+    const direct = payload.match(/^\[(TCP|UDP)\]\s+([\w.-]+)\s+-->\s*(\S[\s\S]*)$/i)
+    if (!direct) return
+    const [, network, source, details] = direct
+    return { network, source, details }
+  }
   const [prefix, network, ip, port] = match
 
   // Only lift a process immediately before the arrow. Parentheses in the
   // destination or rule belong to the original message.
-  const process = payload.slice(prefix.length).match(/^\s*\(([^()]+)\)\s*(-->[\s\S]*)$/)
+  const process = payload.slice(prefix.length).match(/^\s*\(([^()]+)\)\s*-->\s*(\S[\s\S]*)$/)
   const name = process?.[1].replace(/(?:^|,)\s*uid\s*=\s*\d+\s*$/i, '').trim()
   if (process && name) return { network, source: name, details: process[2] }
   return { network, source: ip, port, details: payload }

@@ -43,7 +43,7 @@ const ruleProviders = Object.fromEntries(
 )
 Object.assign(rules[1], { type: 'RuleSet', payload: 'provider-1' })
 const telegramDetails =
-  '--> [2001:67c:4e8:f004::b]:443 match RuleSet(Telegram_IP) using Telegram[德国-02-便宜]'
+  '[2001:67c:4e8:f004::b]:443 match RuleSet(Telegram_IP) using Telegram[德国-02-便宜]'
 const longProcess = 'org.example.messaging.background.network.connection.service'
 const noProcess = '[UDP] [2001:db8:1234:5678:abcd:1234:5678:abcd]:5353 --> dns.test:53 using DIRECT'
 const mock = await createMockServer({
@@ -53,11 +53,12 @@ const mock = await createMockServer({
   fixture: {
     logTemplates: [
       { type: 'info', payload: '[TCP] dial example.com --> DIRECT' },
-      { type: 'info', payload: '[TCP] 192.168.100.201:54321(app) --> a.io:443 match GeoIP(CN)' },
+      { type: 'info', payload: '[TCP] 192.168.100.201:54321(app) -->   a.io:443 match GeoIP(CN)' },
       {
         type: 'info',
-        payload: `[TCP] [::1]:49888 (by.apreleteam.gram, uid=10654) ${telegramDetails}`,
+        payload: `[TCP] [::1]:49888 (by.apreleteam.gram, uid=10654) --> ${telegramDetails}`,
       },
+      { type: 'info', payload: '[TCP] mihomo --> 223.5.5.5:443 using DIRECT' },
       { type: 'info', payload: `[UDP] [::1]:5353 (${longProcess}) --> dns.test:53 using DIRECT` },
       { type: 'info', payload: noProcess },
       {
@@ -551,7 +552,8 @@ const run = async () => {
   assert.ok(logsLayout.pageWidth <= viewport.width + 1)
   const following = `document.querySelector('.zd-logs-follow [role="switch"]').getAttribute('aria-checked') === 'true'`
   const jumpVisible = `document.querySelector('.zd-log-jump') !== null`
-  assert.ok(await evaluate(following))
+  const logTop = `document.querySelector('${scroller}').scrollTop`
+  assert.ok(await evaluate(`${logTop} === 0 && ${following} && !(${jumpVisible})`))
   const sizes = [
     [320, 568],
     [viewport.width, viewport.height],
@@ -599,9 +601,10 @@ const run = async () => {
       '[TCP] dial example.com --> DIRECT',
     )
     for (const [network, source, body] of [
-      ['TCP', 'app', '--> a.io:443 match GeoIP(CN)'],
+      ['TCP', 'app', 'a.io:443 match GeoIP(CN)'],
       ['TCP', 'by.apreleteam.gram', telegramDetails],
-      ['UDP', longProcess, '--> dns.test:53 using DIRECT'],
+      ['TCP', 'mihomo', '223.5.5.5:443 using DIRECT'],
+      ['UDP', longProcess, 'dns.test:53 using DIRECT'],
       ['UDP', '[2001:db8:1234:5678:abcd:1234:5678:abcd]:5353', noProcess],
     ]) {
       assert.deepEqual(
@@ -632,20 +635,19 @@ const run = async () => {
   assert.ok(after.scroll > before.scroll, '没有观察到日志插入')
   assert.equal(after.seq, before.seq, '阅读的日志变了')
   assert.ok(Math.abs(after.offset - before.offset) <= 1, '日志锚点漂移')
-  const touch = (type, point) =>
-    call('Input.dispatchTouchEvent', { type, touchPoints: point ? [point] : [] })
-  const checkLogBottom = async (width, from = 'middle') => {
-    const tap = from !== 'middle'
-    await until(`${from === 'top' ? following : `!(${following})`} && ${jumpVisible}`)
-    const position = `(() => {
-      const page = document.querySelector('${scroller}')
-      return { top: page.scrollTop, remaining: page.scrollHeight - page.clientHeight - page.scrollTop }
-    })()`
-    const before = await evaluate(position)
-    assert.ok(before.remaining > 1, `${width}px: 已在底部仍显示跳转按钮`)
+  const touch = (type, point, timestamp) =>
+    call('Input.dispatchTouchEvent', { type, touchPoints: point ? [point] : [], timestamp })
+  const checkLogTop = async (width, from, tap = true) => {
+    const label = `${width}px ${from}`
+    const before = await evaluate(logTop)
+    assert.ok(before > 0, `${label}: 点击前已在页顶`)
+    assert.ok(await evaluate(jumpVisible), `${label}: 离开顶部后未显示回到最新`)
     if (tap) {
       const point = await evaluate(`(() => {
         const button = document.querySelector('.zd-log-jump')
+        button.addEventListener('touchstart', event => {
+          if (event.cancelable && !event.defaultPrevented) throw Error('回到最新未取消触摸惯性')
+        }, { once: true })
         const rect = button.getBoundingClientRect()
         const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2
         return button.contains(document.elementFromPoint(x, y)) ? { x, y } : null
@@ -655,54 +657,47 @@ const run = async () => {
       await touch('touchEnd')
     }
     const immediate = await evaluate(
-      tap ? position : `(document.querySelector('.zd-log-jump').click(), ${position})`,
+      tap ? logTop : `(document.querySelector('.zd-log-jump').click(), ${logTop})`,
     )
-    assert.ok(
-      immediate.top > before.top && Math.abs(immediate.remaining) <= 1,
-      `${width}px: 日志跳转失败 ${JSON.stringify({ before, immediate })}`,
-    )
-    // Virtual rows can grow after measurement. Include the padding below the last row.
+    assert.equal(immediate, 0, `${label}: 从 ${before}px 点击后未立即回到页顶`)
+    assert.equal(await evaluate(jumpVisible), false, `${label}: 回到顶部后按钮未隐藏`)
+    // Simulate a late compositor write separately from the real touch gestures.
+    if (!tap) await evaluate(`setTimeout(() => { ${logTop} = 80 }, 200)`)
+    // Wait past the pin interval and through another log batch.
     await sleep(750)
     const result = await evaluate(`(() => {
       const rows = document.querySelectorAll('.zd-logs-list .zd-virtual-row')
-      const last = rows[rows.length - 1]
-      const count = Number(document.querySelector('.zd-logs-count').textContent.split('/')[0])
       const seq = row => Number(row.querySelector('.zd-log-seq').textContent.slice(1))
-      const card = last.querySelector('.zd-log-row')
+      const controls = document.querySelector('.zd-logs-controls').getBoundingClientRect()
+      const card = rows[0].querySelector('.zd-log-row')
       const rect = card.getBoundingClientRect()
       const payload = card.querySelector('.zd-log-payload')
       const navTop = document.querySelector('.zd-bottom-nav').getBoundingClientRect().top
       return {
-        remaining: ${position}.remaining,
-        atLast: Number(last.dataset.index) === count - 1,
-        descending: seq(rows[0]) > seq(last),
-        clear: last.getBoundingClientRect().bottom <= navTop && rect.top >= 0 && rect.bottom <= navTop,
+        scrollTop: ${logTop},
+        firstIndex: Number(rows[0].dataset.index),
+        descending: seq(rows[0]) > seq(rows[1]),
+        clear: controls.top >= 0 && rect.top >= controls.bottom && rect.bottom <= navTop,
         full: Boolean(payload.textContent.trim()) && payload.scrollHeight <= payload.clientHeight &&
           payload.scrollWidth <= payload.clientWidth && card.scrollHeight <= card.clientHeight,
-        count, lastIndex: Number(last.dataset.index), firstSeq: seq(rows[0]), lastSeq: seq(last),
-        top: rect.top, bottom: rect.bottom, navTop,
-        listBottom: document.querySelector('.zd-logs-list').getBoundingClientRect().bottom,
         following: ${following},
         jumpVisible: ${jumpVisible}
       }
     })()`)
+    assert.equal(result.scrollTop, 0, `${label}: 750ms 后偏离页顶`)
     assert.ok(
-      Math.abs(result.remaining) <= 1,
-      `${width}px: 日志重排后距底部还有 ${result.remaining}px`,
+      result.firstIndex === 0 && result.descending && result.clear && result.full,
+      `${label}: 筛选卡或最新日志显示异常 ${JSON.stringify(result)}`,
     )
-    assert.ok(
-      result.atLast && result.descending && result.clear && result.full,
-      `${width}px: 日志末行缺失、遮挡或顺序错误 ${JSON.stringify(result)}`,
-    )
-    assert.ok(result.following && !result.jumpVisible, `${width}px: 日志跟随状态错误`)
+    assert.ok(result.following && !result.jumpVisible, `${label}: 日志跟随状态错误`)
   }
-  await checkLogBottom(viewport.width)
+  await checkLogTop(viewport.width, '页中点击', false)
 
   // 手动滚回页顶也应恢复跟随；等下一批日志，确认未继续锚定旧行。
   await scroll(0.5)
   await until(`!(${following}) && ${jumpVisible}`)
   await scroll(0)
-  await until(`${following} && ${jumpVisible}`)
+  await until(`${following} && !(${jumpVisible})`)
   const latestSeq = `Number(document.querySelector('.zd-logs-list [data-index="0"] .zd-log-seq').textContent.slice(1))`
   const previousSeq = await evaluate(latestSeq)
   await until(`${latestSeq} > ${previousSeq}`)
@@ -731,19 +726,41 @@ const run = async () => {
   for (const [width, height] of sizes) {
     await setLogViewport(width, height)
     await scroll(0.5)
-    await checkLogBottom(width)
-    await scroll(0)
-    await checkLogBottom(width, 'top')
+    await checkLogTop(width, '页中')
+
+    // Reach the actual bottom after the virtualizer measures the wrapping rows.
+    await scroll(1)
+    await until(`(() => {
+      const page = document.querySelector('${scroller}')
+      const bottom = page.scrollHeight - page.clientHeight
+      if (page.scrollTop !== bottom) {
+        page.scrollTop = bottom
+        return false
+      }
+      const last = document.querySelector('.zd-logs-list').lastElementChild
+      const count = Number(document.querySelector('.zd-logs-count').textContent.split('/')[0])
+      const navTop = document.querySelector('.zd-bottom-nav').getBoundingClientRect().top
+      return Number(last.dataset.index) === count - 1 && last.getBoundingClientRect().bottom <= navTop
+    })()`)
+    await checkLogTop(width, '页底')
 
     // A tap during a fling may produce touchend without a synthetic click.
     await scroll(0.25)
+    // Give Chrome a consistent swipe velocity independent of CDP round-trip times.
+    const start = Date.now() / 1000 - 0.1
     for (let i = 0; i <= 6; i++) {
-      await touch(i ? 'touchMove' : 'touchStart', { x: 100, y: height - 140 - i * 32 })
-      await sleep(14)
+      await touch(
+        i ? 'touchMove' : 'touchStart',
+        { x: 100, y: height - 140 - i * 38 },
+        start + i * 0.012,
+      )
     }
-    await touch('touchEnd')
-    await sleep(90)
-    await checkLogBottom(width, 'fling')
+    await touch('touchEnd', null, start + 0.075)
+    const released = await evaluate(logTop)
+    await sleep(60)
+    const moving = await evaluate(logTop)
+    assert.ok(moving > released, `${width}px: 松手后未产生惯性滚动 ${released} → ${moving}`)
+    await checkLogTop(width, '惯性滚动')
   }
   assert.deepEqual(await evaluate('window.errors'), [])
   console.log('移动滚动回归通过')

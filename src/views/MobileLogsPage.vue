@@ -14,12 +14,12 @@ import MobileLogRow from '@/components/mobile-logs/MobileLogRow.vue'
 import { Button } from '@/components/ui/button'
 import { LOG_LEVEL } from '@/constant'
 import type { LogWithSeq } from '@/types'
-import { ArrowDownToLine, Download, Logs, Pause, Play, SearchX, Trash2 } from '@lucide/vue'
-import { useEventListener, useResizeObserver } from '@vueuse/core'
+import { ArrowUpToLine, Download, Logs, Pause, Play, SearchX, Trash2 } from '@lucide/vue'
 import dayjs from 'dayjs'
-import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 
 const FOLLOW_THRESHOLD = 8
+const TOP_PIN_MS = 400
 const logKey = (log: LogWithSeq) => log.seq
 const LEVEL_LABELS: Record<string, string> = {
   [LOG_LEVEL.Trace]: 'TRACE',
@@ -46,12 +46,11 @@ const priority = (level: string) =>
 
 const query = ref('')
 const controlsRef = ref<HTMLElement>()
-const logResults = useTemplateRef('logResults')
 let page: HTMLElement | null = null
-const bottomTarget = ref<number | null>(null)
 const followLatest = ref(true)
 const showJumpToLatest = ref(false)
 let tapStart: Touch | undefined
+let pinFrame: number | null = null
 
 const normalizedQuery = computed(() => query.value.trim().toLowerCase())
 const levelOptions = computed<MobileFilterOption<string>[]>(() =>
@@ -86,24 +85,30 @@ const resetFollow = () => {
   // 搜索和切换级别时，首条日志已在视野内就保留控件的位置。
   const offset = getLogListOffset()
   if (page && page.scrollTop > offset + FOLLOW_THRESHOLD) page.scrollTop = offset
-  bottomTarget.value = null
   followLatest.value = true
 }
 
-const pageBottom = (el: HTMLElement) => el.scrollHeight - el.clientHeight
-
-const jumpToBottom = () => {
-  if (!page) return
-  bottomTarget.value = pageBottom(page)
-  if (page.scrollTop !== bottomTarget.value) page.scrollTop = bottomTarget.value
+const jumpToLatest = () => {
+  // A synthetic click after touchend must not start a second animation loop.
+  if (!page || pinFrame !== null) return
+  const scroller = page
   followLatest.value = true
   showJumpToLatest.value = false
+
+  // A compositor fling can write another offset after the first scroll.
+  const until = performance.now() + TOP_PIN_MS
+  const pinTop = () => {
+    scroller.scrollTop = 0
+    pinFrame = performance.now() < until ? requestAnimationFrame(pinTop) : null
+  }
+  pinTop()
 }
 
 // During momentum scrolling Chrome can deliver a tap without a click.
 // Only a single-finger tap should trigger the jump, never a drag.
 const startJumpTap = (event: TouchEvent) => {
   tapStart = event.touches.length === 1 ? event.touches[0] : undefined
+  if (tapStart && event.cancelable) event.preventDefault()
 }
 
 const endJumpTap = (event: TouchEvent) => {
@@ -113,41 +118,18 @@ const endJumpTap = (event: TouchEvent) => {
   if (!start || !end || end.identifier !== start.identifier || event.touches.length) return
   if (Math.hypot(end.clientX - start.clientX, end.clientY - start.clientY) > 10) return
   if (event.cancelable) event.preventDefault()
-  jumpToBottom()
+  jumpToLatest()
 }
-
-// Resize, a new batch and the scroll event can arrive in any order. Before
-// pinning again, check whether the reader moved above both bottom positions.
-const syncBottom = () => {
-  if (!page) return
-  const bottom = pageBottom(page)
-  if (bottomTarget.value !== null) {
-    if (page.scrollTop >= Math.min(bottomTarget.value, bottom) - 1) {
-      jumpToBottom()
-      return
-    }
-    bottomTarget.value = null
-  }
-  showJumpToLatest.value = bottom - page.scrollTop > 1
-}
-watch(filteredLogs, syncBottom, { flush: 'post' })
-useResizeObserver(logResults, syncBottom)
-useEventListener('resize', syncBottom)
 
 const handleScroll = () => {
-  syncBottom()
-  // Latest entries are at the top, but this button targets the page bottom.
-  if (page && bottomTarget.value === null) {
-    followLatest.value = page.scrollTop <= getLogListOffset() + FOLLOW_THRESHOLD
-  }
+  if (!page || pinFrame !== null) return
+  showJumpToLatest.value = page.scrollTop > 0
+  followLatest.value = page.scrollTop <= getLogListOffset() + FOLLOW_THRESHOLD
 }
 
 const setFollowLatest = (value: boolean) => {
   if (value) resetFollow()
-  else {
-    bottomTarget.value = null
-    followLatest.value = false
-  }
+  else followLatest.value = false
 }
 
 const changeLevel = (level: string) => {
@@ -194,6 +176,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  if (pinFrame !== null) cancelAnimationFrame(pinFrame)
   page?.removeEventListener('scroll', handleScroll)
 })
 
@@ -300,7 +283,6 @@ watch(query, resetFollow)
     </MobileReveal>
 
     <MobileReveal
-      ref="logResults"
       :index="2"
       class="zd-logs-results"
     >
@@ -312,7 +294,7 @@ watch(query, resetFollow)
         :item-key="logKey"
         :estimate-size="57"
         :gap="8"
-        :keep-position="!followLatest || bottomTarget !== null"
+        :keep-position="!followLatest"
         aria-label="实时日志列表，最新日志在顶部"
       >
         <MobileLogRow :log="item" />
@@ -347,12 +329,12 @@ watch(query, resetFollow)
       v-if="filteredLogs.length && showJumpToLatest"
       type="button"
       class="zd-log-jump zd-mobile-button-primary"
-      @touchstart.passive="startJumpTap"
+      @touchstart="startJumpTap"
       @touchcancel="tapStart = undefined"
       @touchend="endJumpTap"
-      @click="jumpToBottom"
+      @click="jumpToLatest"
     >
-      <ArrowDownToLine class="size-3.5" />
+      <ArrowUpToLine class="size-3.5" />
       回到最新
     </button>
   </MobileAppPage>
@@ -463,6 +445,7 @@ watch(query, resetFollow)
 
 .zd-log-jump {
   position: fixed;
+  touch-action: none;
   right: max(16px, calc((100vw - 460px) / 2 + 16px));
   bottom: calc(86px + env(safe-area-inset-bottom, 0px));
   z-index: 2;
