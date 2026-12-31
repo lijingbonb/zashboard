@@ -77,6 +77,18 @@ defineEmits<{
   flex: none;
 }
 
+.zd-log-target-header {
+  min-height: 46px;
+  padding-block: 5px;
+  font-size: 10.5px;
+  line-height: 14px;
+}
+
+.zd-log-target-header .zd-log-process-arrow {
+  width: 14px;
+  height: 14px;
+}
+
 .zd-log-group-header[aria-expanded='true'] .zd-log-process-arrow {
   transform: rotate(90deg);
 }
@@ -98,7 +110,7 @@ defineEmits<{
 }
 
 .zd-log-target-name {
-  font-size: 12.5px;
+  font-size: 12px;
   white-space: normal;
   overflow-wrap: anywhere;
 }

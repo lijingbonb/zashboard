@@ -435,6 +435,7 @@ watch(logs, (batch) => {
       >
         <MobileLogRow
           v-if="'seq' in item"
+          :class="{ 'is-compact': byProcess }"
           :log="item"
         />
         <MobileLogProcessHeader

@@ -168,4 +168,34 @@ const connection = computed(() => getLogConnection(props.log))
 .zd-log-payload.is-empty {
   color: var(--zd-text-3);
 }
+
+.zd-log-row.is-compact {
+  padding-block: 3px;
+  font-weight: 600;
+}
+
+.is-compact .zd-log-row-head {
+  min-height: 16px;
+  font-size: 10.5px;
+  line-height: 14px;
+}
+
+.is-compact .zd-mobile-pill {
+  min-height: 16px;
+  padding-inline: 4px;
+}
+
+.is-compact .zd-log-seq {
+  font-size: 10px;
+}
+
+.is-compact .zd-log-process,
+.is-compact .zd-log-payload {
+  font-size: 11.5px;
+}
+
+.is-compact .zd-log-payload {
+  margin-top: 2px;
+  line-height: 15px;
+}
 </style>
