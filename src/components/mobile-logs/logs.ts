@@ -65,8 +65,7 @@ const processName = (log: LogWithSeq) => {
 }
 
 // Keep normalized host matches available to search without grouping by host.
-const normalizeHost = (value: string): string | undefined => {
-  const endpoint = value.match(/^[a-z][\w+.-]*:\/\/([^/?#]+)/i)?.[1] ?? value
+const normalizeHost = (endpoint: string): string | undefined => {
   const bracketed = endpoint.match(/^\[([^\]]+)\](?::\d{1,5})?$/)
   // A bare IPv6 address can end in a decimal-looking hextet. Only strip a port
   // from IPv6 when the brackets explicitly delimit the address.
@@ -100,25 +99,59 @@ const hostPatterns = [
   /^\[Rule\]\s+evaluate\s+(\S+)/i,
 ]
 
-const parseLogHost = (payload: string) => {
+const parseLogTarget = (payload: string) => {
   for (const pattern of hostPatterns) {
-    const value = payload.match(pattern)?.[1]
-    if (!value) continue
-    const host = normalizeHost(value)
-    if (host) return host.toLowerCase()
+    const match = payload.match(pattern)
+    if (!match) continue
+    const value = match[1]
+    const endpoint = value.match(/^[a-z][\w+.-]*:\/\/([^/?#]+)/i)?.[1] ?? value
+    const host = normalizeHost(endpoint)
+    if (!host) continue
+    return {
+      host: host.toLowerCase(),
+      endpoint,
+      start: (match.index ?? 0) + match[0].indexOf(endpoint),
+    }
   }
-  return ''
+  return null
 }
 
-const logHosts = new WeakMap<LogWithSeq, string>()
+const logTargets = new WeakMap<LogWithSeq, ReturnType<typeof parseLogTarget>>()
 
-// The title belongs to one log. It never affects its process, key or position.
-export const getLogHost = (log: LogWithSeq) => {
-  const cached = logHosts.get(log)
+const getLogTarget = (log: LogWithSeq) => {
+  const cached = logTargets.get(log)
   if (cached !== undefined) return cached
-  const host = parseLogHost(log.payload)
-  logHosts.set(log, host)
-  return host
+  const target = parseLogTarget(log.payload)
+  logTargets.set(log, target)
+  return target
+}
+
+// Search uses the normalized host; only the nested card includes the original port.
+export const getLogHost = (log: LogWithSeq) => getLogTarget(log)?.host ?? ''
+
+export const getNestedLogDetails = (log: LogWithSeq) => {
+  const { payload } = log
+  const connection = getLogConnection(log)
+  const target = getLogTarget(log)
+  const protocol = payload.match(/^\[(TCP|UDP|DNS|HTTP|Rule)\]\s+/i)
+  // Skip the source prefix only when the arrow belongs to a recognized connection.
+  const arrow = connection ? payload.indexOf('-->') : -1
+  const start = arrow < 0 ? (protocol?.[0].length ?? 0) : arrow + 3
+  let detail = payload.slice(start).trim()
+  let title = '其他日志'
+  if (target) {
+    const { endpoint, host } = target
+    title = host.includes(':') && !endpoint.startsWith('[') ? `[${endpoint}]` : endpoint
+    // Keep action text on either side of the target, including the node in "dial host --> node".
+    const before = payload.slice(start, target.start).trim()
+    const after = payload.slice(target.start + endpoint.length).trim()
+    detail = [before, after].filter(Boolean).join(' ')
+  }
+
+  const using = detail.match(/(?:^|\s)using\s+(.+)$/i)
+  const policy = using?.[1].replace(/^(.+?)\s*\[(.+)\]$/, '$1 · $2') ?? ''
+  if (using) detail = detail.slice(0, using.index).trimEnd()
+  return { title, detail, policy, network: connection?.network ?? protocol?.[1] }
 }
 
 export const matchesLogGroup = (log: LogWithSeq, keyword: string) =>

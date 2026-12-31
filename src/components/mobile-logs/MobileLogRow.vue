@@ -2,7 +2,7 @@
 import { LOG_LEVEL } from '@/constant'
 import type { LogWithSeq } from '@/types'
 import { computed } from 'vue'
-import { getLogConnection, getLogHost } from './logs'
+import { getLogConnection, getNestedLogDetails } from './logs'
 
 type LogTone = 'good' | 'violet' | 'info' | 'medium' | 'high'
 
@@ -37,12 +37,8 @@ const levelMeta = computed<{ label: string; tone?: LogTone }>(() => {
 const seqLabel = computed(() => `#${String(props.log.seq).padStart(3, '0')}`)
 
 const connection = computed(() => getLogConnection(props.log))
-const host = computed(() => (props.nested ? getLogHost(props.log) : ''))
-const body = computed(() => {
-  const text = connection.value?.details ?? (props.log.payload || '—')
-  // Only omit a verbatim title. Keep ports, rules and policy chains intact.
-  return host.value && text.trim().toLowerCase() === host.value ? '' : text
-})
+const card = computed(() => (props.nested ? getNestedLogDetails(props.log) : null))
+const body = computed(() => connection.value?.details ?? (props.log.payload || '—'))
 </script>
 
 <template>
@@ -51,13 +47,6 @@ const body = computed(() => {
     :class="{ 'is-nested': nested }"
     :data-tone="levelMeta.tone"
   >
-    <div
-      v-if="nested"
-      class="zd-log-title"
-    >
-      <strong>{{ host || '其他日志' }}</strong>
-      <span class="zd-log-time zd-mobile-numeric">{{ log.time }}</span>
-    </div>
     <header class="zd-log-row-head">
       <div class="zd-log-row-tags">
         <span class="zd-log-seq zd-mobile-numeric">{{ seqLabel }}</span>
@@ -67,30 +56,58 @@ const body = computed(() => {
         >
           {{ levelMeta.label }}
         </span>
-        <template v-if="connection">
-          <span class="zd-log-source zd-mobile-numeric">
-            <span
-              class="zd-log-source-text"
-              :class="{ 'zd-log-process': connection.isProcess }"
-              :title="connection.source"
-            >
-              {{ connection.source }}
-            </span>
-            <span v-if="connection.port">:{{ connection.port }}</span>
+        <span
+          v-if="!nested && connection"
+          class="zd-log-source zd-mobile-numeric"
+        >
+          <span
+            class="zd-log-source-text"
+            :class="{ 'zd-log-process': connection.isProcess }"
+            :title="connection.source"
+          >
+            {{ connection.source }}
           </span>
-          <span class="zd-log-network">{{ connection.network }}</span>
-        </template>
+          <span v-if="connection.port">:{{ connection.port }}</span>
+        </span>
+        <span
+          v-if="connection || card?.network"
+          class="zd-log-network"
+        >
+          {{ connection?.network ?? card?.network }}
+        </span>
       </div>
-      <span
-        v-if="!nested"
-        class="zd-log-time zd-mobile-numeric"
-      >
-        {{ log.time }}
-      </span>
+      <span class="zd-log-time zd-mobile-numeric">{{ log.time }}</span>
     </header>
 
+    <template v-if="card">
+      <strong
+        class="zd-log-title"
+        :title="card.title"
+      >
+        {{ card.title }}
+      </strong>
+      <div
+        v-if="card.detail || card.policy"
+        class="zd-log-footer"
+      >
+        <span
+          v-if="card.detail"
+          class="zd-log-rule"
+          :title="card.detail"
+        >
+          {{ card.detail }}
+        </span>
+        <span
+          v-if="card.policy"
+          class="zd-log-policy"
+          :title="card.policy"
+        >
+          {{ card.policy }}
+        </span>
+      </div>
+    </template>
     <p
-      v-if="body"
+      v-else-if="body"
       class="zd-log-payload"
       :class="{ 'is-empty': !log.payload }"
     >
@@ -198,53 +215,67 @@ const body = computed(() => {
   font-weight: 600;
 }
 
-.zd-log-title {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--zd-divider);
-  font-size: 11.5px;
-  line-height: 18px;
-}
-
-.zd-log-title strong {
-  min-width: 0;
-  color: var(--zd-text);
-  font-size: 13.5px;
-  overflow-wrap: anywhere;
-}
-
 .is-nested .zd-log-row-head {
-  flex-wrap: wrap;
-  gap: 4px 8px;
+  gap: 8px;
   font-size: 11.5px;
   line-height: 16px;
 }
 
 .is-nested .zd-log-row-tags {
-  flex-wrap: wrap;
-}
-
-.is-nested .zd-log-source {
-  flex: 1 1 0;
-}
-
-.is-nested .zd-log-process {
-  font-size: 12px;
+  flex: 1;
 }
 
 .is-nested .zd-mobile-pill {
   background: var(--zd-glass);
 }
 
-.is-nested .zd-log-payload {
+.zd-log-title,
+.zd-log-rule,
+.zd-log-policy {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.zd-log-title {
+  display: block;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--zd-divider);
+  color: var(--zd-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.zd-log-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin-top: 6px;
-  font-family: inherit;
-  font-size: 13px;
+  color: var(--zd-text-2);
+  font-size: 12px;
   line-height: 19px;
   font-weight: 500;
+}
+
+.zd-log-policy {
+  flex: none;
+  max-width: 100%;
+  margin-inline-start: auto;
+  padding-inline: 6px;
+  border: 1px solid var(--zd-border);
+  border-radius: 999px;
+  color: var(--zd-text);
+  background: var(--zd-glass);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 17px;
+}
+
+.zd-log-rule + .zd-log-policy {
+  max-width: 60%;
 }
 </style>
