@@ -92,3 +92,42 @@ jobs:
             test "$code" = "200"
           done
           echo "VERIFY_OK"
+
+      - name: Notify Telegram
+        if: success()
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set +x
+          set -euo pipefail
+          if [[ -z "${TELEGRAM_BOT_TOKEN:-}" || -z "${TELEGRAM_CHAT_ID:-}" ]]; then
+            echo "Telegram 通知配置不完整，跳过发送。"
+            exit 0
+          fi
+
+          # Manual runs have no push event message. Leave room for metadata within Telegram's 4096 characters.
+          if [[ -z "${COMMIT_MESSAGE:-}" ]]; then
+            COMMIT_MESSAGE=$(git log -1 --format=%B "$GITHUB_SHA")
+          fi
+          if (( ${#COMMIT_MESSAGE} > 3200 )); then
+            COMMIT_MESSAGE="${COMMIT_MESSAGE:0:3200}…"
+          fi
+          printf -v text '%s\n' \
+            '✅ Zashboard 构建成功' \
+            "仓库：$GITHUB_REPOSITORY" \
+            "分支：$GITHUB_REF_NAME" \
+            "提交：${GITHUB_SHA:0:7}" \
+            "提交信息：$COMMIT_MESSAGE" \
+            "触发人：${GITHUB_TRIGGERING_ACTOR:-$GITHUB_ACTOR}" \
+            "Actions：$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+          # Pass the token-bearing URL on stdin, never in curl's arguments or output.
+          curl --disable --silent --fail --max-time 15 --output /dev/null \
+            --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" \
+            --data-urlencode "text=$text" \
+            --config - <<EOF
+          url = "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage"
+          EOF
