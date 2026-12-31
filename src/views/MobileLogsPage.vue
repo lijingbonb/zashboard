@@ -14,7 +14,7 @@ import {
   groupLogsByProcess,
   logPriority,
   matchesLogGroup,
-  type LogGroup,
+  type LogProcessGroup,
 } from '@/components/mobile-logs/logs'
 import MobileLogProcessHeader from '@/components/mobile-logs/MobileLogProcessHeader.vue'
 import MobileLogRow from '@/components/mobile-logs/MobileLogRow.vue'
@@ -26,7 +26,7 @@ import dayjs from 'dayjs'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, useTemplateRef, watch } from 'vue'
 
 type LogView = 'raw' | 'process'
-type LogItem = LogWithSeq | LogGroup
+type LogItem = LogWithSeq | LogProcessGroup
 
 const viewOptions: MobileFilterOption<LogView>[] = [
   { value: 'raw', label: '原始' },
@@ -89,51 +89,39 @@ const filteredLogs = computed(() => {
 const processGroups = computed(() =>
   byProcess.value ? groupLogsByProcess(filteredLogs.value) : [],
 )
-const latestTarget = computed(() => processGroups.value[0]?.targets[0])
 const expandedProcesses = reactive(new Set<string>())
-const expandedTargets = reactive(new Set<string>())
-const manualExpansion = (group: LogGroup) =>
-  group.kind === 'process' ? expandedProcesses : expandedTargets
 
-// Search opens both levels. Temporary exceptions never overwrite the manual state.
+// Collapsing a search match never changes the manual expansion state.
 const collapsedMatches = reactive(new Set<string>())
-const isExpanded = (group: LogGroup) =>
-  normalizedQuery.value ? !collapsedMatches.has(group.key) : manualExpansion(group).has(group.key)
+const isExpanded = (group: LogProcessGroup) =>
+  normalizedQuery.value ? !collapsedMatches.has(group.key) : expandedProcesses.has(group.key)
 
-const toggleGroup = (group: LogGroup) => {
-  const toggled = normalizedQuery.value ? collapsedMatches : manualExpansion(group)
+const toggleGroup = (group: LogProcessGroup) => {
+  const toggled = normalizedQuery.value ? collapsedMatches : expandedProcesses
   if (toggled.has(group.key)) toggled.delete(group.key)
   else toggled.add(group.key)
 }
 
 const expandLatest = () => {
   const process = processGroups.value[0]
-  const target = latestTarget.value
-  if (!process || !target) return
-  if (!isExpanded(process)) toggleGroup(process)
-  if (!isExpanded(target)) toggleGroup(target)
+  if (process && !isExpanded(process)) toggleGroup(process)
 }
 
-// Card boundaries come from the full list, even when only the middle of an
-// expanded target is mounted. Each header and log keeps its own key and size.
+// Mark card boundaries before virtualization so scrolling through a long
+// process keeps each log independently measured and the tree continuous.
 const groupedRows = computed(() => {
   const items: LogItem[] = []
   const processEnds = new Set<LogItem>()
-  const targetEnds = new Set<LogItem>()
+  const firstLogs = new Set<LogWithSeq>()
   for (const process of processGroups.value) {
     items.push(process)
     if (isExpanded(process)) {
-      for (const target of process.targets) {
-        items.push(target)
-        if (isExpanded(target)) {
-          for (const log of target.logs) items.push(log)
-        }
-        targetEnds.add(items[items.length - 1])
-      }
+      firstLogs.add(process.logs[0])
+      for (const log of process.logs) items.push(log)
     }
     processEnds.add(items[items.length - 1])
   }
-  return { items, processEnds, targetEnds }
+  return { items, processEnds, firstLogs }
 })
 const listItems = computed<LogItem[]>(() =>
   byProcess.value ? groupedRows.value.items : filteredLogs.value,
@@ -141,9 +129,8 @@ const listItems = computed<LogItem[]>(() =>
 
 const latestRowIndex = computed(() => {
   const process = processGroups.value[0]
-  const target = latestTarget.value
-  if (!process || !target || !isExpanded(process)) return -1
-  return listItems.value.indexOf(isExpanded(target) ? target.logs[0] : target)
+  if (!process || !isExpanded(process)) return -1
+  return listItems.value.indexOf(process.logs[0])
 })
 
 const getLogListOffset = () => {
@@ -222,17 +209,16 @@ const setFollowLatest = (value: boolean) => {
 }
 
 // The virtualizer anchors the top edge. New rows can also appear between that
-// edge and the first visible log, or the first target when all logs are folded.
+// edge and the first visible log when the edge is inside a process header.
 const keepReadingPosition = async () => {
   const list = logList.value
   const scroller = page
   if (!list || !scroller || !byProcess.value || followLatest.value) return
   const top = scroller.scrollTop
   const bottom = top + scroller.clientHeight
-  const visible = list.getVirtualRows().filter((row) => row.end > top && row.start < bottom)
-  const anchor =
-    visible.find((row) => typeof row.key === 'number') ??
-    visible.find((row) => typeof row.key === 'string' && row.key.startsWith('target:'))
+  const anchor = list
+    .getVirtualRows()
+    .find((row) => typeof row.key === 'number' && row.end > top && row.start < bottom)
   if (!anchor || anchor.start <= top) return
   const key = anchor.key
   const offset = anchor.start - top
@@ -302,9 +288,9 @@ watch([normalizedQuery, logLevel], () => {
   collapsedMatches.clear()
 })
 watch(
-  () => latestTarget.value?.key,
+  () => processGroups.value[0]?.key,
   () => {
-    // Either level can move ahead of the previous jump target during a new batch.
+    // A new batch can move another process ahead of the previous jump destination.
     if (!byProcess.value || !followLatest.value) return
     if (pinFrame !== null) expandLatest()
     else resetFollow()
@@ -314,7 +300,6 @@ watch(logs, (batch) => {
   if (!batch.length) {
     if (byProcess.value) stopPinning()
     expandedProcesses.clear()
-    expandedTargets.clear()
     collapsedMatches.clear()
     return
   }
@@ -439,7 +424,7 @@ watch(logs, (batch) => {
         :gap="byProcess ? 0 : 8"
         :keep-position="!followLatest"
         :aria-label="
-          byProcess ? '按进程和目标分组的实时日志，最近活跃的在顶部' : '实时日志列表，最新日志在顶部'
+          byProcess ? '按进程分组的实时日志，最近活跃的进程在顶部' : '实时日志列表，最新日志在顶部'
         "
       >
         <MobileLogRow
@@ -450,10 +435,9 @@ watch(logs, (batch) => {
           v-else
           class="zd-log-tree-row"
           :class="{
-            'is-process-start': 'kind' in item && item.kind === 'process',
+            'is-process-start': !('seq' in item),
             'is-process-end': groupedRows.processEnds.has(item),
-            'is-target-start': 'kind' in item && item.kind !== 'process',
-            'is-target-end': groupedRows.targetEnds.has(item),
+            'is-log-start': 'seq' in item && groupedRows.firstLogs.has(item),
           }"
         >
           <div class="zd-log-tree-content">
@@ -636,8 +620,7 @@ watch(logs, (batch) => {
   min-width: 0;
 }
 
-/* Adjacent virtual rows share the two card surfaces. Space belongs only
-   between targets or processes, never between a header and its logs. */
+/* Adjacent virtual rows form one process card with an inset log list. */
 .zd-log-tree-row {
   --tree-indent: 30px;
   --tree-line: 20px;
@@ -684,14 +667,18 @@ watch(logs, (batch) => {
   background: var(--zd-inset);
 }
 
-.is-target-start .zd-log-tree-content {
+.is-log-start .zd-log-tree-content {
   border-top-left-radius: var(--zinc-radius);
   border-top-right-radius: var(--zinc-radius);
 }
 
-.is-target-start .zd-log-tree-content::before {
+.is-log-start .zd-log-row.is-nested {
+  border-top: 0;
+}
+
+.zd-log-tree-row:not(.is-process-start) .zd-log-tree-content::before {
   position: absolute;
-  inset-block-start: 50%;
+  inset-block-start: 20px;
   inset-inline-end: 100%;
   width: calc(var(--tree-indent) - var(--tree-line));
   height: 1px;
@@ -699,11 +686,11 @@ watch(logs, (batch) => {
   content: '';
 }
 
-.zd-log-tree-row.is-target-end {
+.zd-log-tree-row.is-process-end:not(.is-process-start) {
   padding-bottom: var(--tree-gap);
 }
 
-.is-target-end .zd-log-tree-content {
+.is-process-end .zd-log-tree-content {
   border-bottom-right-radius: var(--zinc-radius);
   border-bottom-left-radius: var(--zinc-radius);
 }

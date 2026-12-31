@@ -1,22 +1,21 @@
 <script setup lang="ts">
 import { ChevronRight } from '@lucide/vue'
-import type { LogGroup } from './logs'
+import type { LogProcessGroup } from './logs'
 
 defineProps<{
-  group: LogGroup
+  group: LogProcessGroup
   expanded: boolean
 }>()
 
 defineEmits<{
-  toggle: [group: LogGroup]
+  toggle: [group: LogProcessGroup]
 }>()
 </script>
 
 <template>
   <button
     type="button"
-    class="zd-log-group-header"
-    :class="group.kind === 'process' ? 'zd-log-process-header' : 'zd-log-target-header'"
+    class="zd-log-process-header"
     :aria-expanded="expanded"
     @click="$emit('toggle', group)"
   >
@@ -26,7 +25,7 @@ defineEmits<{
     />
     <span class="zd-log-group-details">
       <span
-        :class="group.kind === 'process' ? 'zd-log-process-name' : 'zd-log-target-name'"
+        class="zd-log-process-name"
         :title="group.name"
       >
         {{ group.name }}
@@ -50,14 +49,14 @@ defineEmits<{
       </span>
     </span>
     <span class="zd-log-group-stats zd-mobile-numeric">
-      <span class="zd-log-group-count">{{ group.count }} 条</span>
-      <span>{{ group.latestTime }}</span>
+      <span class="zd-log-group-count">{{ group.logs.length }} 条</span>
+      <span>{{ group.logs[0].time }}</span>
     </span>
   </button>
 </template>
 
 <style scoped>
-.zd-log-group-header {
+.zd-log-process-header {
   display: flex;
   width: 100%;
   min-width: 0;
@@ -82,19 +81,7 @@ defineEmits<{
   color: var(--zd-text);
 }
 
-.zd-log-target-header {
-  min-height: 50px;
-  gap: 6px;
-  padding: 7px 10px;
-}
-
-.zd-log-target-header .zd-log-process-arrow {
-  width: 16px;
-  height: 16px;
-  color: var(--zd-text-2);
-}
-
-.zd-log-group-header[aria-expanded='true'] .zd-log-process-arrow {
+.zd-log-process-header[aria-expanded='true'] .zd-log-process-arrow {
   transform: rotate(90deg);
 }
 
@@ -113,12 +100,6 @@ defineEmits<{
   overflow-wrap: anywhere;
 }
 
-.zd-log-target-name {
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 18px;
-}
-
 .zd-log-group-stats {
   display: flex;
   flex: none;
@@ -133,11 +114,6 @@ defineEmits<{
   color: var(--zd-text);
   background: var(--zd-muted);
   font-weight: 650;
-}
-
-.zd-log-target-header .zd-log-group-count,
-.zd-log-target-header .zd-log-process-level {
-  background: var(--zd-glass);
 }
 
 .zd-log-group-levels {
