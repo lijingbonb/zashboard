@@ -45,7 +45,7 @@ const viewOptions: MobileFilterOption<ConnectionView>[] = [
   { value: 'raw', label: '原始' },
   { value: 'policy', label: '按策略' },
 ]
-const view = ref<ConnectionView>('raw')
+const view = ref<ConnectionView>('policy')
 const byPolicy = computed(() => view.value === 'policy')
 const query = ref('')
 const selectedId = ref('')
