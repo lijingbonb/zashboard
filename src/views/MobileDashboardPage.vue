@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { can } from '@/assembly/backend'
-import { configs, fetchConfigs } from '@/assembly/config'
+import { configs } from '@/assembly/config'
 import { activeConnections } from '@/assembly/connections'
 import {
   downloadSpeed,
@@ -8,39 +7,23 @@ import {
   uploadSpeed,
   uploadSpeedHistory,
 } from '@/assembly/overview'
-import {
-  allProxiesLatencyTest,
-  fetchProxies,
-  getLatencyByName,
-  getNowProxyNodeName,
-  getProxyGroupChains,
-  proxyGroupList,
-  proxyMap,
-} from '@/assembly/proxies'
-import { fetchRules } from '@/assembly/rules'
 import { backendProbe, coreBrand, version } from '@/assembly/version'
 import MobileAppPage from '@/components/mobile-app/MobileAppPage.vue'
 import MobileBackendStatusCard from '@/components/mobile-dashboard/MobileBackendStatusCard.vue'
 import MobileDashboardHeader from '@/components/mobile-dashboard/MobileDashboardHeader.vue'
 import MobileMetricsCard from '@/components/mobile-dashboard/MobileMetricsCard.vue'
-import MobileProxySummaryCard from '@/components/mobile-dashboard/MobileProxySummaryCard.vue'
-import MobileQuickActions from '@/components/mobile-dashboard/MobileQuickActions.vue'
 import MobileReveal from '@/components/mobile-dashboard/MobileReveal.vue'
 import MobileTrafficCard from '@/components/mobile-dashboard/MobileTrafficCard.vue'
 import type { DashboardConnectionStatus } from '@/components/mobile-dashboard/types'
-import OverviewCard from '@/components/settings/overview/OverviewCard.vue'
+import NetworkCard from '@/components/overview/NetworkCard.vue'
 import { useMobileDashboardTraffic } from '@/composables/use-mobile-dashboard-traffic'
 import { useMobileTabNavigation } from '@/composables/use-mobile-tab-navigation'
-import { GLOBAL } from '@/constant'
-import { notifyRequestError } from '@/helper/request-error'
 import { getLabelFromBackend } from '@/helper/utils'
 import { showOverviewPreview } from '@/store/settings'
 import { activeBackend, openBackendManager } from '@/store/setup'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 
 const navigate = useMobileTabNavigation()
-const testingLatency = ref(false)
-const refreshing = ref(false)
 
 const { todayReady, todayDownload, todayUpload, todayTotal, totalTraffic } =
   useMobileDashboardTraffic()
@@ -113,71 +96,8 @@ const latency = computed(() => {
   return Math.max(0, Math.round(backendProbe.value.latency))
 })
 
-const primaryGroupName = computed(() => {
-  const groups = proxyGroupList.value
-  const activeGroup = groups.find((name) => Boolean(proxyMap.value[name]?.now))
-  if (activeGroup) return activeGroup
-  if (groups[0]) return groups[0]
-  if (proxyMap.value[GLOBAL]?.all?.length) return GLOBAL
-  return ''
-})
-
-const primaryGroup = computed(() =>
-  primaryGroupName.value ? proxyMap.value[primaryGroupName.value] : undefined,
-)
-
-const nodeName = computed(() => {
-  const groupName = primaryGroupName.value
-  if (!groupName || !primaryGroup.value?.now) return ''
-  return getNowProxyNodeName(groupName)
-})
-
-const groupType = computed(() => primaryGroup.value?.type ?? '')
-
-const proxyLatency = computed(() =>
-  primaryGroupName.value ? getLatencyByName(primaryGroupName.value) : 0,
-)
-
-const proxyChain = computed(() =>
-  primaryGroupName.value ? getProxyGroupChains(primaryGroupName.value) : [],
-)
-
-const proxyIcon = computed(() => {
-  const nodeIcon = nodeName.value ? proxyMap.value[nodeName.value]?.icon : ''
-  return nodeIcon || primaryGroup.value?.icon || ''
-})
-
-const latencyTestEnabled = computed(() => can('latencyTest'))
-
 const openBackend = () => {
   openBackendManager()
-}
-
-const runLatencyTest = async () => {
-  if (testingLatency.value || !latencyTestEnabled.value) return
-
-  testingLatency.value = true
-  try {
-    await allProxiesLatencyTest()
-  } finally {
-    testingLatency.value = false
-  }
-}
-
-const refreshReadonlyData = async () => {
-  if (refreshing.value) return
-
-  refreshing.value = true
-  try {
-    const results = await Promise.allSettled([fetchConfigs(), fetchProxies(), fetchRules()])
-    const failed = results.find(
-      (result): result is PromiseRejectedResult => result.status === 'rejected',
-    )
-
-    if (failed) notifyRequestError(failed.reason)
-  } finally {
-    refreshing.value = false
-  }
 }
 </script>
 
@@ -204,14 +124,7 @@ const refreshReadonlyData = async () => {
       />
     </MobileReveal>
 
-    <MobileReveal
-      v-if="showOverviewPreview"
-      :index="2"
-    >
-      <OverviewCard />
-    </MobileReveal>
-
-    <MobileReveal :index="3">
+    <MobileReveal :index="2">
       <MobileTrafficCard
         :download-speed="downloadSpeed"
         :upload-speed="uploadSpeed"
@@ -221,7 +134,7 @@ const refreshReadonlyData = async () => {
       />
     </MobileReveal>
 
-    <MobileReveal :index="4">
+    <MobileReveal :index="3">
       <MobileMetricsCard
         :today-ready="todayReady"
         :today-download="todayDownload"
@@ -233,27 +146,14 @@ const refreshReadonlyData = async () => {
       />
     </MobileReveal>
 
-    <MobileReveal :index="5">
-      <MobileProxySummaryCard
-        :group-name="primaryGroupName"
-        :node-name="nodeName"
-        :group-type="groupType"
-        :latency="proxyLatency"
-        :chain="proxyChain"
-        :icon="proxyIcon"
-        @open-proxies="navigate('proxies')"
-      />
-    </MobileReveal>
-
-    <MobileReveal :index="6">
-      <MobileQuickActions
-        :latency-test-enabled="latencyTestEnabled"
-        :testing="testingLatency"
-        :refreshing="refreshing"
-        @latency-test="runLatencyTest"
-        @open-logs="navigate('logs')"
-        @open-backend="openBackend"
-        @refresh="refreshReadonlyData"
+    <MobileReveal
+      v-if="showOverviewPreview"
+      :index="4"
+    >
+      <NetworkCard
+        class="zd-dashboard-overview zd-glass zd-card wrap-anywhere"
+        role="region"
+        :aria-label="$t('overview')"
       />
     </MobileReveal>
   </MobileAppPage>

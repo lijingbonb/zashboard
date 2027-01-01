@@ -1,4 +1,35 @@
-# HANDOFF · 概览预览移至手机首页，由原设置开关控制（2027-01-01）
+# HANDOFF · 手机首页保留常显流量与统计，概览开关仅控制网络检测（2027-01-01）
+
+## 1. 当前总目标与验收标准
+
+首页页头下依次为后端状态、实时流量、今日流量 / 核心累计 / 活跃连接、延迟 / 网络检测。前面三张卡常显，「显示概览预览」仅控制最后一张，关闭后不占位。首页不再显示 `ChartsCard`、主策略组或快捷入口。保持原数据来源、统计逻辑和其他页面不变。
+
+## 2. 已完成改动清单
+
+- `src/views/MobileDashboardPage.vue`：移除 `OverviewCard` 引用，直接使用 `NetworkCard`。`MobileTrafficCard` 和 `MobileMetricsCard` 分别排在后端状态卡后第 2、3 号 `MobileReveal`，保持原属性与事件绑定；仅第 4 号 `MobileReveal` 使用 `v-if="showOverviewPreview"`，包含延迟和网络检测。沿用原卡片样式、长文本换行和概览区域标签。
+- 同文件移除 `MobileProxySummaryCard`、`MobileQuickActions` 及其导入、主策略组与节点相关计算值、`latencyTestEnabled`、`testingLatency`、`refreshing`、`runLatencyTest`、`refreshReadonlyData` 和相关依赖。保留页头 `openBackend`、后端探测延迟 `latency` 及统计卡 `navigate('connections')`。
+- 已删除以下 4 个不再使用的组件文件：
+  - `src/components/mobile-dashboard/MobileProxySummaryCard.vue`（主策略组）
+  - `src/components/mobile-dashboard/MobileQuickActions.vue`（快捷入口）
+  - `src/components/settings/overview/OverviewCard.vue`（旧概览容器）
+  - `src/components/overview/ChartsCard.vue`（旧图表卡）
+- `HANDOFF.md`：本次交接。上一版整块概览迁移已由用户验收，当前首页顺序及开关范围以本节为准。
+
+## 3. 已运行验证与真实结果
+
+只读核对首页源码，确认两张常显卡在条件块外，`NetworkCard` 仍包含 `ConnectionStatus` 与 `IPCheck`。删除后按组件名和短横线形式检索源码，未找到这 4 个组件的导入或使用位置。用户已复核删除结果。`git status --short --branch` 显示首页和交接文档已修改、上述 4 个文件已删除，均未暂存。按用户要求未预览、未构建、未测试、未提交。
+
+## 4. 未完成事项与下一步第一条指令
+
+修改完成，停下等待用户反馈。下次先核对最新指令和工作区差异。仅在用户明确授权后验证开关两种状态下的卡片顺序、关闭后无空位、统计卡跳转及延迟 / 网络检测。
+
+## 5. 关键约束与已排雷结论
+
+首页直接挂载 `NetworkCard`，仅该卡受 `showOverviewPreview` 控制。上述 4 个孤立组件文件已删除，源码中无残留导入或组件引用。下方历史记录中的旧组件路径仅供追溯，无需恢复。未改 `useMobileDashboardTraffic`、实时速率与历史数据、`activeConnections`、设置开关、启动检查或其他页面。未经要求不暂存、提交或推送。
+
+---
+
+# 历史记录 · 概览预览移至手机首页，由原设置开关控制（2027-01-01，用户已验收）
 
 ## 1. 当前总目标与验收标准
 
