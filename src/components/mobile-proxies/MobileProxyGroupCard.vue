@@ -9,11 +9,10 @@ import {
 import PanelReveal from '@/components/common/PanelReveal.vue'
 import { compactBytes } from '@/components/mobile-dashboard/format'
 import ProxyIcon from '@/components/proxies/ProxyIcon.vue'
-import { Button } from '@/components/ui/button'
 import { useRenderProxyList } from '@/composables/use-render-proxy-list'
 import { getDownloadSpeedByProxyGroup } from '@/helper/proxy-group-traffic'
 import { lowLatency, mediumLatency } from '@/store/settings'
-import { ArrowDown, CircleAlert, Layers3, Route, Zap } from '@lucide/vue'
+import { ArrowDown, CircleAlert, Layers3, Zap } from '@lucide/vue'
 import { computed, ref, type CSSProperties } from 'vue'
 import MobileProxyNodeCard from './MobileProxyNodeCard.vue'
 import MobileProxyNodeGrid from './MobileProxyNodeGrid.vue'
@@ -40,7 +39,6 @@ const emit = defineEmits<{
   testGroup: []
   testNode: [name: string]
   selectNode: [name: string]
-  openChain: []
 }>()
 
 const groupIconSize = 24
@@ -305,42 +303,6 @@ const latencyButtonLabel = computed(() => {
       </div>
 
       <div class="zd-proxy-group-body">
-        <div class="zd-proxy-group-actions">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            class="zd-proxy-group-action"
-            :disabled="groupTestDisabled"
-            @click="emit('testGroup')"
-          >
-            <span
-              v-if="isTestingGroup"
-              class="zd-proxy-group-spinner"
-              aria-hidden="true"
-            />
-            <Zap
-              v-else
-              class="size-3.5"
-              aria-hidden="true"
-            />
-            {{ isTestingGroup ? '正在测速…' : '整组测速' }}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            class="zd-proxy-group-action"
-            @click="emit('openChain')"
-          >
-            <Route
-              class="size-3.5"
-              aria-hidden="true"
-            />
-            查看代理链
-          </Button>
-        </div>
-
         <p
           v-if="!latencyTestEnabled"
           class="zd-proxy-group-notice"
@@ -753,34 +715,10 @@ const latencyButtonLabel = computed(() => {
   padding: 0 11px 12px;
 }
 
-.zd-proxy-group-actions {
-  display: flex;
+.zd-proxy-group-body::before {
   flex: none;
-  gap: 7px;
-  padding-top: 9px;
   border-top: 1px solid var(--zd-divider);
-}
-
-.zd-proxy-group-action {
-  min-height: 38px;
-  flex: 1;
-  justify-content: center;
-  gap: 5px;
-  border: 1px solid var(--zd-divider);
-  border-radius: var(--zinc-control);
-  color: var(--zd-text);
-  background: var(--zd-glass);
-  box-shadow: none;
-  font-size: 10.5px;
-}
-
-.zd-proxy-group-action:active:not(:disabled) {
-  color: var(--zd-text);
-  background: var(--zd-muted);
-}
-
-.zd-proxy-group-action:disabled {
-  opacity: 0.45;
+  content: '';
 }
 
 .zd-proxy-group-notice {

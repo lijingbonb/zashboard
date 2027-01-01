@@ -20,7 +20,6 @@ import MobileFilterChips, {
 import MobilePageHeader from '@/components/mobile-app/MobilePageHeader.vue'
 import MobileReveal from '@/components/mobile-dashboard/MobileReveal.vue'
 import MobileProxiesSummary from '@/components/mobile-proxies/MobileProxiesSummary.vue'
-import MobileProxyChainSheet from '@/components/mobile-proxies/MobileProxyChainSheet.vue'
 import MobileProxyGroupCard from '@/components/mobile-proxies/MobileProxyGroupCard.vue'
 import {
   GROUP_TYPE_FILTER_ORDER,
@@ -47,8 +46,6 @@ const expandedGroupName = ref<string | null>(null)
 const activeGroupTestKey = ref<string | null>(null)
 const activeNodeTestKeys = reactive(new Set<string>())
 const selectingKey = ref<string | null>(null)
-const chainSheetOpen = ref(false)
-const chainGroupName = ref('')
 const refreshing = ref(false)
 const initialLoading = ref(true)
 const loadError = ref(false)
@@ -189,24 +186,13 @@ const selectNode = async (groupName: string, nodeName: string) => {
   }
 }
 
-const openProxyChain = (groupName: string) => {
-  chainGroupName.value = groupName
-  chainSheetOpen.value = true
-}
-
 watch(proxyGroupList, (groups) => {
-  const validGroups = new Set(groups)
-  if (expandedGroupName.value && !validGroups.has(expandedGroupName.value)) {
+  if (expandedGroupName.value && !groups.includes(expandedGroupName.value)) {
     expandedGroupName.value = null
   }
 
   if (groups.length) {
     loadError.value = false
-  }
-
-  if (chainGroupName.value && !validGroups.has(chainGroupName.value)) {
-    chainSheetOpen.value = false
-    chainGroupName.value = ''
   }
 })
 
@@ -226,7 +212,7 @@ onMounted(() => {
     <MobileReveal :index="0">
       <MobilePageHeader
         title="代理"
-        subtitle="切换策略节点、查看代理链与延迟"
+        subtitle="切换策略节点、查看延迟"
         :icon="Globe2"
       >
         <template #pill>{{ proxyGroupList.length }} 组</template>
@@ -312,7 +298,6 @@ onMounted(() => {
             @test-group="testGroup(groupName)"
             @test-node="testNode(groupName, $event)"
             @select-node="selectNode(groupName, $event)"
-            @open-chain="openProxyChain(groupName)"
           />
         </div>
 
@@ -346,11 +331,6 @@ onMounted(() => {
         />
       </section>
     </MobileReveal>
-
-    <MobileProxyChainSheet
-      v-model:open="chainSheetOpen"
-      :group-name="chainGroupName"
-    />
   </MobileAppPage>
 </template>
 
