@@ -19,6 +19,7 @@ import MobileFilterChips, {
 } from '@/components/mobile-app/MobileFilterChips.vue'
 import MobilePageHeader from '@/components/mobile-app/MobilePageHeader.vue'
 import MobileReveal from '@/components/mobile-dashboard/MobileReveal.vue'
+import MobileNodeNameSheet from '@/components/mobile-proxies/MobileNodeNameSheet.vue'
 import MobileProxiesSummary from '@/components/mobile-proxies/MobileProxiesSummary.vue'
 import MobileProxyGroupCard from '@/components/mobile-proxies/MobileProxyGroupCard.vue'
 import {
@@ -31,24 +32,44 @@ import {
   type GroupTypeFilter,
 } from '@/components/mobile-proxies/format'
 import { Button } from '@/components/ui/button'
+import {
+  elementReadingList,
+  useMobileReadingPosition,
+  useMobileReadingState,
+} from '@/composables/use-mobile-reading'
 import { isProxyGroup } from '@/helper'
 import { notifyRequestError } from '@/helper/request-error'
 import { activeUuid } from '@/store/setup'
 import { CircleAlert, Globe2, RefreshCw } from '@lucide/vue'
 import { useSessionStorage } from '@vueuse/core'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 
 const selectedTypes = useSessionStorage<Partial<Record<string, GroupTypeFilter>>>(
   'cache/mobile-proxy-group-types',
   {},
 )
-const expandedGroupName = ref<string | null>(null)
+const { expandedGroup: expandedGroupName, position: readingPosition } =
+  useMobileReadingState().proxies
+const readingPage = useTemplateRef<{ scroller: HTMLElement | null }>('readingPage')
+// The group grid is plain DOM (not the virtual list); cards carry data-group-name.
+useMobileReadingPosition(readingPosition, {
+  root: () => readingPage.value?.scroller ?? null,
+  lists: (root) => [elementReadingList(root, 'data-group-name')],
+})
 const activeGroupTestKey = ref<string | null>(null)
 const activeNodeTestKeys = reactive(new Set<string>())
 const selectingKey = ref<string | null>(null)
 const refreshing = ref(false)
 const initialLoading = ref(true)
 const loadError = ref(false)
+
+// One sheet for every node card; the card only emits the selected node name.
+const nodeNameOpen = ref(false)
+const nodeName = ref<string | null>(null)
+const openNodeName = (name: string) => {
+  nodeName.value = name
+  nodeNameOpen.value = true
+}
 
 const latencyTestEnabled = computed(() => can('latencyTest'))
 
@@ -208,7 +229,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <MobileAppPage active="proxies">
+  <MobileAppPage
+    ref="readingPage"
+    active="proxies"
+  >
     <MobileReveal :index="0">
       <MobilePageHeader
         title="代理"
@@ -298,6 +322,7 @@ onMounted(() => {
             @test-group="testGroup(groupName)"
             @test-node="testNode(groupName, $event)"
             @select-node="selectNode(groupName, $event)"
+            @view-node="openNodeName"
           />
         </div>
 
@@ -331,6 +356,11 @@ onMounted(() => {
         />
       </section>
     </MobileReveal>
+
+    <MobileNodeNameSheet
+      v-model:open="nodeNameOpen"
+      :name="nodeName"
+    />
   </MobileAppPage>
 </template>
 

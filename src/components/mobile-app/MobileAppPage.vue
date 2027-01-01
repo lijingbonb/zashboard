@@ -8,6 +8,7 @@ import {
 } from '@/composables/use-mobile-tab-navigation'
 import { findScrollable } from '@/composables/use-overscroll-lock'
 import { animatedOverlayDims, openDialogCount } from '@/helper/dialog'
+import { useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 
 const props = withDefaults(
@@ -22,6 +23,8 @@ const props = withDefaults(
 
 const navigate = useMobileTabNavigation()
 const route = useRoute()
+const scroller = useTemplateRef('scroller')
+defineExpose({ scroller })
 let start: Touch | undefined
 
 const onTouchStart = (event: TouchEvent) => {
@@ -70,6 +73,7 @@ const onTouchEnd = (event: TouchEvent) => {
 <template>
   <div class="mobile-dashboard">
     <div
+      ref="scroller"
       class="zd-dashboard-scroll"
       @touchstart.passive="onTouchStart"
       @touchmove.passive="onTouchMove"

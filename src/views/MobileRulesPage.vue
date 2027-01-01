@@ -11,6 +11,11 @@ import MobileRuleCard from '@/components/mobile-rules/MobileRuleCard.vue'
 import MobileRuleProviderCard from '@/components/mobile-rules/MobileRuleProviderCard.vue'
 import { Button } from '@/components/ui/button'
 import {
+  useMobileReadingPosition,
+  useMobileReadingState,
+  type ReadingList,
+} from '@/composables/use-mobile-reading'
+import {
   isRuleDisabled,
   isUpdateableRuleSet,
   toggleRuleDisabledWithSideEffects,
@@ -18,7 +23,7 @@ import {
 import { notifyRequestError } from '@/helper/request-error'
 import type { Rule, RuleProvider } from '@/types'
 import { RefreshCw, ScrollText, SearchX } from '@lucide/vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, useTemplateRef } from 'vue'
 
 type RuleEntry = {
   key: string
@@ -33,7 +38,19 @@ type ProviderEntry = {
 
 const entryKey = (entry: RuleEntry | ProviderEntry) => entry.key
 
-const query = ref('')
+const { query, expanded, position } = useMobileReadingState().rules
+const readingPage = useTemplateRef<{ scroller: HTMLElement | null }>('readingPage')
+const ruleList = useTemplateRef<ReadingList>('ruleList')
+const providerList = useTemplateRef<ReadingList>('providerList')
+useMobileReadingPosition(position, {
+  root: () => readingPage.value?.scroller ?? null,
+  lists: () => [ruleList.value, providerList.value],
+})
+
+const toggleExpanded = (key: string) => {
+  if (expanded.has(key)) expanded.delete(key)
+  else expanded.add(key)
+}
 const refreshing = ref(false)
 const loadFailed = ref(false)
 const updatingAllProviders = ref(false)
@@ -55,13 +72,16 @@ const isAnyProviderUpdating = computed(
   () => updatingAllProviders.value || updatingProviders.value.size > 0,
 )
 
-const ruleEntries = computed<RuleEntry[]>(() =>
-  rules.value.map((rule, index) => ({
-    key: `${index}:${rule.index}:${rule.uuid || `${rule.type}:${rule.proxy}`}`,
-    rule,
-    position: index + 1,
-  })),
-)
+const ruleEntries = computed<RuleEntry[]>(() => {
+  // Some backends omit UUIDs. Disambiguate identical rules before filtering.
+  const occurrences = new Map<string, number>()
+  return rules.value.map((rule, index) => {
+    const identity = rule.uuid || JSON.stringify([rule.type, rule.payload, rule.proxy])
+    const occurrence = occurrences.get(identity) ?? 0
+    occurrences.set(identity, occurrence + 1)
+    return { key: `rule:${identity}:${occurrence}`, rule, position: index + 1 }
+  })
+})
 
 const filteredRuleEntries = computed(() => {
   const keyword = normalizedQuery.value
@@ -75,7 +95,7 @@ const filteredProviderEntries = computed<ProviderEntry[]>(() => {
   const keyword = normalizedQuery.value
   return ruleProviderList.value
     .map((provider, index) => ({
-      key: `${index}:${provider.name}`,
+      key: `provider:${provider.name}`,
       provider,
       position: index + 1,
     }))
@@ -199,7 +219,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <MobileAppPage active="rules">
+  <MobileAppPage
+    ref="readingPage"
+    active="rules"
+  >
     <MobileReveal :index="0">
       <MobilePageHeader
         title="规则"
@@ -249,6 +272,7 @@ onMounted(() => {
       >
         <MobileVirtualList
           v-if="filteredRuleEntries.length"
+          ref="ruleList"
           v-slot="{ item: entry }"
           class="zd-rules-list"
           :items="filteredRuleEntries"
@@ -259,11 +283,13 @@ onMounted(() => {
           <MobileRuleCard
             :rule="entry.rule"
             :position="entry.position"
+            :expanded="expanded.has(entry.key)"
             :enabled="isRuleEnabled(entry.rule)"
             :can-toggle="isRuleToggleable(entry.rule)"
             :can-update="canUpdateRuleSet(entry.rule)"
             :toggling="togglingRules.has(entry.key)"
             :updating="updatingProviders.has(entry.rule.payload)"
+            @toggle-expanded="toggleExpanded(entry.key)"
             @toggle="toggleRule(entry)"
             @update="updateProvider(entry.rule.payload)"
           />
@@ -352,6 +378,7 @@ onMounted(() => {
         class="zd-rules-results"
       >
         <MobileVirtualList
+          ref="providerList"
           v-slot="{ item: entry }"
           class="zd-rules-list"
           :items="filteredProviderEntries"
@@ -362,8 +389,10 @@ onMounted(() => {
           <MobileRuleProviderCard
             :provider="entry.provider"
             :position="entry.position"
+            :expanded="expanded.has(entry.key)"
             :can-update="canUpdateProvider(entry.provider)"
             :updating="isProviderUpdating(entry.provider.name)"
+            @toggle-expanded="toggleExpanded(entry.key)"
             @update="updateProvider(entry.provider.name)"
           />
         </MobileVirtualList>

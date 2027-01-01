@@ -9,6 +9,7 @@ import DaeConfigModal from './components/settings/backend/DaeConfigModal.vue'
 import UpdateConfigModal from './components/settings/backend/UpdateConfigModal.vue'
 import UpgradeCoreModal from './components/settings/backend/UpgradeCoreModal.vue'
 import { useAppearanceVars } from './composables/use-appearance-vars'
+import { MOBILE_ROUTES } from './composables/use-mobile-tab-navigation'
 import { useOverscrollLock } from './composables/use-overscroll-lock'
 import { useThemeColor } from './composables/use-theme-color'
 import {
@@ -29,11 +30,17 @@ import { initNotification } from './helper/notification'
 import { themeColorScheme } from './helper/theme'
 import { getBackendFromUrl } from './helper/utils'
 import { emoji, font, theme } from './store/settings'
-import { backendList, setActiveBackend } from './store/setup'
+import { activeUuid, backendList, setActiveBackend } from './store/setup'
 import type { Backend } from './types'
 
 const app = ref<HTMLElement>()
 const toast = ref<HTMLElement>()
+const readingPages = new Set<string>([
+  MOBILE_ROUTES.logs,
+  MOBILE_ROUTES.connections,
+  MOBILE_ROUTES.rules,
+  MOBILE_ROUTES.proxies,
+])
 
 initNotification(toast as Ref<HTMLElement>)
 
@@ -142,7 +149,7 @@ useAppearanceVars()
       >
         <component
           :is="Component"
-          :key="route.path"
+          :key="readingPages.has(route.path) ? `${route.path}:${activeUuid}` : route.path"
         />
       </Transition>
     </RouterView>

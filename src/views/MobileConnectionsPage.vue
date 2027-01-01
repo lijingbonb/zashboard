@@ -25,6 +25,12 @@ import {
 } from '@/components/mobile-connections/policies'
 import { Button } from '@/components/ui/button'
 import {
+  CONNECTION_PAGE_SIZE as PAGE_SIZE,
+  useMobileReadingPosition,
+  useMobileReadingState,
+  type ReadingList,
+} from '@/composables/use-mobile-reading'
+import {
   getChainsStringFromConnection,
   getConnectionRule,
   getConnectionRulePayload,
@@ -36,22 +42,24 @@ import {
 import { notifyRequestError } from '@/helper/request-error'
 import type { Connection } from '@/types'
 import { Cable, SearchX } from '@lucide/vue'
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 
 type ConnectionView = 'raw' | 'policy'
-type ConnectionItem = Connection | ConnectionPolicyGroup
+type PolicyLoadMore = { key: string; group: ConnectionPolicyGroup; remaining: number }
+type ConnectionItem = Connection | ConnectionPolicyGroup | PolicyLoadMore
 
 const viewOptions: MobileFilterOption<ConnectionView>[] = [
   { value: 'raw', label: '原始' },
   { value: 'policy', label: '按策略' },
 ]
-const view = ref<ConnectionView>('policy')
+const { view, query, rawLimit, policyLimits, expandedPolicies, collapsedMatches, position } =
+  useMobileReadingState().connections
+const readingPage = useTemplateRef<{ scroller: HTMLElement | null }>('readingPage')
+const connectionList = useTemplateRef<ReadingList>('connectionList')
 const byPolicy = computed(() => view.value === 'policy')
-const query = ref('')
 const selectedId = ref('')
 const detailOpen = ref(false)
 const closingIds = ref(new Set<string>())
-const visibleLimit = ref(24)
 const canClose = computed(() => can('connectionsClose'))
 
 const normalizedQuery = computed(() => query.value.trim().toLowerCase())
@@ -77,13 +85,11 @@ const filteredConnections = computed(() => {
   )
 })
 
-const visibleConnections = computed(() => filteredConnections.value.slice(0, visibleLimit.value))
+const visibleRawConnections = computed(() => filteredConnections.value.slice(0, rawLimit.value))
 
 const policyGroups = computed(() =>
-  groupConnectionsByPolicy(filteredConnections.value, visibleLimit.value),
+  byPolicy.value ? groupConnectionsByPolicy(filteredConnections.value) : [],
 )
-const expandedPolicies = reactive(new Set<string>())
-const collapsedMatches = reactive(new Set<string>())
 const isExpanded = (key: string) =>
   normalizedQuery.value ? !collapsedMatches.has(key) : expandedPolicies.has(key)
 
@@ -93,21 +99,36 @@ const togglePolicy = (key: string) => {
   else toggled.add(key)
 }
 
-// Each header and connection is independently measured, even in very large groups.
+const policyLimit = (key: string) => policyLimits.get(key) ?? PAGE_SIZE
+const loadMorePolicy = (key: string) => {
+  policyLimits.set(key, policyLimit(key) + PAGE_SIZE)
+}
+
+// Measure each header, connection and load-more button as its own virtual row.
 const groupedRows = computed(() => {
   const items: ConnectionItem[] = []
   const ends = new Set<string>()
   for (const group of policyGroups.value) {
     items.push(group)
     if (!isExpanded(group.key)) continue
-    for (const connection of group.connections) items.push(connection)
-    ends.add(group.connections[group.connections.length - 1].id)
+    const { connections, key } = group
+    const visible = Math.min(policyLimit(key), connections.length)
+    for (let i = 0; i < visible; i++) items.push(connections[i])
+    if (visible < connections.length) {
+      items.push({ key: `more:${key}`, group, remaining: connections.length - visible })
+    } else if (visible) {
+      ends.add(connections[visible - 1].id)
+    }
   }
   return { items, ends }
 })
 const listItems = computed<ConnectionItem[]>(() =>
-  byPolicy.value ? groupedRows.value.items : visibleConnections.value,
+  byPolicy.value ? groupedRows.value.items : visibleRawConnections.value,
 )
+useMobileReadingPosition(position, {
+  root: () => readingPage.value?.scroller ?? null,
+  lists: () => [connectionList.value],
+})
 
 const summary = computed(() => {
   let downloadSpeed = 0
@@ -156,13 +177,28 @@ watch(selectedConnection, (connection) => {
 })
 
 watch(query, () => {
-  visibleLimit.value = 24
+  rawLimit.value = PAGE_SIZE
 })
-watch(normalizedQuery, () => collapsedMatches.clear())
+watch(normalizedQuery, () => {
+  collapsedMatches.clear()
+  policyLimits.clear()
+})
+watch(policyGroups, (groups) => {
+  if (!byPolicy.value) return
+  // Filtered-out groups can still be expanded in the unfiltered view.
+  const toggled = normalizedQuery.value ? collapsedMatches : expandedPolicies
+  if (!policyLimits.size && !toggled.size) return
+  const keys = new Set(groups.map((group) => group.key))
+  for (const key of policyLimits.keys()) if (!keys.has(key)) policyLimits.delete(key)
+  for (const key of toggled) if (!keys.has(key)) toggled.delete(key)
+})
 </script>
 
 <template>
-  <MobileAppPage active="connections">
+  <MobileAppPage
+    ref="readingPage"
+    active="connections"
+  >
     <MobilePageHeader
       title="连接"
       subtitle="查看实时会话、流量与策略链路"
@@ -196,7 +232,8 @@ watch(normalizedQuery, () => collapsedMatches.clear())
     />
 
     <MobileVirtualList
-      v-if="visibleConnections.length"
+      v-if="listItems.length"
+      ref="connectionList"
       v-slot="{ item }"
       class="zd-connection-list"
       :items="listItems"
@@ -206,8 +243,23 @@ watch(normalizedQuery, () => collapsedMatches.clear())
       :recycle="!byPolicy"
       :aria-label="byPolicy ? '按完整策略链分组的连接' : '活跃连接列表'"
     >
+      <div
+        v-if="'remaining' in item"
+        class="zd-connection-branch is-last"
+      >
+        <Button
+          type="button"
+          variant="outline"
+          class="zd-policy-load-more w-full"
+          :aria-label="`加载更多 ${item.group.name} 的连接，还有 ${item.remaining} 条`"
+          @click="loadMorePolicy(item.group.key)"
+        >
+          加载更多连接
+          <span>还有 {{ item.remaining }} 条</span>
+        </Button>
+      </div>
       <MobileConnectionPolicyHeader
-        v-if="!('id' in item)"
+        v-else-if="!('id' in item)"
         :group="item"
         :expanded="isExpanded(item.key)"
         @toggle="togglePolicy(item.key)"
@@ -230,18 +282,18 @@ watch(normalizedQuery, () => collapsedMatches.clear())
     </MobileVirtualList>
 
     <Button
-      v-if="visibleConnections.length < filteredConnections.length"
+      v-if="!byPolicy && visibleRawConnections.length < filteredConnections.length"
       type="button"
       variant="outline"
       class="zd-connection-load-more"
-      @click="visibleLimit += 24"
+      @click="rawLimit += PAGE_SIZE"
     >
       加载更多连接
-      <span> 还有 {{ filteredConnections.length - visibleConnections.length }} 条 </span>
+      <span> 还有 {{ filteredConnections.length - visibleRawConnections.length }} 条 </span>
     </Button>
 
     <section
-      v-if="!visibleConnections.length"
+      v-if="!listItems.length"
       class="zd-mobile-card"
     >
       <MobileEmptyState

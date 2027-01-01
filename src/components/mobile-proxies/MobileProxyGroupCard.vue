@@ -39,6 +39,7 @@ const emit = defineEmits<{
   testGroup: []
   testNode: [name: string]
   selectNode: [name: string]
+  viewNode: [name: string]
 }>()
 
 const groupIconSize = 24
@@ -350,6 +351,7 @@ const latencyButtonLabel = computed(() => {
             :latency-test-busy="activeGroupTestKey !== null"
             @select="emit('selectNode', node)"
             @test="emit('testNode', node)"
+            @view-name="emit('viewNode', node)"
           />
         </MobileProxyNodeGrid>
       </div>

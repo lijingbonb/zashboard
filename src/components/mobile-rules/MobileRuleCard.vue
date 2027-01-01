@@ -11,6 +11,7 @@ const props = withDefaults(
   defineProps<{
     rule: Rule
     position: number
+    expanded: boolean
     enabled?: boolean
     canToggle?: boolean
     canUpdate?: boolean
@@ -27,6 +28,7 @@ const props = withDefaults(
 )
 
 defineEmits<{
+  toggleExpanded: []
   toggle: []
   update: []
 }>()
@@ -53,6 +55,8 @@ const metrics = computed(() => {
     class="zd-rule-card"
     :class="{ 'is-disabled': canToggle && !enabled }"
     :position="position"
+    :expanded="expanded"
+    @toggle-expanded="$emit('toggleExpanded')"
   >
     <template #main>
       <span class="zd-rule-card-payload">{{ rule.payload || EMPTY_CELL }}</span>

@@ -30,12 +30,7 @@ defineEmits<{ toggle: [] }>()
       {{ group.name }}
     </span>
     <span class="zd-policy-stats zd-mobile-numeric">
-      <MobileBadge variant="secondary">
-        <template v-if="group.connections.length < group.count">
-          {{ group.connections.length }} /
-        </template>
-        {{ group.count }} 条
-      </MobileBadge>
+      <MobileBadge variant="secondary">{{ group.connections.length }} 条</MobileBadge>
       <span>
         <span class="sr-only">最新连接开始时间</span>
         {{ group.latestStart === null ? '—' : dayjs(group.latestStart).format('HH:mm:ss') }}

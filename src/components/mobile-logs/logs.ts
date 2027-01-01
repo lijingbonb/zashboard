@@ -196,3 +196,140 @@ export const groupLogsByProcess = (logs: LogWithSeq[]) => {
     return a.key < b.key ? -1 : a.key > b.key ? 1 : 0
   })
 }
+
+export type LogDetailField = { label: string; value: string }
+
+const LOG_PROTOCOL_RE = /^\[([A-Za-z][A-Za-z0-9-]*)\]\s*/
+// Source socket, optionally followed by the process parenthesis:
+// 192.168.1.2:54321(app) or [2001:db8::1]:5353 (app, uid=1000).
+const SOURCE_SOCKET_RE =
+  /^(\[[^\]]+\]|\d{1,3}(?:\.\d{1,3}){3}):(\d{1,5})\s*(?:\(([^)]*)\))?\s*$/
+const SOURCE_NAME_RE = /^([\w.-]+)\s*(?:\(([^)]*)\))?\s*$/
+// A host/IP endpoint, optionally with a port. Bare single-label words are not
+// accepted so action verbs such as "evaluate"/"resolve" are not read as hosts.
+const ENDPOINT_RE =
+  /(\[[^\]]+\](?::\d{1,5})?|(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?::\d{1,5})?|[\w.-]+:\d{1,5})/i
+// "match RuleSet(x)", "matched GeoIP(CN)", "matching DomainSuffix(x)".
+const RULE_RE = /\bmatch(?:ed|ing)?\s+([A-Za-z][\w-]*(?:\([^)]*\))?)/i
+// Outbound node introduced by the common keywords; the node is the trailing text.
+const NODE_KEYWORD_RE = /\s+(?:using|via|through)\s+(.+?)\s*$/i
+const ACTION_PREFIX_RE =
+  /^(?:evaluate|resolve|query for|lookup|tunnel|dial|connection to|connect to|to)\s+/i
+// Last-resort host token after an action verb (covers single-label placeholder hosts).
+const ACTION_HOST_RE =
+  /\b(?:dial|resolve|query for|lookup|tunnel|evaluate|connect(?:ion)? to|to)\s+(\[[^\]]+\](?::\d{1,5})?|[\w.-]+(?::\d{1,5})?)/i
+
+const cleanProcessParenthesis = (text?: string) =>
+  (text ?? '')
+    .replace(/(?:^|,)\s*uid\s*=\s*\d+\s*$/i, '')
+    .trim()
+
+const stripEndpointPort = (endpoint: string) =>
+  endpoint.replace(/:(\d{1,5})$/, '').replace(/^\[|\]$/g, '')
+
+// Logs use "-->", a single "->" (DNS) or a unicode arrow between source and target.
+const splitLogArrow = (text: string): [string, string] => {
+  const match = text.match(/\s*(?:-->|->|→)\s*/)
+  if (!match || match.index === undefined) return ['', text]
+  return [text.slice(0, match.index).trim(), text.slice(match.index + match[0].length).trim()]
+}
+
+// Best-effort extraction for the full-detail sheet. Host recognition reuses the
+// compact card helpers (getLogHost/getNestedLogDetails); the raw payload is
+// always shown separately, so unknown formats simply leave fewer rows.
+export const getLogDetailFields = (log: LogWithSeq): LogDetailField[] => {
+  const payload = log.payload || ''
+  const fields: LogDetailField[] = []
+  const push = (label: string, value: string | undefined | null) => {
+    const normalized = String(value ?? '').trim()
+    if (normalized) fields.push({ label, value: normalized })
+  }
+
+  const nested = getNestedLogDetails(log)
+  const connection = getLogConnection(log)
+
+  let body = payload.trim()
+  let protocol = ''
+  const protocolMatch = body.match(LOG_PROTOCOL_RE)
+  if (protocolMatch) {
+    protocol = protocolMatch[1].toUpperCase()
+    body = body.slice(protocolMatch[0].length)
+  }
+  protocol = protocol || connection?.network || nested.network || ''
+
+  const [sourcePart, targetPart] = splitLogArrow(body)
+
+  // ---- Source / process (TCP/UDP socket forms) ----
+  let process = connection?.isProcess ? connection.source : ''
+  let sourceAddress =
+    connection && !connection.isProcess
+      ? `${connection.source}${connection.port ? `:${connection.port}` : ''}`
+      : ''
+  if (sourcePart) {
+    const sourceSocket = sourcePart.match(SOURCE_SOCKET_RE)
+    if (sourceSocket) {
+      // The connection helper prefers the process name; keep the raw socket too.
+      if (!sourceAddress) sourceAddress = `${sourceSocket[1]}:${sourceSocket[2]}`
+      if (!process) process = cleanProcessParenthesis(sourceSocket[3])
+    } else if (!process) {
+      const sourceName = sourcePart.match(SOURCE_NAME_RE)
+      // Reject action prefixes ("dial host") and unresolved "{ip}:{port}(app)".
+      if (sourceName && !/[{}]/.test(sourcePart) && !ACTION_PREFIX_RE.test(sourcePart)) {
+        process = cleanProcessParenthesis(sourceName[2]) || sourceName[1]
+      } else if (!ACTION_PREFIX_RE.test(sourcePart) && sourcePart.includes(':')) {
+        sourceAddress = sourcePart
+      }
+    }
+  }
+
+  // ---- Rule: "match X(...)", "matched X(...)", "matching ..." ----
+  const rule = payload.match(RULE_RE)?.[1]?.trim() ?? ''
+
+  // ---- Outbound node: using / via / through, or the dial arrow prefix ----
+  let node = ''
+  const keywordNode = targetPart.match(NODE_KEYWORD_RE)
+  if (keywordNode) {
+    node = keywordNode[1]
+      .replace(/\s+match(?:ed|ing)?\s+.*$/i, '')
+      .trim()
+  } else if (/^dial\s+/i.test(sourcePart)) {
+    // "dial host --> NODE match Rule(...)" — the arrow prefix is the outbound.
+    node = targetPart.split(/\s+match(?:ed|ing)?\s+/i)[0].trim()
+  }
+
+  // ---- Destination endpoint (scan before the rule phrase and node keyword) ----
+  const ruleKeywordIndex = targetPart.search(/\bmatch(?:ed|ing)?\s+/i)
+  const beforeRule = ruleKeywordIndex >= 0 ? targetPart.slice(0, ruleKeywordIndex) : targetPart
+  const endpointSource = beforeRule.replace(NODE_KEYWORD_RE, '')
+  const endpoint = endpointSource.match(ENDPOINT_RE)?.[1] ?? ''
+
+  // Reuse the compact card's host recognition (dial/arrow/DNS/HTTP/Rule patterns).
+  let host = getLogHost(log)
+  if (!host && endpoint) host = stripEndpointPort(endpoint)
+  if (!host) {
+    const actionHost = body.match(ACTION_HOST_RE)?.[1]
+    if (actionHost) host = stripEndpointPort(actionHost)
+  }
+
+  // ---- Free-form remainder (e.g. "long-payload: ..."), skipping action-only text ----
+  let message = ''
+  if (!rule && !node && !endpoint) {
+    const remainder = targetPart.replace(NODE_KEYWORD_RE, '').trim()
+    const remainderHost = remainder.replace(ACTION_PREFIX_RE, '').trim()
+    if (remainder && remainderHost !== host) message = remainder
+  }
+
+  const endpointHost = endpoint ? stripEndpointPort(endpoint) : ''
+  const showEndpoint =
+    !!endpoint && (/:\d{1,5}$/.test(endpoint) || (!!endpointHost && endpointHost !== host))
+
+  push('协议', protocol)
+  push('进程', process)
+  push('来源地址', sourceAddress)
+  push('域名 / IP', host)
+  push('目标地址', showEndpoint ? endpoint : '')
+  push('匹配规则', rule)
+  push('出站节点', node)
+  push('详细信息', message)
+  return fields
+}

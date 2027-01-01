@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { ChevronDown } from '@lucide/vue'
-import { ref } from 'vue'
 
-defineProps<{ position: number }>()
-
-const expanded = ref(false)
+defineProps<{ position: number; expanded: boolean }>()
+defineEmits<{ toggleExpanded: [] }>()
 </script>
 
 <template>
@@ -13,7 +11,7 @@ const expanded = ref(false)
       type="button"
       class="zd-rule-strip-body"
       :aria-expanded="expanded"
-      @click="expanded = !expanded"
+      @click="$emit('toggleExpanded')"
     >
       <span class="zd-rule-strip-line">
         <slot name="main" />

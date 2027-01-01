@@ -16,14 +16,20 @@ import {
   matchesLogGroup,
   type LogProcessGroup,
 } from '@/components/mobile-logs/logs'
+import MobileLogDetailSheet from '@/components/mobile-logs/MobileLogDetailSheet.vue'
 import MobileLogProcessHeader from '@/components/mobile-logs/MobileLogProcessHeader.vue'
 import MobileLogRow from '@/components/mobile-logs/MobileLogRow.vue'
 import { Button } from '@/components/ui/button'
+import {
+  useMobileReadingPosition,
+  useMobileReadingState,
+  type ReadingList,
+} from '@/composables/use-mobile-reading'
 import { LOG_LEVEL } from '@/constant'
 import type { LogWithSeq } from '@/types'
 import { ArrowUpToLine, Download, Logs, Pause, Play, SearchX, Trash2 } from '@lucide/vue'
 import dayjs from 'dayjs'
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 
 type LogView = 'raw' | 'process'
 type LogItem = LogWithSeq | LogProcessGroup
@@ -44,23 +50,44 @@ const LEVEL_LABELS: Record<string, string> = {
   [LOG_LEVEL.Silent]: 'SILENT',
 }
 
-const view = ref<LogView>('raw')
+const logsReading = useMobileReadingState().logs
+// Clearing or reconnecting a backend restarts seq numbering; drop anchors that
+// could otherwise resolve to a different feed's log with the same seq.
+const currentMaxSeq = logs.value[0]?.seq ?? -1
+if (logsReading.session > 0 && currentMaxSeq >= 0 && currentMaxSeq < logsReading.session) {
+  logsReading.position.anchors = []
+  logsReading.position.top = 0
+}
+const {
+  view,
+  query,
+  expandedProcesses,
+  collapsedMatches,
+  manuallyUnfollowed,
+  pastLatest,
+  position: readingPosition,
+} = logsReading
 const byProcess = computed(() => view.value === 'process')
-const query = ref('')
 const controlsRef = ref<HTMLElement>()
-const logList = useTemplateRef<{
-  getVirtualRows: () => { key: string | number; start: number; end: number }[]
-  getItemStart: (index: number) => number | undefined
-}>('logList')
+const readingPage = useTemplateRef<{ scroller: HTMLElement | null }>('readingPage')
+const logList = useTemplateRef<
+  ReadingList & { getItemStart: (index: number) => number | undefined }
+>('logList')
 let page: HTMLElement | null = null
-const pastLatest = ref(false)
-const manuallyUnfollowed = ref(false)
 const followLatest = computed(() => !pastLatest.value && !manuallyUnfollowed.value)
 const showJumpToLatest = computed(
   () => pastLatest.value || (byProcess.value && manuallyUnfollowed.value),
 )
 let tapStart: Touch | undefined
 let pinFrame: number | null = null
+
+// Full-detail sheet for compact process-view rows only.
+const detailLog = ref<LogWithSeq | null>(null)
+const detailOpen = ref(false)
+const openLogDetail = (log: LogWithSeq) => {
+  detailLog.value = log
+  detailOpen.value = true
+}
 
 const normalizedQuery = computed(() => query.value.trim().toLowerCase())
 const levelOptions = computed<MobileFilterOption<string>[]>(() =>
@@ -93,10 +120,7 @@ const processGroups = computed(() =>
 const latestProcess = computed(() =>
   processGroups.value.find((group) => group.logs[0] === filteredLogs.value[0]),
 )
-const expandedProcesses = reactive(new Set<string>())
-
 // Collapsing a search match never changes the manual expansion state.
-const collapsedMatches = reactive(new Set<string>())
 const isExpanded = (group: LogProcessGroup) =>
   normalizedQuery.value ? !collapsedMatches.has(group.key) : expandedProcesses.has(group.key)
 
@@ -146,6 +170,16 @@ const getLatestOffset = () => {
   if (index >= 0) return logList.value?.getItemStart(index) ?? getLogListOffset()
   return getLogListOffset()
 }
+
+// Restore the exact log/process row the reader left at. The page's own follow,
+// jump-to-latest and live anchor logic below keep working while mounted; this
+// only covers the remount after switching bottom-nav tabs.
+useMobileReadingPosition(readingPosition, {
+  root: () => readingPage.value?.scroller ?? null,
+  lists: () => [logList.value],
+  // Prefer a concrete log seq over a process header as the primary anchor.
+  preferRow: (key) => typeof key === 'number',
+})
 
 const resetFollow = () => {
   // 搜索和切换级别时，首条日志已在视野内就保留控件的位置。
@@ -280,13 +314,18 @@ const downloadLogs = () => {
 }
 
 onMounted(() => {
-  page = controlsRef.value?.closest<HTMLElement>('.zd-dashboard-scroll') ?? null
+  page =
+    readingPage.value?.scroller ??
+    controlsRef.value?.closest<HTMLElement>('.zd-dashboard-scroll') ??
+    null
   page?.addEventListener('scroll', handleScroll, { passive: true })
   handleScroll()
 })
 
 onUnmounted(() => {
   stopPinning()
+  // The next feed starts from seq 1 after a clear/reconnect; remember this feed's top seq.
+  logsReading.session = logs.value[0]?.seq ?? -1
   page?.removeEventListener('scroll', handleScroll)
   page = null
 })
@@ -315,6 +354,9 @@ watch(logs, (batch) => {
     if (byProcess.value) stopPinning()
     expandedProcesses.clear()
     collapsedMatches.clear()
+    // The feed was cleared; old seq anchors no longer identify the same entries.
+    readingPosition.anchors = []
+    readingPosition.top = 0
     return
   }
   void keepReadingPosition()
@@ -322,7 +364,10 @@ watch(logs, (batch) => {
 </script>
 
 <template>
-  <MobileAppPage active="logs">
+  <MobileAppPage
+    ref="readingPage"
+    active="logs"
+  >
     <MobileReveal :index="0">
       <MobilePageHeader
         title="实时日志"
@@ -456,7 +501,13 @@ watch(logs, (batch) => {
           :class="{
             'is-process-start': !('seq' in item),
             'is-process-end': groupedRows.processEnds.has(item),
+            'is-log-row': 'seq' in item,
           }"
+          :role="'seq' in item ? 'button' : undefined"
+          :tabindex="'seq' in item ? 0 : undefined"
+          :aria-label="'seq' in item ? `查看日志 #${item.seq} 的完整信息` : undefined"
+          @click="'seq' in item && openLogDetail(item)"
+          @keydown.enter.prevent="'seq' in item && openLogDetail(item)"
         >
           <div class="zd-log-tree-content">
             <MobileLogRow
@@ -511,6 +562,11 @@ watch(logs, (batch) => {
       <ArrowUpToLine data-icon="inline-start" />
       回到最新
     </Button>
+
+    <MobileLogDetailSheet
+      v-model:open="detailOpen"
+      :log="detailLog"
+    />
   </MobileAppPage>
 </template>
 
@@ -636,6 +692,20 @@ watch(logs, (batch) => {
   height: 1px;
   background: var(--zd-border);
   content: '';
+}
+
+/* Compact process-view rows open the detail sheet without changing their size. */
+.zd-log-tree-row.is-log-row {
+  cursor: pointer;
+}
+
+.zd-log-tree-row.is-log-row:focus-visible {
+  outline: 2px solid var(--zd-cyan);
+  outline-offset: 2px;
+}
+
+.zd-log-tree-row.is-log-row:active .zd-log-row.is-nested {
+  background: var(--zd-border);
 }
 
 .zd-log-jump {

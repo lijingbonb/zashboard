@@ -2,7 +2,7 @@
 import ProxyIcon from '@/components/proxies/ProxyIcon.vue'
 import { proxyGroupList, proxyMap, getLatencyByName } from '@/assembly/proxies'
 import { lowLatency, mediumLatency } from '@/store/settings'
-import { Layers3, Zap } from '@lucide/vue'
+import { Eye, Layers3, Zap } from '@lucide/vue'
 import { computed } from 'vue'
 import { latencyTone, proxyTypeLabel } from './format'
 
@@ -32,6 +32,7 @@ const props = withDefaults(
 const emit = defineEmits<{
   select: []
   test: []
+  viewName: []
 }>()
 
 const proxy = computed(() => proxyMap.value[props.name])
@@ -70,7 +71,11 @@ const latencyLabel = computed(() => {
 <template>
   <article
     class="zd-proxy-node"
-    :class="{ 'is-current': active, 'is-disabled': !selectable }"
+    :class="{
+      'is-current': active,
+      'is-disabled': !selectable,
+      'has-type-icon': Boolean(proxy?.icon) || isGroup,
+    }"
   >
     <button
       type="button"
@@ -140,6 +145,19 @@ const latencyLabel = computed(() => {
         aria-hidden="true"
       />
       <span>{{ latencyLabel }}</span>
+    </button>
+
+    <button
+      type="button"
+      class="zd-proxy-node-name-view"
+      :aria-label="`查看完整节点名称 ${name}`"
+      title="完整名称"
+      @click.stop="emit('viewName')"
+    >
+      <Eye
+        class="size-3.5"
+        aria-hidden="true"
+      />
     </button>
   </article>
 </template>
@@ -229,9 +247,49 @@ const latencyLabel = computed(() => {
 }
 
 .zd-proxy-node-name {
+  /* Reserve room for the independent full-name viewer button. */
+  margin-inline-end: 22px;
   font-size: 13px;
   line-height: 20px;
   font-weight: 620;
+}
+
+/* Absolute so the extra control never adds a grid row or changes card size. */
+.zd-proxy-node-name-view {
+  position: absolute;
+  top: 2px;
+  inset-inline-end: 4px;
+  z-index: 2;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  color: var(--zd-text-3);
+  background: transparent;
+}
+
+/* Cards with a trailing type icon keep a 2–4px gap before that icon. */
+.zd-proxy-node.has-type-icon .zd-proxy-node-name-view {
+  inset-inline-end: 31px;
+}
+
+.zd-proxy-node-name-view::after {
+  position: absolute;
+  inset: -4px -2px;
+  content: '';
+}
+
+.zd-proxy-node-name-view:active {
+  color: var(--zd-text);
+  background: var(--zd-border);
+}
+
+.zd-proxy-node-name-view:focus-visible {
+  outline: 2px solid var(--zd-cyan);
+  outline-offset: 1px;
 }
 
 .zd-proxy-node-meta {

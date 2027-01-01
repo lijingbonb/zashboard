@@ -12,6 +12,7 @@ const props = withDefaults(
   defineProps<{
     provider: RuleProvider
     position: number
+    expanded: boolean
     canUpdate?: boolean
     updating?: boolean
   }>(),
@@ -22,6 +23,7 @@ const props = withDefaults(
 )
 
 defineEmits<{
+  toggleExpanded: []
   update: []
 }>()
 
@@ -45,6 +47,8 @@ const updatedAtLabel = computed(() => {
   <MobileRuleStrip
     class="zd-provider-card"
     :position="position"
+    :expanded="expanded"
+    @toggle-expanded="$emit('toggleExpanded')"
   >
     <template #main>
       <span class="zd-provider-name">{{ provider.name || EMPTY_CELL }}</span>

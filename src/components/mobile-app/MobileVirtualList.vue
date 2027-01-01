@@ -89,6 +89,10 @@ const totalSize = computed(() => virtualizer.value.getTotalSize())
 defineExpose({
   getVirtualRows: () => rows.value,
   getItemStart: (index: number) => virtualizer.value.measurementsCache[index]?.start,
+  getItemStartByKey: (key: string | number) => {
+    const index = props.items.findIndex((item) => props.itemKey(item) === key)
+    return index < 0 ? undefined : virtualizer.value.measurementsCache[index]?.start
+  },
 })
 
 // For stateless cards, reuse the DOM leaving one edge at the other edge.
