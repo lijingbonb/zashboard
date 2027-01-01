@@ -1,41 +1,18 @@
 <script setup lang="ts">
 import MobileCard from '@/components/mobile-app/MobileCard.vue'
 import MobileSheet from '@/components/mobile-app/MobileSheet.vue'
-import MobileSwitch from '@/components/mobile-app/MobileSwitch.vue'
 import { Button } from '@/components/ui/button'
-import { ALL_THEME, EMOJIS, FONTS } from '@/constant'
+import { EMOJIS, FONTS } from '@/constant'
 import { themeColorScheme } from '@/helper/theme'
 import {
   autoTheme,
-  customThemes,
-  darkTheme,
   defaultTheme,
   emoji,
   font,
-  theme,
 } from '@/store/settings'
-import { Check, ChevronRight, Monitor, MoonStar, Palette, Smile, Sun, Type } from '@lucide/vue'
+import { Check, ChevronRight, Monitor, MoonStar, Smile, Sun, Type } from '@lucide/vue'
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui'
 import { computed, ref } from 'vue'
-
-const THEME_LABELS: Record<string, string> = {
-  light: '浅色',
-  dark: '深色',
-  'light-neutral': '浅色中性',
-  'dark-neutral': '深色中性',
-  'light-monet': '浅色 Monet',
-  'dark-monet': '深色 Monet',
-  halloween: '万圣节',
-  forest: '森林',
-  dracula: 'Dracula',
-  night: '夜间',
-  dim: '暗调',
-  nord: 'Nord',
-  sunset: '日落',
-  abyss: '深渊',
-  cupcake: '纸杯蛋糕',
-  'dark-daisyui5': 'DaisyUI 5 深色',
-}
 
 const FONT_LABELS: Record<string, string> = {
   [FONTS.MI_SANS]: 'MiSans',
@@ -50,14 +27,8 @@ const EMOJI_LABELS: Record<string, string> = {
   [EMOJIS.NOTO_COLOR_EMOJI]: 'Noto Color Emoji',
 }
 
-const themeSheetOpen = ref(false)
 const fontSheetOpen = ref(false)
 const emojiSheetOpen = ref(false)
-
-const themeOptions = computed(() => {
-  const customNames = customThemes.value.map((item) => item.name).filter(Boolean)
-  return Array.from(new Set([...ALL_THEME, ...customNames]))
-})
 
 const fontOptions = computed(() => {
   const mode = import.meta.env.MODE
@@ -69,13 +40,8 @@ const fontOptions = computed(() => {
 
 const emojiOptions = Object.values(EMOJIS)
 
-const themeLabel = (name: string) => THEME_LABELS[name] ?? name
 const fontLabel = (value: string) => FONT_LABELS[value] ?? value
 const emojiLabel = (value: string) => EMOJI_LABELS[value] ?? value
-
-const themeSummary = computed(
-  () => `${autoTheme.value ? '自动' : '固定'} · ${themeLabel(theme.value)}`,
-)
 
 const appearanceModes = [
   { key: 'light', label: '浅色', icon: Sun },
@@ -93,14 +59,6 @@ const handleAutoTheme = (value: boolean) => {
 const setAppearanceMode = (mode: (typeof appearanceModes)[number]['key']) => {
   if (mode !== 'auto') defaultTheme.value = mode
   handleAutoTheme(mode === 'auto')
-}
-
-const setDefaultTheme = (name: string) => {
-  defaultTheme.value = name
-}
-
-const setDarkTheme = (name: string) => {
-  darkTheme.value = name
 }
 
 const setFont = (value: FONTS) => {
@@ -145,28 +103,6 @@ const setEmoji = (value: EMOJIS) => {
       <button
         type="button"
         class="zd-mobile-settings-row zd-mobile-settings-appearance-row"
-        @click="themeSheetOpen = true"
-      >
-        <span class="zd-mobile-row-icon">
-          <Palette
-            data-icon="inline-start"
-            aria-hidden="true"
-          />
-        </span>
-        <span class="zd-mobile-row-content">
-          <span class="zd-mobile-row-title">主题方案</span>
-          <span class="zd-mobile-row-description">{{ themeSummary }}</span>
-        </span>
-        <ChevronRight
-          class="zd-mobile-settings-appearance-chevron"
-          data-icon="inline-end"
-          aria-hidden="true"
-        />
-      </button>
-
-      <button
-        type="button"
-        class="zd-mobile-settings-row zd-mobile-settings-appearance-row"
         @click="fontSheetOpen = true"
       >
         <span class="zd-mobile-row-icon">
@@ -208,76 +144,6 @@ const setEmoji = (value: EMOJIS) => {
         />
       </button>
     </div>
-
-    <MobileSheet
-      v-model:open="themeSheetOpen"
-      title="主题方案"
-      description="手机界面会根据所选主题的明暗切换背景。"
-    >
-      <div class="zd-mobile-settings-theme-sheet">
-        <div class="zd-mobile-settings-theme-auto-row">
-          <div>
-            <p class="zd-mobile-settings-option-title">自动主题</p>
-            <p class="zd-mobile-settings-option-description">系统使用深色时自动切换到深色主题</p>
-          </div>
-          <MobileSwitch
-            :model-value="autoTheme"
-            ariaLabel="自动主题"
-            @update:model-value="handleAutoTheme"
-          />
-        </div>
-
-        <section class="zd-mobile-settings-theme-section">
-          <div class="zd-mobile-settings-option-heading">
-            <span>默认主题</span>
-            <small>{{ themeLabel(defaultTheme) }}</small>
-          </div>
-          <div class="zd-mobile-settings-theme-grid">
-            <Button
-              v-for="name in themeOptions"
-              :key="`default-${name}`"
-              type="button"
-              class="min-w-0 justify-between"
-              :variant="defaultTheme === name ? 'secondary' : 'outline'"
-              :aria-pressed="defaultTheme === name"
-              @click="setDefaultTheme(name)"
-            >
-              <span class="truncate">{{ themeLabel(name) }}</span>
-              <Check
-                v-if="defaultTheme === name"
-                data-icon="inline-end"
-                aria-hidden="true"
-              />
-            </Button>
-          </div>
-        </section>
-
-        <section class="zd-mobile-settings-theme-section">
-          <div class="zd-mobile-settings-option-heading">
-            <span>深色主题</span>
-            <small>{{ themeLabel(darkTheme) }}</small>
-          </div>
-          <div class="zd-mobile-settings-theme-grid">
-            <Button
-              v-for="name in themeOptions"
-              :key="`dark-${name}`"
-              type="button"
-              class="min-w-0 justify-between"
-              :variant="darkTheme === name ? 'secondary' : 'outline'"
-              :aria-pressed="darkTheme === name"
-              @click="setDarkTheme(name)"
-            >
-              <span class="truncate">{{ themeLabel(name) }}</span>
-              <Check
-                v-if="darkTheme === name"
-                data-icon="inline-end"
-                aria-hidden="true"
-              />
-            </Button>
-          </div>
-        </section>
-      </div>
-    </MobileSheet>
 
     <MobileSheet
       v-model:open="fontSheetOpen"
@@ -359,67 +225,6 @@ const setEmoji = (value: EMOJIS) => {
 .zd-mobile-settings-appearance-chevron {
   flex: 0 0 auto;
   color: var(--zd-text-3);
-}
-
-.zd-mobile-settings-theme-sheet {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.zd-mobile-settings-theme-auto-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid var(--zd-divider);
-  border-radius: var(--zinc-radius);
-  background: var(--zd-muted);
-}
-
-.zd-mobile-settings-theme-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.zd-mobile-settings-option-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  color: var(--zd-text);
-  font-size: 12px;
-  line-height: 17px;
-  font-weight: 600;
-}
-
-.zd-mobile-settings-option-heading small {
-  color: var(--zd-text-3);
-  font-size: 10.5px;
-  font-weight: 500;
-}
-
-.zd-mobile-settings-option-title {
-  margin: 0;
-  color: var(--zd-text);
-  font-size: 12.5px;
-  line-height: 18px;
-  font-weight: 600;
-}
-
-.zd-mobile-settings-option-description {
-  margin: 2px 0 0;
-  color: var(--zd-text-3);
-  font-size: 10.5px;
-  line-height: 15px;
-}
-
-.zd-mobile-settings-theme-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
 }
 
 .zd-mobile-settings-option-list {
