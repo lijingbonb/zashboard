@@ -2,6 +2,7 @@
 import { hasSmartGroup } from '@/assembly/proxies'
 import SelectInput from '@/components/common/SelectInput.vue'
 import MobileSheet from '@/components/mobile-app/MobileSheet.vue'
+import MobileSwitch from '@/components/mobile-app/MobileSwitch.vue'
 import { Button } from '@/components/ui/button'
 import { mobileSettingsSection } from '@/composables/use-mobile-tab-navigation'
 import { PROXY_SORT_TYPE, SETTINGS_MENU_KEY } from '@/constant'
@@ -53,28 +54,25 @@ const openMoreSettings = () => {
         class="zd-mobile-proxy-setting"
       >
         <span class="zd-mobile-proxy-setting-label">{{ $t('useSmartGroupSort') }}</span>
-        <input
+        <MobileSwitch
           v-model="useSmartGroupSort"
-          class="toggle"
-          type="checkbox"
+          :ariaLabel="$t('useSmartGroupSort')"
         />
       </label>
 
       <label class="zd-mobile-proxy-setting">
         <span class="zd-mobile-proxy-setting-label">{{ $t('unavailableProxy') }}</span>
-        <input
+        <MobileSwitch
           v-model="hideUnavailableProxies"
-          class="toggle"
-          type="checkbox"
+          :ariaLabel="$t('unavailableProxy')"
         />
       </label>
 
       <label class="zd-mobile-proxy-setting">
         <span class="zd-mobile-proxy-setting-label">{{ $t('automaticDisconnection') }}</span>
-        <input
+        <MobileSwitch
           v-model="automaticDisconnection"
-          class="toggle"
-          type="checkbox"
+          :ariaLabel="$t('automaticDisconnection')"
         />
       </label>
 
@@ -120,10 +118,6 @@ const openMoreSettings = () => {
 .zd-mobile-proxy-setting-select {
   width: 152px;
   max-width: 52vw;
-  flex: 0 0 auto;
-}
-
-.zd-mobile-proxy-setting :deep(.toggle) {
   flex: 0 0 auto;
 }
 </style>
