@@ -271,7 +271,7 @@ const zhTW: LANG_MESSAGE = {
   settingsSectionApplication: '應用與更新',
   settingsSectionNetworkData: '網路與資料來源',
   settingsSectionInteraction: '互動',
-  settingsSectionCardsLayout: '概覽預覽',
+  settingsSectionCardsLayout: '首頁概覽',
   showOverviewPreview: '顯示概覽預覽',
   settingsSectionStartupChecks: '啟動檢查',
   settingsSectionCurrentBackend: '目前後端',

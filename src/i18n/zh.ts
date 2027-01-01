@@ -271,7 +271,7 @@ const zh: LANG_MESSAGE = {
   settingsSectionApplication: '应用与更新',
   settingsSectionNetworkData: '网络与数据源',
   settingsSectionInteraction: '交互',
-  settingsSectionCardsLayout: '概览预览',
+  settingsSectionCardsLayout: '首页概览',
   showOverviewPreview: '显示概览预览',
   settingsSectionStartupChecks: '启动检查',
   settingsSectionCurrentBackend: '当前后端',

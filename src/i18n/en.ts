@@ -278,7 +278,7 @@ const en = {
   settingsSectionApplication: 'App and updates',
   settingsSectionNetworkData: 'Network and data sources',
   settingsSectionInteraction: 'Interaction',
-  settingsSectionCardsLayout: 'Overview preview',
+  settingsSectionCardsLayout: 'Home screen overview',
   showOverviewPreview: 'Show overview preview',
   settingsSectionStartupChecks: 'Startup checks',
   settingsSectionCurrentBackend: 'Current backend',

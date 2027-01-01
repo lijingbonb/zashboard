@@ -280,7 +280,7 @@ const ru: LANG_MESSAGE = {
   settingsSectionApplication: 'Приложение и обновления',
   settingsSectionNetworkData: 'Сеть и источники данных',
   settingsSectionInteraction: 'Управление',
-  settingsSectionCardsLayout: 'Предпросмотр обзора',
+  settingsSectionCardsLayout: 'Обзор на главном экране',
   showOverviewPreview: 'Показывать предпросмотр обзора',
   settingsSectionStartupChecks: 'Проверки при запуске',
   settingsSectionCurrentBackend: 'Текущий бэкенд',

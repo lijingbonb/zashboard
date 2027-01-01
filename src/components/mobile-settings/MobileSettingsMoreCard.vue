@@ -31,7 +31,7 @@ const categories = [
   {
     key: SETTINGS_MENU_KEY.overview,
     title: '概览',
-    description: '概览预览、网络检测与启动检查',
+    description: '首页概览与启动检查',
     icon: LayoutDashboard,
   },
   {

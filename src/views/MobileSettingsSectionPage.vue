@@ -194,9 +194,4 @@ watch(
   color: var(--zd-text);
   background: var(--zd-solid);
 }
-
-/* The optional overview preview uses a shared canvas with baked-in series colors. */
-.zd-mobile-legacy-settings :deep(.charts-card canvas) {
-  filter: grayscale(1);
-}
 </style>

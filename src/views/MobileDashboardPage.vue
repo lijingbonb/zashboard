@@ -28,11 +28,13 @@ import MobileQuickActions from '@/components/mobile-dashboard/MobileQuickActions
 import MobileReveal from '@/components/mobile-dashboard/MobileReveal.vue'
 import MobileTrafficCard from '@/components/mobile-dashboard/MobileTrafficCard.vue'
 import type { DashboardConnectionStatus } from '@/components/mobile-dashboard/types'
+import OverviewCard from '@/components/settings/overview/OverviewCard.vue'
 import { useMobileDashboardTraffic } from '@/composables/use-mobile-dashboard-traffic'
 import { useMobileTabNavigation } from '@/composables/use-mobile-tab-navigation'
 import { GLOBAL } from '@/constant'
 import { notifyRequestError } from '@/helper/request-error'
 import { getLabelFromBackend } from '@/helper/utils'
+import { showOverviewPreview } from '@/store/settings'
 import { activeBackend, openBackendManager } from '@/store/setup'
 import { computed, ref } from 'vue'
 
@@ -202,7 +204,14 @@ const refreshReadonlyData = async () => {
       />
     </MobileReveal>
 
-    <MobileReveal :index="2">
+    <MobileReveal
+      v-if="showOverviewPreview"
+      :index="2"
+    >
+      <OverviewCard />
+    </MobileReveal>
+
+    <MobileReveal :index="3">
       <MobileTrafficCard
         :download-speed="downloadSpeed"
         :upload-speed="uploadSpeed"
@@ -212,7 +221,7 @@ const refreshReadonlyData = async () => {
       />
     </MobileReveal>
 
-    <MobileReveal :index="3">
+    <MobileReveal :index="4">
       <MobileMetricsCard
         :today-ready="todayReady"
         :today-download="todayDownload"
@@ -224,7 +233,7 @@ const refreshReadonlyData = async () => {
       />
     </MobileReveal>
 
-    <MobileReveal :index="4">
+    <MobileReveal :index="5">
       <MobileProxySummaryCard
         :group-name="primaryGroupName"
         :node-name="nodeName"
@@ -236,7 +245,7 @@ const refreshReadonlyData = async () => {
       />
     </MobileReveal>
 
-    <MobileReveal :index="5">
+    <MobileReveal :index="6">
       <MobileQuickActions
         :latency-test-enabled="latencyTestEnabled"
         :testing="testingLatency"

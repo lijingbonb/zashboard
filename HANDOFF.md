@@ -1,4 +1,35 @@
-# HANDOFF · 「按进程」三级日志卡片字号放大，已静态核对（2027-01-01）
+# HANDOFF · 概览预览移至手机首页，由原设置开关控制（2027-01-01）
+
+## 1. 当前总目标与验收标准
+
+将「设置 → 概览设置」的 `OverviewCard` 整块移到手机首页靠前位置，沿用现有上传、下载、连接、内存、延迟和网络检测组件及 Zinc 灰度样式。与首页其他卡片同宽、同间距。设置页只保留「显示概览预览」和启动检查，关闭预览后首页无空位。首页原有卡片和业务数据逻辑全部保留。
+
+## 2. 已完成改动清单
+
+- `src/views/MobileDashboardPage.vue`：在后端状态卡之后、实时流量卡之前加入 `OverviewCard`。用原 `showOverviewPreview` 控制整个 `MobileReveal`，后续卡片的入场序号顺延。保留页头、后端状态、实时流量、流量与连接统计、代理摘要和快捷操作。
+- `src/components/settings/overview/OverviewCard.vue`：继续组合 `ChartsCard` 与 `NetworkCard`。两卡使用首页 `zd-glass zd-card` 外观和 `gap-3` 间距，移除设置页专用的底部外边距，网络信息允许长文本换行。原 `.charts-card canvas` 灰度样式从 `src/views/MobileSettingsSectionPage.vue` 移至此组件，作用域限于本概览。
+- `src/components/overview/ChartsCard.vue`：只改模板样式。双列允许收缩，数字沿用首页 `zd-speed-number`，速率单位可整体换行；三处曲线区域复用 `zd-traffic-chart`，沿用已有的图表触摸处理。原有上传、下载、连接曲线及连接图下方的内存用量数值均保留。
+- `src/components/settings/overview/OverviewSettings.vue`：移除 `OverviewCard` 引入和挂载，保留 `showOverviewPreview` 双向绑定、`autoIPCheck`、`autoConnectionCheck` 及原设置项可见性判断。
+- `src/components/mobile-settings/MobileSettingsMoreCard.vue`：入口说明改为「首页概览与启动检查」。`src/i18n/zh.ts`、`src/i18n/zh-tw.ts`、`src/i18n/en.ts`、`src/i18n/ru.ts`：`settingsSectionCardsLayout` 分组标题明确指向首页，开关名称保持不变。
+- `HANDOFF.md`：本次交接。上一项「按进程」日志卡片字号已经用户验收，本次未修改日志文件。
+
+## 3. 已运行验证与真实结果
+
+开始前 `git status --short --branch` 为 `## main...origin/main`，工作区干净。仅阅读源码、搜索组件引用并查看 `git diff` 和 Git 状态：`OverviewCard` 只在首页挂载，设置和首页使用同一个持久化开关。写入本记录前有上述 10 个未暂存源码文件，Git 提示 LF 将转为 CRLF。
+
+按用户要求未预览、未构建、未测试、未提交。没有实际渲染、开关切换或网络检测的运行结果。下方历史验证与本次修改无关。
+
+## 4. 未完成事项与下一步第一条指令
+
+代码及交接已更新，停下等待用户反馈。下次先核对最新指令和工作区差异。仅在用户明确授权验证后，检查 320px、390px 下的卡片宽度、间距、灰度、长数值和网络信息，再核对开关切换与持久化、启动检查及原首页卡片操作。
+
+## 5. 关键约束与已排雷结论
+
+原组件只有上传、下载、连接三条历史曲线，内存来自 `memory` 当前值，沿用连接图下方的数值展示。没有新增内存历史、订阅或请求。`ConnectionStatus` 和 `IPCheck` 的自动检查仍由各自的启动选项及已有结果决定；预览开启时，触发挂载的位置随组件移至首页。关闭预览时不挂载这两个组件。不要恢复设置页重复预览，也不要删除首页原有实时流量卡。未经要求不暂存、提交或推送。
+
+---
+
+# 历史记录 · 「按进程」三级日志卡片字号放大，用户已验收（2027-01-01）
 
 ## 1. 当前总目标与验收标准
 

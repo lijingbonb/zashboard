@@ -1,15 +1,15 @@
 <template>
   <div class="charts-card base-container w-full p-4">
     <div class="grid grid-cols-2 gap-3">
-      <div class="bg-base-200/30 flex flex-col gap-1.5 rounded-xl p-4">
+      <div class="bg-base-200/30 flex min-w-0 flex-col gap-1.5 rounded-xl p-3">
         <div class="text-base-content/60 text-xs font-semibold tracking-wider uppercase">
           {{ $t('upload') }}
         </div>
-        <div class="flex items-baseline gap-1.5">
-          <span class="text-3xl font-extralight tabular-nums">{{ ulSpeedParts.value }}</span>
-          <span class="text-base-content/60 text-sm">{{ ulSpeedParts.unit }}/s</span>
+        <div class="flex flex-wrap items-baseline gap-x-1">
+          <span class="zd-speed-number">{{ ulSpeedParts.value }}</span>
+          <span class="text-base-content/60 text-xs whitespace-nowrap">{{ ulSpeedParts.unit }}/s</span>
         </div>
-        <div class="mt-1 h-14">
+        <div class="zd-traffic-chart mt-1 h-14">
           <SparklineChart
             :data="uploadSpeedHistory"
             :y-axis-floor="60000"
@@ -23,15 +23,15 @@
         <div class="text-base-content/50 text-xs">{{ $t('total') }} {{ ulTotalStr }}</div>
       </div>
 
-      <div class="bg-base-200/30 flex flex-col gap-1.5 rounded-xl p-4">
+      <div class="bg-base-200/30 flex min-w-0 flex-col gap-1.5 rounded-xl p-3">
         <div class="text-base-content/60 text-xs font-semibold tracking-wider uppercase">
           {{ $t('download') }}
         </div>
-        <div class="flex items-baseline gap-1.5">
-          <span class="text-3xl font-extralight tabular-nums">{{ dlSpeedParts.value }}</span>
-          <span class="text-base-content/60 text-sm">{{ dlSpeedParts.unit }}/s</span>
+        <div class="flex flex-wrap items-baseline gap-x-1">
+          <span class="zd-speed-number">{{ dlSpeedParts.value }}</span>
+          <span class="text-base-content/60 text-xs whitespace-nowrap">{{ dlSpeedParts.unit }}/s</span>
         </div>
-        <div class="mt-1 h-14">
+        <div class="zd-traffic-chart mt-1 h-14">
           <SparklineChart
             :data="downloadSpeedHistory"
             :y-axis-floor="60000"
@@ -44,14 +44,14 @@
         <div class="text-base-content/50 text-xs">{{ $t('total') }} {{ dlTotalStr }}</div>
       </div>
 
-      <div class="bg-base-200/30 col-span-2 flex flex-col gap-1.5 rounded-xl p-4">
+      <div class="bg-base-200/30 col-span-2 flex min-w-0 flex-col gap-1.5 rounded-xl p-3">
         <div class="text-base-content/60 text-xs font-semibold tracking-wider uppercase">
           {{ $t('connections') }}
         </div>
-        <div class="text-3xl font-extralight tabular-nums">
+        <div class="zd-speed-number">
           {{ connectionCount }}
         </div>
-        <div class="mt-1 h-14">
+        <div class="zd-traffic-chart mt-1 h-14">
           <SparklineChart
             :data="connectionsHistory"
             :y-axis-floor="10"
