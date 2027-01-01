@@ -4,34 +4,66 @@ import { computed, ref, watchPostEffect } from 'vue'
 const props = defineProps<{
   nodes: string[]
   initial: boolean
-  register: (el: Element, reveal: (count: number) => void) => () => void
+  register: (
+    el: Element,
+    reveal: (count: number) => void,
+    unload: () => void,
+    prefetch: (count: number) => boolean,
+  ) => () => void
 }>()
 
 const limit = ref(props.initial ? Infinity : 0)
-const visible = computed(() => props.nodes.slice(0, limit.value))
+const mounted = ref(props.initial)
+const visible = computed(() => (mounted.value ? props.nodes.slice(0, limit.value) : []))
 const pendingRows = computed(() => Math.ceil((props.nodes.length - visible.value.length) / 2))
-const placeholder = ref<HTMLElement>()
+const placeholderRows = computed(() =>
+  mounted.value ? pendingRows.value : Math.ceil(props.nodes.length / 2),
+)
+const batch = ref<HTMLElement>()
+const reveal = (count: number) => {
+  mounted.value = true
+  limit.value += count
+}
+const prefetch = (count: number) => {
+  if (limit.value >= props.nodes.length) return false
+  reveal(count)
+  return true
+}
 
 watchPostEffect((onCleanup) => {
-  if (placeholder.value) {
-    onCleanup(props.register(placeholder.value, (count) => (limit.value += count)))
+  if (batch.value) {
+    onCleanup(
+      props.register(
+        batch.value,
+        (count) => {
+          mounted.value = true
+          limit.value += count
+        },
+        () => {
+          mounted.value = false
+        },
+        prefetch,
+      ),
+    )
   }
 })
 </script>
 
 <template>
-  <div class="zd-proxy-node-batch">
+  <div
+    ref="batch"
+    class="zd-proxy-node-batch"
+  >
     <slot
       v-for="node in visible"
       :key="node"
       :node="node"
     />
     <div
-      v-if="pendingRows"
-      ref="placeholder"
+      v-if="placeholderRows"
       aria-hidden="true"
       class="zd-proxy-node-placeholder"
-      :style="{ gridRow: `span ${pendingRows}` }"
+      :style="{ gridRow: `span ${placeholderRows}` }"
     />
   </div>
 </template>

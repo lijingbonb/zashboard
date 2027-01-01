@@ -59,10 +59,23 @@ const sections = computed(() => {
 })
 
 // Each batch owns its render effect. Filling one row doesn't diff the cards already on screen.
-const pending = new Map<Element, (count: number) => void>()
+const pending = new Map<
+  Element,
+  {
+    nearby: boolean
+    reveal: (count: number) => void
+    unload: () => void
+    prefetch: (count: number) => boolean
+  }
+>()
 let observer: IntersectionObserver | undefined
-const register = (el: Element, reveal: (count: number) => void) => {
-  pending.set(el, reveal)
+const register = (
+  el: Element,
+  reveal: (count: number) => void,
+  unload: () => void,
+  prefetch: (count: number) => boolean,
+) => {
+  pending.set(el, { nearby: false, reveal, unload, prefetch })
   observer?.observe(el)
   return () => {
     observer?.unobserve(el)
@@ -79,7 +92,14 @@ watchPostEffect((onCleanup) => {
     (entries, source) => {
       if (source !== observer) return
       for (const entry of entries) {
-        if (entry.isIntersecting) pending.get(entry.target)?.(batchSize)
+        const batch = pending.get(entry.target)
+        if (!batch) continue
+        batch.nearby = entry.isIntersecting
+        if (entry.isIntersecting) {
+          batch.reveal(batchSize)
+        } else {
+          batch.unload()
+        }
       }
     },
     { root, rootMargin: '400px 0px' },
@@ -95,7 +115,10 @@ watchPostEffect((onCleanup) => {
     if (!pending.size || !remaining || !window.requestIdleCallback) return
     idle = requestIdleCallback((deadline) => {
       if (deadline.timeRemaining() < 4) return
-      pending.values().next().value?.(prefetchStep)
+      const batch = [...pending.values()].find(
+        (batch) => batch.nearby && batch.prefetch(prefetchStep),
+      )
+      if (!batch) return
       remaining -= prefetchStep
       frame = requestAnimationFrame(prefetch)
     })
@@ -109,6 +132,7 @@ watchPostEffect((onCleanup) => {
   onCleanup(() => {
     observer?.disconnect()
     observer = undefined
+    for (const batch of pending.values()) batch.nearby = false
     root?.removeEventListener('scroll', stopPrefetch)
     stopPrefetch()
   })
