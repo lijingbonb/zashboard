@@ -10,6 +10,8 @@ export const proxyGroupList = ref<string[]>([])
 export const proxyMap = ref<Record<string, Proxy>>({})
 export const IPv6Map = useStorage<Record<string, boolean>>('cache/ipv6-map', {})
 export const proxyProviederList = ref<ProxyProvider[]>([])
+export const proxyProviderMap = ref<Record<string, string>>(Object.create(null))
+export const proxyProviderNames = ref<Set<string>>(new Set())
 
 export type LatencyMap = Map<string, number>
 
@@ -184,12 +186,8 @@ export const getProviderNameByProxy = (proxyName: string) => {
   const hinted = proxyMap.value[proxyName]?.['provider-name']
 
   if (hinted) {
-    return proxyProviederList.value.some((provider) => provider.name === hinted) ? hinted : ''
+    return proxyProviderNames.value.has(hinted) ? hinted : ''
   }
 
-  return (
-    proxyProviederList.value.find((provider) =>
-      provider.proxies.some((proxy) => proxy.name === proxyName),
-    )?.name ?? ''
-  )
+  return proxyProviderMap.value[proxyName] ?? ''
 }

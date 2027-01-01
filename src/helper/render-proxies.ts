@@ -1,4 +1,4 @@
-import { proxyMap, proxyProviederList } from '@/assembly/proxies'
+import { proxyMap, proxyProviderMap } from '@/assembly/proxies'
 import { prettyBytesHelper } from '@/helper/utils'
 import type { SubscriptionInfo } from '@/types'
 import dayjs from 'dayjs'
@@ -14,11 +14,7 @@ export const groupProxiesByProviderName = (proxies: string[]): ProxiesProviderSe
 
   for (const proxy of proxies) {
     const proxyNode = proxyMap.value[proxy]
-    const providerName =
-      proxyNode?.['provider-name'] ||
-      (proxyProviederList.value.find((group) => group.proxies.find((node) => node.name === proxy))
-        ?.name ??
-        '')
+    const providerName = proxyNode?.['provider-name'] || proxyProviderMap.value[proxy] || ''
 
     if (proxiesOfProvider[providerName]) {
       proxiesOfProvider[providerName].push(proxy)

@@ -7,7 +7,14 @@ import { automaticDisconnection, iconReflectList, IPv6test } from '@/store/setti
 import type { Proxy } from '@/types'
 import { last } from 'lodash'
 import { initSmartWeights } from './smart'
-import { IPv6Map, proxyGroupList, proxyMap, proxyProviederList } from './state'
+import {
+  IPv6Map,
+  proxyGroupList,
+  proxyMap,
+  proxyProviderMap,
+  proxyProviderNames,
+  proxyProviederList,
+} from './state'
 
 const getIPv6FromExtra = (proxy: Proxy) => {
   const ipv6History = proxy.extra?.[IPV6_TEST_URL]?.history
@@ -30,10 +37,12 @@ export const fetchProxies = async () => {
 
   const sortIndex = proxies[GLOBAL]?.all ?? []
   const allProviderProxies: Record<string, Proxy> = {}
+  const providerMap: Record<string, string> = Object.create(null)
 
   for (const provider of providers) {
     for (const proxy of provider.proxies) {
       proxy['provider-name'] ||= provider.name
+      if (!(proxy.name in providerMap)) providerMap[proxy.name] = provider.name
       allProviderProxies[proxy.name] = proxy
     }
   }
@@ -62,6 +71,8 @@ export const fetchProxies = async () => {
     .map((proxy) => proxy.name)
 
   proxyProviederList.value = providers
+  proxyProviderMap.value = providerMap
+  proxyProviderNames.value = new Set(providers.map((provider) => provider.name))
 
   let includesSmartGroup = false
 

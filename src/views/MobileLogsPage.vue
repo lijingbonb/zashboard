@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { configs, fetchConfigs, updateConfigs } from '@/assembly/config'
 import { initLogs, isPaused, logLevel, logs, supportedLogLevels } from '@/assembly/logs'
 import MobileAppPage from '@/components/mobile-app/MobileAppPage.vue'
+import MobileAlert from '@/components/mobile-app/MobileAlert.vue'
 import MobileEmptyState from '@/components/mobile-app/MobileEmptyState.vue'
 import MobileFilterChips, {
   type MobileFilterOption,
@@ -27,8 +29,18 @@ import {
 } from '@/composables/use-mobile-reading'
 import { useMobileLogPersistence } from '@/composables/use-mobile-log-persistence'
 import { LOG_LEVEL } from '@/constant'
+import { getRequestErrorMessage } from '@/helper/request-error'
 import type { LogWithSeq } from '@/types'
-import { ArrowUpToLine, Download, Logs, Pause, Play, SearchX, Trash2 } from '@lucide/vue'
+import {
+  ArrowUpToLine,
+  CircleAlert,
+  Download,
+  Logs,
+  Pause,
+  Play,
+  SearchX,
+  Trash2,
+} from '@lucide/vue'
 import dayjs from 'dayjs'
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 
@@ -52,6 +64,23 @@ const LEVEL_LABELS: Record<string, string> = {
 }
 
 const logsReading = useMobileReadingState().logs
+const logLevelSyncError = ref('')
+
+const syncCoreLogLevel = async () => {
+  logLevelSyncError.value = ''
+
+  try {
+    await fetchConfigs()
+
+    const coreLogLevel = configs.value['log-level']?.toLowerCase()
+    if (coreLogLevel !== LOG_LEVEL.Silent || logLevel.value === LOG_LEVEL.Silent) return
+
+    await updateConfigs({ 'log-level': logLevel.value })
+  } catch (error) {
+    logLevelSyncError.value = `无法同步核心日志级别：${getRequestErrorMessage(error)}`
+  }
+}
+
 // Clearing or reconnecting a backend restarts seq numbering; drop anchors that
 // could otherwise resolve to a different feed's log with the same seq.
 const currentMaxSeq = logs.value[0]?.seq ?? -1
@@ -325,6 +354,7 @@ onMounted(() => {
     null
   page?.addEventListener('scroll', handleScroll, { passive: true })
   handleScroll()
+  void syncCoreLogLevel()
 })
 
 onUnmounted(() => {
@@ -402,6 +432,15 @@ watch(logs, (batch) => {
         ref="controlsRef"
         class="zd-mobile-card zd-mobile-card-pad zd-logs-controls"
       >
+        <MobileAlert
+          v-if="logLevelSyncError"
+          :icon="CircleAlert"
+          title="日志级别同步失败"
+          destructive
+        >
+          {{ logLevelSyncError }}
+        </MobileAlert>
+
         <div class="zd-logs-topline">
           <div class="zd-logs-summary">
             <strong class="zd-mobile-numeric zd-logs-count">

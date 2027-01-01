@@ -19,6 +19,7 @@ const currentUuid = () => activeUuid.value || 'default'
 
 let restorerInstalled = false
 let saveTimer: number | undefined
+let idleSave: number | undefined
 // Stable first-seen timestamps for live rows that do not carry a cache timestamp.
 const seenAt = new WeakMap<object, number>()
 
@@ -36,7 +37,7 @@ const stampEntries = (list: typeof logs.value): PersistedLog[] => {
 }
 
 const saveNow = () => {
-  window.clearTimeout(saveTimer)
+  clearScheduledSave()
   if (!persistEnabled.value) return
   // Never overwrite a backend cache with the transient empty list produced by
   // stopLogs() during a backend switch or reconnect.
@@ -44,19 +45,44 @@ const saveNow = () => {
   saveLogCache(currentUuid(), stampEntries(logs.value), logRetentionLimit.value)
 }
 
+const clearScheduledSave = () => {
+  if (saveTimer !== undefined) {
+    window.clearTimeout(saveTimer)
+    saveTimer = undefined
+  }
+  if (idleSave !== undefined) {
+    window.cancelIdleCallback(idleSave)
+    idleSave = undefined
+  }
+}
+
 const scheduleSave = () => {
   if (!persistEnabled.value) return
-  window.clearTimeout(saveTimer)
-  saveTimer = window.setTimeout(saveNow, 600)
+  clearScheduledSave()
+
+  // Keep the short debounce so a live batch and its following updates become
+  // one storage write, then let the browser choose an idle moment.
+  saveTimer = window.setTimeout(() => {
+    saveTimer = undefined
+    if (window.requestIdleCallback) {
+      idleSave = window.requestIdleCallback(
+        () => {
+          idleSave = undefined
+          saveNow()
+        },
+        { timeout: 1000 },
+      )
+    } else {
+      saveNow()
+    }
+  }, 600)
 }
 
 const installRestorer = () => {
   if (restorerInstalled) return
   restorerInstalled = true
   // Called by the shared store inside initLogs(), before the live subscription.
-  setLogHistoryRestorer(() =>
-    persistEnabled.value ? loadLogCache(currentUuid()) : null,
-  )
+  setLogHistoryRestorer(() => (persistEnabled.value ? loadLogCache(currentUuid()) : null))
 }
 
 export const useMobileLogPersistence = () => {
@@ -93,7 +119,7 @@ export const useMobileLogPersistence = () => {
   onBeforeUnmount(() => {
     window.removeEventListener('pagehide', saveNow)
     document.removeEventListener('visibilitychange', flushOnHide)
-    window.clearTimeout(saveTimer)
+    clearScheduledSave()
 
     // Flush the last sub-600ms batch on an ordinary route leave in the same
     // backend. After a backend switch currentUuid() differs from the bucket this
@@ -109,7 +135,7 @@ export const useMobileLogPersistence = () => {
     if (value) {
       saveNow()
     } else {
-      window.clearTimeout(saveTimer)
+      clearScheduledSave()
       clearLogCache(currentUuid())
     }
   }
@@ -117,7 +143,7 @@ export const useMobileLogPersistence = () => {
   // The existing 清空 action calls this before initLogs() so the re-initialized
   // store cannot immediately re-seed the just-deleted cache.
   const clearPersistedLogs = () => {
-    window.clearTimeout(saveTimer)
+    clearScheduledSave()
     clearLogCache(currentUuid())
   }
 
