@@ -224,13 +224,6 @@ const latencyButtonLabel = computed(() => {
       @click.stop
     >
       <div class="zd-proxy-group-head">
-        <button
-          type="button"
-          class="zd-proxy-group-toggle"
-          :aria-expanded="expanded"
-          :aria-label="`${expanded ? '收起' : '展开'} ${name} 策略组`"
-          @click="emit('toggle')"
-        />
         <span
           class="zd-proxy-group-icon"
           aria-hidden="true"
@@ -250,7 +243,15 @@ const latencyButtonLabel = computed(() => {
 
         <span class="zd-proxy-group-copy">
           <span class="zd-proxy-group-title-row">
-            <strong class="zd-proxy-group-name">{{ name }}</strong>
+            <button
+              type="button"
+              class="zd-proxy-group-toggle"
+              :aria-expanded="expanded"
+              :aria-label="`${expanded ? '收起' : '展开'} ${name} 策略组`"
+              @click="emit('toggle')"
+            >
+              <strong class="zd-proxy-group-name">{{ name }}</strong>
+            </button>
             <span class="zd-mobile-pill">{{ typeLabel }}</span>
             <button
               type="button"
@@ -267,7 +268,7 @@ const latencyButtonLabel = computed(() => {
               />
               <Zap
                 v-else
-                class="size-3.5"
+                class="size-3"
                 aria-hidden="true"
               />
               <span>{{ latencyButtonLabel }}</span>
@@ -439,8 +440,8 @@ const latencyButtonLabel = computed(() => {
   text-align: left;
 }
 
-/* Keep the bottom row in the toggle hit area, below the separate latency button. */
-.zd-proxy-group:not(.is-expanded) .zd-proxy-group-toggle::after {
+/* Cover the collapsed card or expanded header, below the separate latency button. */
+.zd-proxy-group-toggle::after {
   position: absolute;
   inset: 0;
   content: '';
@@ -638,25 +639,18 @@ const latencyButtonLabel = computed(() => {
 
 .zd-proxy-group.is-expanded .zd-proxy-group-head {
   position: relative;
-  min-height: 82px;
   flex: 0 0 auto;
   flex-direction: row;
   align-items: center;
   gap: 10px;
-  /* Accommodate the 44px test button without growing the single-line header. */
   padding: 3px 13px;
 }
 
-/* Let the full header toggle the panel except for the independent test button. */
 .zd-proxy-group.is-expanded .zd-proxy-group-toggle {
-  position: absolute;
-  inset: 5px;
-}
-
-.zd-proxy-group.is-expanded .zd-proxy-group-icon,
-.zd-proxy-group.is-expanded .zd-proxy-group-copy {
-  z-index: 1;
-  pointer-events: none;
+  display: flex;
+  max-width: 100%;
+  flex: 0 1 auto;
+  align-items: center;
 }
 
 .zd-proxy-group.is-expanded .zd-proxy-group-icon {
@@ -736,15 +730,14 @@ const latencyButtonLabel = computed(() => {
 }
 
 .zd-proxy-group.is-expanded .zd-proxy-group-latency {
-  position: static;
-  width: auto;
-  min-width: 64px;
+  min-width: 0;
   max-width: 100%;
-  min-height: 44px;
-  align-self: center;
-  padding: 0 8px;
-  border-radius: var(--zinc-control);
-  pointer-events: auto;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  line-height: 14px;
+  font-weight: 550;
 }
 
 .zd-proxy-group.is-expanded .zd-proxy-group-latency > span:last-child {
@@ -910,13 +903,6 @@ const latencyButtonLabel = computed(() => {
   .zd-proxy-group.is-expanded .zd-proxy-group-icon {
     width: 37px;
     height: 37px;
-  }
-
-  .zd-proxy-group.is-expanded .zd-proxy-group-latency {
-    min-width: 56px;
-    min-height: 44px;
-    padding: 0 5px;
-    border-radius: var(--zinc-control);
   }
 }
 
