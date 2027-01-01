@@ -426,7 +426,7 @@ watch(logs, (batch) => {
           <span>刷新后保留本机日志</span>
           <MobileSwitch
             :model-value="persistEnabled"
-            aria-label="刷新后保留本机日志"
+            ariaLabel="刷新后保留本机日志"
             @update:model-value="setPersistEnabled"
           />
         </div>
