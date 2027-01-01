@@ -91,6 +91,8 @@ const ru: LANG_MESSAGE = {
   namedesc: 'Имя по убыванию',
   latencydesc: 'Задержка по убыванию',
   latencyasc: 'Задержка по возрастанию',
+  sortBy: 'Сортировать по',
+  unavailableProxy: 'Скрыть недоступное',
 
   language: 'Язык',
   automaticDisconnection: 'Автоматическое отключение',
@@ -205,6 +207,7 @@ const ru: LANG_MESSAGE = {
   remoteAddress: 'удалённый адрес',
   save: 'Сохранить',
   moreDetails: 'Подробнее',
+  moreSettings: 'Дополнительные настройки',
   customIcon: 'Пользовательская иконка',
   dropOrClickUpload: 'Перетащите изображение или вставьте URL',
   disablePullToRefresh: 'Отключить свойство обновления',

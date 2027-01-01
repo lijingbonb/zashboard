@@ -89,6 +89,8 @@ const en = {
   namedesc: 'Name descending',
   latencydesc: 'Latency descending',
   latencyasc: 'Latency ascending',
+  sortBy: 'Sort by',
+  unavailableProxy: 'Hide unavailable proxies',
 
   language: 'Language',
   automaticDisconnection: 'Auto disconnect on node switch',
@@ -204,6 +206,7 @@ const en = {
   remoteAddress: 'Remote address',
   save: 'Save',
   moreDetails: 'More details',
+  moreSettings: 'More settings',
   customIcon: 'Custom icon',
   dropOrClickUpload: 'Drop an image or paste a URL',
   disablePullToRefresh: 'Disable pull to refresh',

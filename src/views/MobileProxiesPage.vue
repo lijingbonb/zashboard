@@ -22,6 +22,7 @@ import MobileReveal from '@/components/mobile-dashboard/MobileReveal.vue'
 import MobileNodeNameSheet from '@/components/mobile-proxies/MobileNodeNameSheet.vue'
 import MobileProxiesSummary from '@/components/mobile-proxies/MobileProxiesSummary.vue'
 import MobileProxyGroupCard from '@/components/mobile-proxies/MobileProxyGroupCard.vue'
+import MobileProxySettingsSheet from '@/components/mobile-proxies/MobileProxySettingsSheet.vue'
 import {
   GROUP_TYPE_FILTER_ORDER,
   groupTypeFilterKey,
@@ -40,7 +41,7 @@ import {
 import { isProxyGroup } from '@/helper'
 import { notifyRequestError } from '@/helper/request-error'
 import { activeUuid } from '@/store/setup'
-import { CircleAlert, Globe2, RefreshCw } from '@lucide/vue'
+import { CircleAlert, Globe2, RefreshCw, Settings2 } from '@lucide/vue'
 import { useSessionStorage } from '@vueuse/core'
 import { computed, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 
@@ -62,6 +63,7 @@ const selectingKey = ref<string | null>(null)
 const refreshing = ref(false)
 const initialLoading = ref(true)
 const loadError = ref(false)
+const proxySettingsOpen = ref(false)
 
 // One sheet for every node card; the card only emits the selected node name.
 const nodeNameOpen = ref(false)
@@ -245,6 +247,19 @@ onMounted(() => {
             type="button"
             variant="ghost"
             size="icon"
+            class="zd-proxies-settings"
+            :aria-label="$t('proxySettings')"
+            @click="proxySettingsOpen = true"
+          >
+            <Settings2
+              data-icon="inline-start"
+              aria-hidden="true"
+            />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
             class="zd-mobile-page-refresh zd-proxies-refresh"
             :disabled="refreshing"
             :aria-label="refreshing ? '正在刷新代理' : '刷新代理'"
@@ -356,6 +371,8 @@ onMounted(() => {
         />
       </section>
     </MobileReveal>
+
+    <MobileProxySettingsSheet v-model:open="proxySettingsOpen" />
 
     <MobileNodeNameSheet
       v-model:open="nodeNameOpen"

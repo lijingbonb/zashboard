@@ -91,6 +91,8 @@ const zh: LANG_MESSAGE = {
   namedesc: '按名称降序',
   latencydesc: '按延迟降序',
   latencyasc: '按延迟升序',
+  sortBy: '排序方式',
+  unavailableProxy: '隐藏不可用节点',
 
   language: '面板语言',
   automaticDisconnection: '切换节点时自动断开连接',
@@ -200,6 +202,7 @@ const zh: LANG_MESSAGE = {
   remoteAddress: '远端地址',
   save: '保存',
   moreDetails: '更多详情',
+  moreSettings: '更多设置',
   customIcon: '自定义图标',
   dropOrClickUpload: '拖拽图片或输入 URL',
   disablePullToRefresh: '禁用下拉刷新',
