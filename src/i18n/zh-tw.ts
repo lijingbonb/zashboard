@@ -93,6 +93,13 @@ const zhTW: LANG_MESSAGE = {
   latencyasc: '按延遲升序',
   sortBy: '排序方式',
   unavailableProxy: '隱藏不可用節點',
+  groupProxiesByProvider: '節點根據提供商分組',
+  manageHiddenGroup: '管理隱藏代理組',
+  showProxyGroup: '顯示代理組',
+  hideProxyGroup: '隱藏代理組',
+  displayFinalOutbound: '顯示最終出口節點',
+  disableProxiesPageTextSelect: '禁用代理頁文字選取',
+  minProxyCardWidth: '節點卡片最小寬度',
 
   language: '面板語言',
   automaticDisconnection: '切換節點時自動斷開連接',

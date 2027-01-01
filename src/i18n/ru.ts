@@ -93,6 +93,13 @@ const ru: LANG_MESSAGE = {
   latencyasc: 'Задержка по возрастанию',
   sortBy: 'Сортировать по',
   unavailableProxy: 'Скрыть недоступное',
+  groupProxiesByProvider: 'Группировать прокси по провайдеру',
+  manageHiddenGroup: 'Управление скрытыми группами',
+  showProxyGroup: 'Показать группу прокси',
+  hideProxyGroup: 'Скрыть группу прокси',
+  displayFinalOutbound: 'Показать конечный исходящий узел',
+  disableProxiesPageTextSelect: 'Запретить выделение текста на странице прокси',
+  minProxyCardWidth: 'Минимальная ширина карточки прокси',
 
   language: 'Язык',
   automaticDisconnection: 'Автоматическое отключение',

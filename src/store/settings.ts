@@ -6,13 +6,14 @@ import {
   IP_INFO_API,
   IS_APPLE_DEVICE,
   LANG,
+  PROXY_CARD_SIZE,
   PROXY_CHAIN_DIRECTION,
   PROXY_SORT_TYPE,
   SPEEDTEST_MODE,
   TEST_URL,
   type THEME,
 } from '@/constant'
-import { isPreferredDark } from '@/helper/utils'
+import { getMinCardWidth, isPreferredDark } from '@/helper/utils'
 import type { SourceIPLabel } from '@/types'
 import { computed } from 'vue'
 
@@ -30,6 +31,7 @@ const migrateLegacyStorageKey = (legacyKey: string, nextKey: string) => {
   localStorage.removeItem(legacyKey)
 }
 
+migrateLegacyStorageKey('config/show-seleted-for-now-node', 'config/show-selected-for-now-node')
 migrateLegacyStorageKey('config/ipv6-map', 'cache/ipv6-map')
 
 const migrateIPAPISettings = () => {
@@ -148,6 +150,25 @@ export const proxyGroupFilterMap = useStorage<Record<string, string>>(
   'cache/proxy-group-filter-map',
   {},
 )
+export const groupProxiesByProvider = useStorage('config/group-proxies-by-provider', false)
+export const manageHiddenGroup = useStorage('config/manage-hidden-group-mode', false)
+export const hiddenGroupMap = useStorage<Record<string, boolean>>('config/hidden-group-map', {})
+export const displayFinalOutbound = useStorage('config/show-selected-for-now-node', false)
+export const disableProxiesPageTextSelect = useStorage(
+  'config/disable-proxies-page-text-select',
+  true,
+)
+export const proxyCardSize = useStorage<PROXY_CARD_SIZE>(
+  'config/proxy-card-size',
+  PROXY_CARD_SIZE.LARGE,
+)
+export const minProxyCardWidth = useStorage<number>(
+  'config/min-proxy-card-width',
+  getMinCardWidth(proxyCardSize.value),
+)
+if (!Number.isFinite(minProxyCardWidth.value) || minProxyCardWidth.value <= 0) {
+  minProxyCardWidth.value = getMinCardWidth(proxyCardSize.value)
+}
 
 export const speedtestUrl = useStorage<string>('config/speedtest-url', TEST_URL)
 export const independentLatencyTest = useStorage('config/independent-latency-test', false)

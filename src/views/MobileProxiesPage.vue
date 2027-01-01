@@ -38,8 +38,9 @@ import {
   useMobileReadingPosition,
   useMobileReadingState,
 } from '@/composables/use-mobile-reading'
-import { isProxyGroup } from '@/helper'
+import { isHiddenGroup, isProxyGroup } from '@/helper'
 import { notifyRequestError } from '@/helper/request-error'
+import { disableProxiesPageTextSelect, manageHiddenGroup } from '@/store/settings'
 import { activeUuid } from '@/store/setup'
 import { CircleAlert, Globe2, RefreshCw, Settings2 } from '@lucide/vue'
 import { useSessionStorage } from '@vueuse/core'
@@ -75,10 +76,17 @@ const openNodeName = (name: string) => {
 
 const latencyTestEnabled = computed(() => can('latencyTest'))
 
+// Keep hidden groups in the backend data so nested selections still resolve.
+const visibleGroups = computed(() =>
+  manageHiddenGroup.value
+    ? proxyGroupList.value
+    : proxyGroupList.value.filter((name) => !isHiddenGroup(name)),
+)
+
 const groupsByType = computed(() => {
   const groups = new Map<GroupTypeFilter, string[]>()
 
-  for (const name of proxyGroupList.value) {
+  for (const name of visibleGroups.value) {
     const group = proxyMap.value[name]
     if (!group) continue
     const type = groupTypeFilterKey(group.type)
@@ -108,7 +116,7 @@ const filteredGroups = computed(() => groupsByType.value.get(typeFilter.value) ?
 const nodeGroupMap = computed(() => {
   const result = new Map<string, Set<string>>()
 
-  for (const groupName of proxyGroupList.value) {
+  for (const groupName of visibleGroups.value) {
     const group = proxyMap.value[groupName]
     if (!group) continue
 
@@ -145,6 +153,15 @@ const testedCount = computed(() => {
 
 const toggleGroup = (name: string) => {
   expandedGroupName.value = expandedGroupName.value === name ? null : name
+}
+
+// A drag across a label can end with a click on the group or node button.
+const guardTextSelection = (event: MouseEvent) => {
+  if (disableProxiesPageTextSelect.value || !event.detail || !(event.target instanceof Node)) return
+  const selection = window.getSelection()
+  if (selection && !selection.isCollapsed && selection.containsNode(event.target, true)) {
+    event.stopPropagation()
+  }
 }
 
 const refreshProxies = async () => {
@@ -234,6 +251,7 @@ onMounted(() => {
   <MobileAppPage
     ref="readingPage"
     active="proxies"
+    :class="disableProxiesPageTextSelect ? 'select-none' : 'zd-proxies-selectable'"
   >
     <MobileReveal :index="0">
       <MobilePageHeader
@@ -241,7 +259,7 @@ onMounted(() => {
         subtitle="切换策略节点、查看延迟"
         :icon="Globe2"
       >
-        <template #pill>{{ proxyGroupList.length }} 组</template>
+        <template #pill>{{ visibleGroups.length }} 组</template>
         <template #actions>
           <Button
             type="button"
@@ -276,7 +294,7 @@ onMounted(() => {
 
     <MobileReveal :index="1">
       <MobileProxiesSummary
-        :group-count="proxyGroupList.length"
+        :group-count="visibleGroups.length"
         :node-count="nodeCount"
         :tested-count="testedCount"
       />
@@ -317,6 +335,7 @@ onMounted(() => {
         <div
           v-if="filteredGroups.length"
           class="zd-proxies-list"
+          @click.capture="guardTextSelection"
         >
           <MobileProxyGroupCard
             v-for="groupName in filteredGroups"
@@ -364,6 +383,21 @@ onMounted(() => {
           </Button>
         </MobileEmptyState>
         <MobileEmptyState
+          v-else-if="proxyGroupList.length && !visibleGroups.length"
+          :icon="Globe2"
+          title="所有策略组均已隐藏"
+          description="开启管理模式后，可选择要重新显示的策略组。"
+        >
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            @click="manageHiddenGroup = true"
+          >
+            {{ $t('manageHiddenGroup') }}
+          </Button>
+        </MobileEmptyState>
+        <MobileEmptyState
           v-else
           :icon="Globe2"
           title="暂无策略组"
@@ -382,6 +416,12 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.zd-proxies-selectable :deep(.zd-proxy-group-toggle),
+.zd-proxies-selectable :deep(.zd-proxy-node-main) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 .zd-proxies-section {
   display: flex;
   min-width: 0;

@@ -6,9 +6,16 @@ import MobileSwitch from '@/components/mobile-app/MobileSwitch.vue'
 import { Button } from '@/components/ui/button'
 import { mobileSettingsSection } from '@/composables/use-mobile-tab-navigation'
 import { PROXY_SORT_TYPE, SETTINGS_MENU_KEY } from '@/constant'
+import { getMinCardWidth } from '@/helper/utils'
 import {
   automaticDisconnection,
+  disableProxiesPageTextSelect,
+  displayFinalOutbound,
+  groupProxiesByProvider,
   hideUnavailableProxies,
+  manageHiddenGroup,
+  minProxyCardWidth,
+  proxyCardSize,
   proxySortType,
   useSmartGroupSort,
 } from '@/store/settings'
@@ -27,6 +34,17 @@ const sortOptions = computed(() =>
   })),
 )
 
+const updateCardWidth = (event: Event) => {
+  const input = event.target as HTMLInputElement
+  if (input.validity.valid && Number.isSafeInteger(input.valueAsNumber)) {
+    minProxyCardWidth.value = input.valueAsNumber
+  }
+}
+
+const resetCardWidth = () => {
+  minProxyCardWidth.value = getMinCardWidth(proxyCardSize.value)
+}
+
 const openMoreSettings = () => {
   open.value = false
   void router.push(mobileSettingsSection(SETTINGS_MENU_KEY.proxies))
@@ -38,7 +56,10 @@ const openMoreSettings = () => {
     v-model:open="open"
     :title="$t('proxySettings')"
   >
-    <div class="zd-mobile-proxy-settings">
+    <div
+      class="zd-mobile-proxy-settings"
+      data-slot="field-group"
+    >
       <label class="zd-mobile-proxy-setting zd-mobile-proxy-setting-sort">
         <span class="zd-mobile-proxy-setting-label">{{ $t('sortBy') }}</span>
         <SelectInput
@@ -61,10 +82,26 @@ const openMoreSettings = () => {
       </label>
 
       <label class="zd-mobile-proxy-setting">
+        <span class="zd-mobile-proxy-setting-label">{{ $t('groupProxiesByProvider') }}</span>
+        <MobileSwitch
+          v-model="groupProxiesByProvider"
+          :ariaLabel="$t('groupProxiesByProvider')"
+        />
+      </label>
+
+      <label class="zd-mobile-proxy-setting">
         <span class="zd-mobile-proxy-setting-label">{{ $t('unavailableProxy') }}</span>
         <MobileSwitch
           v-model="hideUnavailableProxies"
           :ariaLabel="$t('unavailableProxy')"
+        />
+      </label>
+
+      <label class="zd-mobile-proxy-setting">
+        <span class="zd-mobile-proxy-setting-label">{{ $t('manageHiddenGroup') }}</span>
+        <MobileSwitch
+          v-model="manageHiddenGroup"
+          :ariaLabel="$t('manageHiddenGroup')"
         />
       </label>
 
@@ -75,6 +112,55 @@ const openMoreSettings = () => {
           :ariaLabel="$t('automaticDisconnection')"
         />
       </label>
+
+      <label class="zd-mobile-proxy-setting">
+        <span class="zd-mobile-proxy-setting-label">{{ $t('displayFinalOutbound') }}</span>
+        <MobileSwitch
+          v-model="displayFinalOutbound"
+          :ariaLabel="$t('displayFinalOutbound')"
+        />
+      </label>
+
+      <label class="zd-mobile-proxy-setting">
+        <span class="zd-mobile-proxy-setting-label">{{ $t('disableProxiesPageTextSelect') }}</span>
+        <MobileSwitch
+          v-model="disableProxiesPageTextSelect"
+          :ariaLabel="$t('disableProxiesPageTextSelect')"
+        />
+      </label>
+
+      <div
+        class="zd-mobile-proxy-setting flex-wrap"
+        data-slot="field"
+      >
+        <label
+          class="zd-mobile-proxy-setting-label"
+          for="mobile-proxy-card-width"
+        >
+          {{ $t('minProxyCardWidth') }}
+        </label>
+        <div class="ms-auto flex items-center gap-2">
+          <input
+            id="mobile-proxy-card-width"
+            class="zd-mobile-input zd-mobile-numeric max-w-20"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            step="1"
+            :value="minProxyCardWidth"
+            @input="updateCardWidth"
+            @blur="($event.target as HTMLInputElement).value = String(minProxyCardWidth)"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            @click="resetCardWidth"
+          >
+            {{ $t('reset') }}
+          </Button>
+        </div>
+      </div>
 
       <Button
         type="button"

@@ -2,7 +2,13 @@ import { connectionAccessor, getVisibleChains } from '@/assembly/connections'
 import { proxyMap } from '@/assembly/proxies'
 import { NOT_CONNECTED, PROXY_TYPE } from '@/constant'
 import { showNotification } from '@/helper/notification'
-import { customCSS, customThemes, lowLatency, mediumLatency } from '@/store/settings'
+import {
+  customCSS,
+  customThemes,
+  hiddenGroupMap,
+  lowLatency,
+  mediumLatency,
+} from '@/store/settings'
 import type { Connection } from '@/types'
 
 const PROXY_GROUP_TYPES = new Set<string>(Object.values(PROXY_TYPE))
@@ -19,6 +25,11 @@ export const isProxyGroup = (name: string) => {
   }
 
   return PROXY_GROUP_TYPES.has(proxyNode.type.toLowerCase())
+}
+
+export const isHiddenGroup = (name: string) => {
+  const override = hiddenGroupMap.value[name]
+  return typeof override === 'boolean' ? override : Boolean(proxyMap.value[name]?.hidden)
 }
 
 export const getConnectionChains = (connection: Connection) =>

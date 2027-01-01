@@ -3,19 +3,30 @@ import { proxyGroupList, proxyProviederList } from '@/assembly/proxies'
 import { useCollapseTransition } from '@/composables/use-collapse-transition'
 import { isProxyGroup } from '@/helper'
 import { formatProviderSubscription, groupProxiesByProviderName } from '@/helper/render-proxies'
+import { groupProxiesByProvider, minProxyCardWidth } from '@/store/settings'
+import { useElementSize } from '@vueuse/core'
 import { chunk, partition } from 'lodash'
 import { computed, ref, watchPostEffect } from 'vue'
 import MobileProxyNodeBatch from './MobileProxyNodeBatch.vue'
 
 const props = defineProps<{ nodes: string[]; currentName: string }>()
 const grid = ref<HTMLElement>()
+const { width } = useElementSize(grid)
+const gap = 6
+const columns = computed(() => {
+  if (!width.value) return 2
+  // Leave room for the latency and full-name buttons even for very small inputs.
+  const minWidth = Math.max(80, minProxyCardWidth.value)
+  return Math.max(1, Math.floor((width.value + gap) / (minWidth + gap)))
+})
 const moving = useCollapseTransition()
 const batchSize = 12
 const prefetchStep = 4
 const providerOrder = new Intl.Collator('zh-CN', { numeric: true })
 
-const sections = computed(() => {
-  const providers = new Map(proxyProviederList.value.map((provider) => [provider.name, provider]))
+const orderedSections = computed(() => {
+  if (!groupProxiesByProvider.value) return [{ providerName: '', proxies: props.nodes }]
+
   // Match MobileProxyNodeCard: DIRECT and REJECT are not selectable subgroups.
   const groupNames = new Set(proxyGroupList.value)
   const [subgroups, nodes] = partition(props.nodes, (name) => groupNames.has(name))
@@ -36,13 +47,15 @@ const sections = computed(() => {
   }
 
   // null denotes the subgroup section; an empty name denotes unassigned nodes.
-  const ordered = subgroups.length
-    ? [{ providerName: null, proxies: subgroups }, ...groups]
-    : groups
+  return subgroups.length ? [{ providerName: null, proxies: subgroups }, ...groups] : groups
+})
+
+const sections = computed(() => {
+  const providers = new Map(proxyProviederList.value.map((provider) => [provider.name, provider]))
 
   // Share the first-paint budget across all sections.
   let offset = 0
-  return ordered.map(({ providerName, proxies }) => {
+  return orderedSections.value.map(({ providerName, proxies }) => {
     const initial = offset < batchSize
     offset += proxies.length
     return {
@@ -143,12 +156,14 @@ watchPostEffect((onCleanup) => {
   <div
     ref="grid"
     class="zd-proxy-node-list"
+    :style="{ gap: `${gap}px` }"
   >
     <section
       v-for="section in sections"
       :key="section.providerName ?? 0"
-      class="zd-proxy-provider-section"
-      :aria-label="section.title"
+      class="zd-proxy-node-section"
+      :class="{ 'zd-proxy-provider-section': groupProxiesByProvider }"
+      :aria-label="groupProxiesByProvider ? section.title : '节点'"
     >
       <header v-if="section.providerName !== '' || sections.length > 1">
         <div class="zd-proxy-provider-heading">
@@ -173,6 +188,7 @@ watchPostEffect((onCleanup) => {
         v-slot="{ node }"
         :initial="section.initial && index === 0"
         :nodes="batch"
+        :columns="columns"
         :register="register"
       >
         <slot :node="node" />
@@ -186,13 +202,12 @@ watchPostEffect((onCleanup) => {
   display: flex;
   min-height: 0;
   flex-direction: column;
-  gap: 6px;
   overflow-y: auto;
   overscroll-behavior-y: contain;
   scrollbar-width: thin;
 }
 
-.zd-proxy-provider-section {
+.zd-proxy-node-section {
   display: flex;
   min-width: 0;
   flex: none;

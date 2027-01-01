@@ -11,9 +11,15 @@ import { compactBytes } from '@/components/mobile-dashboard/format'
 import ProxyIcon from '@/components/proxies/ProxyIcon.vue'
 import { useRenderProxyList } from '@/composables/use-render-proxy-list'
 import { getDownloadSpeedByProxyGroup } from '@/helper/proxy-group-traffic'
-import { lowLatency, mediumLatency } from '@/store/settings'
+import {
+  displayFinalOutbound,
+  lowLatency,
+  manageHiddenGroup,
+  mediumLatency,
+} from '@/store/settings'
 import { ArrowDown, CircleAlert, Layers3, Zap } from '@lucide/vue'
 import { computed, ref, type CSSProperties } from 'vue'
+import MobileProxyGroupVisibility from './MobileProxyGroupVisibility.vue'
 import MobileProxyNodeCard from './MobileProxyNodeCard.vue'
 import MobileProxyNodeGrid from './MobileProxyNodeGrid.vue'
 import {
@@ -52,16 +58,15 @@ const typeLabel = computed(() => proxyTypeLabel(proxyGroup.value?.type))
 const currentName = computed(() => proxyGroup.value?.now ?? '')
 const chain = computed(() => getProxyGroupChains(props.name))
 
-const currentSummary = computed(() => {
-  const group = proxyGroup.value
-  if (!group) return ''
-  if (!group.now) {
-    return normalizedType.value === 'loadbalance' ? '自动负载均衡' : '尚未选择节点'
-  }
+const currentSummary = computed(
+  () =>
+    currentName.value || (normalizedType.value === 'loadbalance' ? '自动负载均衡' : '尚未选择节点'),
+)
 
-  const leaf = getNowProxyNodeName(props.name)
-  if (leaf && leaf !== group.now) return `${group.now} → ${leaf}`
-  return group.now
+const finalOutbound = computed(() => {
+  if (!displayFinalOutbound.value || !currentName.value) return ''
+  const leaf = getNowProxyNodeName(currentName.value)
+  return leaf === currentName.value ? '' : leaf
 })
 
 const currentLatency = computed(() => {
@@ -137,15 +142,18 @@ const latencyButtonLabel = computed(() => {
     :data-group-name="name"
     :class="{ 'is-locked': !canSelectNodes }"
   >
-    <div class="zd-proxy-group-head">
+    <div
+      class="zd-proxy-group-head"
+      @click="emit('toggle')"
+    >
       <button
         type="button"
         class="zd-proxy-group-toggle"
         :aria-expanded="expanded"
         :aria-label="`${expanded ? '收起' : '展开'} ${name} 策略组`"
-        @click="emit('toggle')"
       >
         <span
+          v-if="!manageHiddenGroup"
           class="zd-proxy-group-icon"
           aria-hidden="true"
         >
@@ -174,6 +182,11 @@ const latencyButtonLabel = computed(() => {
         </span>
       </button>
 
+      <MobileProxyGroupVisibility
+        v-if="manageHiddenGroup"
+        :name="name"
+      />
+
       <div class="zd-proxy-group-bottom">
         <span class="zd-proxy-group-current">
           <span
@@ -181,7 +194,11 @@ const latencyButtonLabel = computed(() => {
             :class="{ 'is-active': Boolean(currentName) }"
             aria-hidden="true"
           />
-          <span>{{ currentSummary }}</span>
+          <span class="truncate">{{ currentSummary }}</span>
+          <template v-if="finalOutbound">
+            <span class="shrink-0"> → </span>
+            <span class="truncate">{{ finalOutbound }}</span>
+          </template>
         </span>
 
         <button
@@ -222,8 +239,16 @@ const latencyButtonLabel = computed(() => {
       class="zd-mobile-card zd-proxy-group is-expanded"
       @click.stop
     >
-      <div class="zd-proxy-group-head">
+      <div
+        class="zd-proxy-group-head"
+        @click="emit('toggle')"
+      >
+        <MobileProxyGroupVisibility
+          v-if="manageHiddenGroup"
+          :name="name"
+        />
         <span
+          v-else
           class="zd-proxy-group-icon"
           aria-hidden="true"
         >
@@ -247,7 +272,6 @@ const latencyButtonLabel = computed(() => {
               class="zd-proxy-group-toggle"
               :aria-expanded="expanded"
               :aria-label="`${expanded ? '收起' : '展开'} ${name} 策略组`"
-              @click="emit('toggle')"
             >
               <strong class="zd-proxy-group-name">{{ name }}</strong>
             </button>
@@ -258,7 +282,7 @@ const latencyButtonLabel = computed(() => {
               :data-tone="currentLatencyTone"
               :disabled="groupTestDisabled"
               :aria-label="`测试 ${name} 策略组延迟`"
-              @click="emit('testGroup')"
+              @click.stop="emit('testGroup')"
             >
               <span
                 v-if="isTestingGroup"
@@ -280,7 +304,11 @@ const latencyButtonLabel = computed(() => {
               :class="{ 'is-active': Boolean(currentName) }"
               aria-hidden="true"
             />
-            <span>{{ currentSummary }}</span>
+            <span class="truncate">{{ currentSummary }}</span>
+            <template v-if="finalOutbound">
+              <span class="shrink-0"> → </span>
+              <span class="truncate">{{ finalOutbound }}</span>
+            </template>
           </span>
 
           <span class="zd-proxy-group-meta">
@@ -404,15 +432,14 @@ const latencyButtonLabel = computed(() => {
   text-align: left;
 }
 
-/* Cover the collapsed card or expanded header, below the separate latency button. */
-.zd-proxy-group-toggle::after {
-  position: absolute;
-  inset: 0;
-  content: '';
-}
-
 .zd-proxy-group-toggle:active {
   background: var(--zd-muted);
+}
+
+.zd-proxy-group:not(.is-expanded) .zd-proxy-group-visibility {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
 }
 
 .zd-proxy-group-toggle:focus-visible,
@@ -485,14 +512,6 @@ const latencyButtonLabel = computed(() => {
   color: var(--zd-text-2);
   font-size: 11px;
   line-height: 20px;
-}
-
-.zd-proxy-group-current > span:last-child {
-  min-width: 0;
-  overflow: hidden;
-  display: block;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .zd-proxy-current-dot {
@@ -669,12 +688,6 @@ const latencyButtonLabel = computed(() => {
   padding-bottom: 0;
   font-size: 11px;
   line-height: 16px;
-}
-
-.zd-proxy-group.is-expanded .zd-proxy-group-current > span:last-child {
-  display: block;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .zd-proxy-group.is-expanded .zd-proxy-current-dot {

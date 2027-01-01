@@ -91,6 +91,13 @@ const en = {
   latencyasc: 'Latency ascending',
   sortBy: 'Sort by',
   unavailableProxy: 'Hide unavailable proxies',
+  groupProxiesByProvider: 'Group proxies by provider',
+  manageHiddenGroup: 'Manage hidden groups',
+  showProxyGroup: 'Show proxy group',
+  hideProxyGroup: 'Hide proxy group',
+  displayFinalOutbound: 'Show final outbound node',
+  disableProxiesPageTextSelect: 'Disable text selection on proxies page',
+  minProxyCardWidth: 'Minimum proxy card width',
 
   language: 'Language',
   automaticDisconnection: 'Auto disconnect on node switch',

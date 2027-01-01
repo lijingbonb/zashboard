@@ -1,9 +1,14 @@
+import { MIN_PROXY_CARD_WIDTH, PROXY_CARD_SIZE } from '@/constant'
 import type { Backend, BackendType } from '@/types'
 import { useMediaQuery } from '@vueuse/core'
 import dayjs from 'dayjs'
 import prettyBytes, { type Options } from 'pretty-bytes'
 
 export const isPreferredDark = useMediaQuery('(prefers-color-scheme: dark)')
+
+export const getMinCardWidth = (size: PROXY_CARD_SIZE) => {
+  return size === PROXY_CARD_SIZE.LARGE ? MIN_PROXY_CARD_WIDTH.LARGE : MIN_PROXY_CARD_WIDTH.SMALL
+}
 
 export const prettyBytesHelper = (bytes: number, opts?: Options) => {
   return prettyBytes(Number.isFinite(bytes) ? bytes : 0, {

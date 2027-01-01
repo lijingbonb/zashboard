@@ -93,6 +93,13 @@ const zh: LANG_MESSAGE = {
   latencyasc: '按延迟升序',
   sortBy: '排序方式',
   unavailableProxy: '隐藏不可用节点',
+  groupProxiesByProvider: '节点根据提供商分组',
+  manageHiddenGroup: '管理隐藏代理组',
+  showProxyGroup: '显示代理组',
+  hideProxyGroup: '隐藏代理组',
+  displayFinalOutbound: '显示最终出口节点',
+  disableProxiesPageTextSelect: '禁用代理页文字选中',
+  minProxyCardWidth: '节点卡片最小宽度',
 
   language: '面板语言',
   automaticDisconnection: '切换节点时自动断开连接',
