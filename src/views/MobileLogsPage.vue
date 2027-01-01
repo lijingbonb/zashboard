@@ -25,6 +25,7 @@ import {
   useMobileReadingState,
   type ReadingList,
 } from '@/composables/use-mobile-reading'
+import { useMobileLogPersistence } from '@/composables/use-mobile-log-persistence'
 import { LOG_LEVEL } from '@/constant'
 import type { LogWithSeq } from '@/types'
 import { ArrowUpToLine, Download, Logs, Pause, Play, SearchX, Trash2 } from '@lucide/vue'
@@ -181,6 +182,8 @@ useMobileReadingPosition(readingPosition, {
   preferRow: (key) => typeof key === 'number',
 })
 
+const { persistEnabled, setPersistEnabled, clearPersistedLogs } = useMobileLogPersistence()
+
 const resetFollow = () => {
   // 搜索和切换级别时，首条日志已在视野内就保留控件的位置。
   const offset = getLogListOffset()
@@ -287,6 +290,8 @@ const togglePause = () => {
 }
 
 const clearLogs = () => {
+  // Remove this backend's retained cache first; initLogs() then re-seeds nothing.
+  clearPersistedLogs()
   initLogs()
   resetFollow()
 }
@@ -412,6 +417,18 @@ watch(logs, (batch) => {
               @update:model-value="setFollowLatest"
             />
           </div>
+        </div>
+
+        <div
+          class="zd-logs-persist"
+          title="仅保存在本设备当前后端，最多保留 24 小时、1000 条"
+        >
+          <span>刷新后保留本机日志</span>
+          <MobileSwitch
+            :model-value="persistEnabled"
+            aria-label="刷新后保留本机日志"
+            @update:model-value="setPersistEnabled"
+          />
         </div>
 
         <MobileSearchField
@@ -607,6 +624,19 @@ watch(logs, (batch) => {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
+  gap: 8px;
+  color: var(--zd-text-2);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* Compact second switch row; reuses the same Zinc switch and text scale. */
+.zd-logs-persist {
+  display: flex;
+  min-height: 24px;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
   color: var(--zd-text-2);
   font-size: 12px;

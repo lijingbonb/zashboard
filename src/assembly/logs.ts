@@ -48,10 +48,38 @@ const createSourceIPMatchers = () => {
 
 let cancel: (() => void) | undefined
 
+// Sequence counter lives at module scope so an externally restored history can
+// move it above every cached row and avoid virtual-list key collisions.
+let logSeq = 1
+
+// Optional local-history restorer. Only the mobile log page registers one;
+// desktop and the default mobile setting leave this undefined (no behavior change).
+export type LogHistoryRestorer = () => LogWithSeq[] | null | undefined
+let historyRestorer: LogHistoryRestorer | undefined
+
+export const setLogHistoryRestorer = (restorer?: LogHistoryRestorer) => {
+  historyRestorer = restorer
+}
+
+// Merge an already-running session with restored history and keep the internal
+// sequence above every row. Used when restore happens after initLogs subscribed.
+export const replaceLogs = (next: LogWithSeq[]) => {
+  logs.value = next
+  logSeq = next.reduce((max, item) => Math.max(max, Number(item.seq) || 0), 0) + 1
+}
+
 export const initLogs = () => {
   stopLogs()
+  logSeq = 1
 
-  let seq = 1
+  // Restore optional local history before subscribing so the first live batch is
+  // appended after cached rows and sequence numbers stay unique and descending.
+  const history = historyRestorer?.()
+  if (history?.length) {
+    logs.value = history
+    logSeq = history.reduce((max, item) => Math.max(max, Number(item.seq) || 0), 0) + 1
+  }
+
   let pending: LogWithSeq[] = []
   let matchers = createSourceIPMatchers()
 
@@ -69,7 +97,7 @@ export const initLogs = () => {
   const onBatch = (batch: Log[]) => {
     for (const data of batch) {
       if (isPaused.value) {
-        seq++
+        logSeq++
         continue
       }
 
@@ -82,7 +110,7 @@ export const initLogs = () => {
         ...data,
         payload,
         time: dayjs().format('HH:mm:ss'),
-        seq: seq++,
+        seq: logSeq++,
       })
     }
 
