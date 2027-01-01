@@ -619,8 +619,10 @@ const latencyButtonLabel = computed(() => {
 
 .zd-proxy-group.is-expanded .zd-proxy-group-icon {
   width: 42px;
-  height: 42px;
+  height: auto;
+  min-height: 42px;
   flex: 0 0 auto;
+  align-self: stretch;
   border-radius: var(--zinc-control);
 }
 
@@ -634,12 +636,22 @@ const latencyButtonLabel = computed(() => {
 
 .zd-proxy-group.is-expanded .zd-proxy-group-title-row {
   flex-wrap: wrap;
+  min-height: 24px;
+  align-items: stretch;
   gap: 3px 6px;
 }
 
+.zd-proxy-group.is-expanded .zd-proxy-group-toggle {
+  min-height: 24px;
+  align-items: center;
+}
+
 .zd-proxy-group.is-expanded .zd-proxy-group-name {
+  display: flex;
   max-width: 100%;
   flex: 0 1 auto;
+  height: 24px;
+  align-items: center;
   font-size: 14px;
   line-height: 20px;
 }
@@ -693,12 +705,18 @@ const latencyButtonLabel = computed(() => {
   text-overflow: ellipsis;
 }
 
+.zd-proxy-group.is-expanded .zd-mobile-pill,
 .zd-proxy-group.is-expanded .zd-proxy-group-latency {
   min-width: 0;
   max-width: 100%;
+  min-height: 24px;
   height: 24px;
   padding: 0 6px;
+  border: 1px solid var(--zd-divider);
   border-radius: 999px;
+  color: var(--zd-text-2);
+  background: var(--zd-inset);
+  gap: 2px;
   font-size: 10.5px;
   line-height: 14px;
   font-weight: 550;
@@ -842,7 +860,8 @@ const latencyButtonLabel = computed(() => {
 
   .zd-proxy-group.is-expanded .zd-proxy-group-icon {
     width: 37px;
-    height: 37px;
+    height: auto;
+    min-height: 37px;
   }
 }
 
