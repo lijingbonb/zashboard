@@ -15,11 +15,9 @@ import MobileMetricsCard from '@/components/mobile-dashboard/MobileMetricsCard.v
 import MobileReveal from '@/components/mobile-dashboard/MobileReveal.vue'
 import MobileTrafficCard from '@/components/mobile-dashboard/MobileTrafficCard.vue'
 import type { DashboardConnectionStatus } from '@/components/mobile-dashboard/types'
-import NetworkCard from '@/components/overview/NetworkCard.vue'
 import { useMobileDashboardTraffic } from '@/composables/use-mobile-dashboard-traffic'
 import { useMobileTabNavigation } from '@/composables/use-mobile-tab-navigation'
 import { getLabelFromBackend } from '@/helper/utils'
-import { showOverviewPreview } from '@/store/settings'
 import { activeBackend, openBackendManager } from '@/store/setup'
 import { computed } from 'vue'
 
@@ -143,17 +141,6 @@ const openBackend = () => {
         :total-traffic="totalTraffic"
         :active-connections="activeConnections.length"
         @open-connections="navigate('connections')"
-      />
-    </MobileReveal>
-
-    <MobileReveal
-      v-if="showOverviewPreview"
-      :index="4"
-    >
-      <NetworkCard
-        class="zd-dashboard-overview zd-glass zd-card wrap-anywhere"
-        role="region"
-        :aria-label="$t('overview')"
       />
     </MobileReveal>
   </MobileAppPage>
