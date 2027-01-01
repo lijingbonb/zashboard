@@ -208,21 +208,23 @@ const body = computed(() => connection.value?.details ?? (props.log.payload || '
 }
 
 .zd-log-row.is-nested {
-  /* Match a single-line raw row: 7px + 3 × 14px + 8px = 57px. */
+  /* Keep the 57px card: 3px + 16px + 18px + 17px + 3px. */
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: repeat(3, 14px);
+  grid-template-rows: 16px 18px 17px;
+  padding-block: 3px;
   border: 0;
   background: var(--zd-inset);
   box-shadow: none;
+  font-size: 12px;
   font-weight: 600;
-  line-height: 14px;
+  line-height: 16px;
 }
 
 .is-nested .zd-log-row-head {
   min-height: 0;
   gap: 6px;
-  font-size: 11px;
+  font-size: inherit;
   line-height: inherit;
 }
 
@@ -240,11 +242,12 @@ const body = computed(() => connection.value?.details ?? (props.log.payload || '
   min-height: 0;
   padding-inline: 4px;
   background: var(--zd-glass);
-  line-height: 12px;
+  line-height: 14px;
 }
 
 .is-nested .zd-log-network {
-  flex: none;
+  flex: 0 0 auto;
+  max-width: 40%;
 }
 
 .is-nested .zd-log-time {
@@ -253,51 +256,51 @@ const body = computed(() => connection.value?.details ?? (props.log.payload || '
 
 .is-nested .zd-log-seq,
 .is-nested .zd-mobile-pill,
+.is-nested .zd-log-network,
 .is-nested .zd-log-time,
-.zd-log-title,
-.zd-log-rule,
-.zd-log-policy {
+.is-nested .zd-log-title,
+.is-nested .zd-log-rule,
+.is-nested .zd-log-policy {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.zd-log-title {
+.is-nested .zd-log-title {
   display: block;
   color: var(--zd-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
+  line-height: 18px;
 }
 
-.zd-log-footer {
+.is-nested .zd-log-footer {
   display: flex;
   min-width: 0;
   align-items: center;
   gap: 6px;
   color: var(--zd-text-2);
-  font-size: 11px;
   font-weight: 500;
+  line-height: 17px;
 }
 
-.zd-log-policy {
+.is-nested .zd-log-policy {
   flex: none;
   max-width: 100%;
   margin-inline-start: auto;
-  /* Use 2px of the bottom inset without moving the third row. */
-  margin-block-end: -2px;
   padding-inline: 6px;
   border: 1px solid var(--zd-border);
   border-radius: 999px;
   color: var(--zd-text);
   background: var(--zd-glass);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  line-height: 14px;
+  line-height: 15px;
 }
 
-.zd-log-rule + .zd-log-policy {
+.is-nested .zd-log-rule + .zd-log-policy {
   max-width: 72%;
 }
 </style>
