@@ -230,79 +230,77 @@ const latencyButtonLabel = computed(() => {
           :aria-expanded="expanded"
           :aria-label="`${expanded ? '收起' : '展开'} ${name} 策略组`"
           @click="emit('toggle')"
+        />
+        <span
+          class="zd-proxy-group-icon"
+          aria-hidden="true"
         >
-          <span
-            class="zd-proxy-group-icon"
-            aria-hidden="true"
-          >
-            <ProxyIcon
-              v-if="proxyGroup.icon"
-              :icon="proxyGroup.icon"
-              :size="groupIconSize"
-              :margin="0"
-              fill="fill-[var(--zd-cyan)]"
-            />
-            <Layers3
-              v-else
-              :size="groupIconSize"
-            />
-          </span>
+          <ProxyIcon
+            v-if="proxyGroup.icon"
+            :icon="proxyGroup.icon"
+            :size="groupIconSize"
+            :margin="0"
+            fill="fill-[var(--zd-cyan)]"
+          />
+          <Layers3
+            v-else
+            :size="groupIconSize"
+          />
+        </span>
 
-          <span class="zd-proxy-group-copy">
-            <span class="zd-proxy-group-title-row">
-              <strong class="zd-proxy-group-name">{{ name }}</strong>
-              <span class="zd-mobile-pill">{{ typeLabel }}</span>
-            </span>
-
-            <span class="zd-proxy-group-current">
+        <span class="zd-proxy-group-copy">
+          <span class="zd-proxy-group-title-row">
+            <strong class="zd-proxy-group-name">{{ name }}</strong>
+            <span class="zd-mobile-pill">{{ typeLabel }}</span>
+            <button
+              type="button"
+              class="zd-proxy-group-latency"
+              :data-tone="currentLatencyTone"
+              :disabled="groupTestDisabled"
+              :aria-label="`测试 ${name} 策略组延迟`"
+              @click="emit('testGroup')"
+            >
               <span
-                class="zd-proxy-current-dot"
-                :class="{ 'is-active': Boolean(currentName) }"
+                v-if="isTestingGroup"
+                class="zd-proxy-group-spinner"
                 aria-hidden="true"
               />
-              <span>{{ currentSummary }}</span>
-            </span>
+              <Zap
+                v-else
+                class="size-3.5"
+                aria-hidden="true"
+              />
+              <span>{{ latencyButtonLabel }}</span>
+            </button>
+          </span>
 
-            <span class="zd-proxy-group-meta">
-              <span class="zd-proxy-group-node-count">节点 {{ proxiesCount }}</span>
-              <span aria-hidden="true">·</span>
-              <span class="zd-proxy-group-speed">
-                <ArrowDown
-                  class="size-3"
-                  aria-hidden="true"
-                />
-                {{ compactBytes(downloadSpeed) }}/s
-              </span>
-              <span
-                v-if="chain.length > 1"
-                class="zd-proxy-group-chain"
-              >
-                · {{ chain.join(' → ') }}
-              </span>
+          <span class="zd-proxy-group-current">
+            <span
+              class="zd-proxy-current-dot"
+              :class="{ 'is-active': Boolean(currentName) }"
+              aria-hidden="true"
+            />
+            <span>{{ currentSummary }}</span>
+          </span>
+
+          <span class="zd-proxy-group-meta">
+            <span class="zd-proxy-group-node-count">节点 {{ proxiesCount }}</span>
+            <span aria-hidden="true">·</span>
+            <span class="zd-proxy-group-speed">
+              <ArrowDown
+                class="size-3"
+                aria-hidden="true"
+              />
+              {{ compactBytes(downloadSpeed) }}/s
+            </span>
+            <span
+              v-if="chain.length > 1"
+              class="zd-proxy-group-chain"
+            >
+              · {{ chain.join(' → ') }}
             </span>
           </span>
-        </button>
-
-        <button
-          type="button"
-          class="zd-proxy-group-latency"
-          :data-tone="currentLatencyTone"
-          :disabled="groupTestDisabled"
-          :aria-label="`测试 ${name} 策略组延迟`"
-          @click="emit('testGroup')"
-        >
-          <span
-            v-if="isTestingGroup"
-            class="zd-proxy-group-spinner"
-            aria-hidden="true"
-          />
-          <Zap
-            v-else
-            class="size-3.5"
-            aria-hidden="true"
-          />
-          <span>{{ latencyButtonLabel }}</span>
-        </button>
+        </span>
       </div>
 
       <div class="zd-proxy-group-body">
@@ -639,21 +637,26 @@ const latencyButtonLabel = computed(() => {
 }
 
 .zd-proxy-group.is-expanded .zd-proxy-group-head {
-  min-height: auto;
+  position: relative;
+  min-height: 82px;
   flex: 0 0 auto;
   flex-direction: row;
-  gap: 3px;
-  padding: 5px;
-}
-
-.zd-proxy-group.is-expanded .zd-proxy-group-toggle {
-  display: flex;
-  min-height: 72px;
-  flex: 1;
   align-items: center;
   gap: 10px;
-  padding: 8px;
-  border-radius: var(--zinc-control);
+  /* Accommodate the 44px test button without growing the single-line header. */
+  padding: 3px 13px;
+}
+
+/* Let the full header toggle the panel except for the independent test button. */
+.zd-proxy-group.is-expanded .zd-proxy-group-toggle {
+  position: absolute;
+  inset: 5px;
+}
+
+.zd-proxy-group.is-expanded .zd-proxy-group-icon,
+.zd-proxy-group.is-expanded .zd-proxy-group-copy {
+  z-index: 1;
+  pointer-events: none;
 }
 
 .zd-proxy-group.is-expanded .zd-proxy-group-icon {
@@ -672,15 +675,21 @@ const latencyButtonLabel = computed(() => {
 }
 
 .zd-proxy-group.is-expanded .zd-proxy-group-title-row {
-  display: grid;
-  width: 100%;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 3px 6px;
 }
 
 .zd-proxy-group.is-expanded .zd-proxy-group-name {
+  max-width: 100%;
+  flex: 0 1 auto;
   font-size: 14px;
   line-height: 20px;
+}
+
+.zd-proxy-group.is-expanded .zd-mobile-pill {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .zd-proxy-group.is-expanded .zd-proxy-group-current {
@@ -730,10 +739,17 @@ const latencyButtonLabel = computed(() => {
   position: static;
   width: auto;
   min-width: 64px;
+  max-width: 100%;
   min-height: 44px;
   align-self: center;
   padding: 0 8px;
   border-radius: var(--zinc-control);
+  pointer-events: auto;
+}
+
+.zd-proxy-group.is-expanded .zd-proxy-group-latency > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .zd-proxy-group-body {
@@ -886,10 +902,9 @@ const latencyButtonLabel = computed(() => {
     font-size: 10.5px;
   }
 
-  .zd-proxy-group.is-expanded .zd-proxy-group-toggle {
+  .zd-proxy-group.is-expanded .zd-proxy-group-head {
     gap: 7px;
-    padding-right: 4px;
-    padding-left: 4px;
+    padding-inline: 9px;
   }
 
   .zd-proxy-group.is-expanded .zd-proxy-group-icon {
