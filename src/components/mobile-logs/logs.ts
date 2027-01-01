@@ -151,6 +151,10 @@ export const getNestedLogDetails = (log: LogWithSeq) => {
   const using = detail.match(/(?:^|\s)using\s+(.+)$/i)
   const policy = using?.[1].replace(/^(.+?)\s*\[(.+)\]$/, '$1 · $2') ?? ''
   if (using) detail = detail.slice(0, using.index).trimEnd()
+  if (policy) {
+    detail = detail.replace(/\b(RuleSet)\s*\((?:[^()]|\([^()]*\))*\)/gi, '$1')
+    if (/^match\s+RuleSet$/i.test(detail)) detail = ''
+  }
   return { title, detail, policy, network: connection?.network ?? protocol?.[1] }
 }
 
