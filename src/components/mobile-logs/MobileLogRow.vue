@@ -285,17 +285,19 @@ const body = computed(() => connection.value?.details ?? (props.log.payload || '
   flex: none;
   max-width: 100%;
   margin-inline-start: auto;
-  padding-inline: 4px;
+  /* Use 2px of the bottom inset without moving the third row. */
+  margin-block-end: -2px;
+  padding-inline: 6px;
   border: 1px solid var(--zd-border);
   border-radius: 999px;
   color: var(--zd-text);
   background: var(--zd-glass);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
-  line-height: 12px;
+  line-height: 14px;
 }
 
 .zd-log-rule + .zd-log-policy {
-  max-width: 60%;
+  max-width: 72%;
 }
 </style>
