@@ -72,10 +72,9 @@ const run = async (width, height) => {
     await onTab(i)
   }
   const swipe = async (dx, y, dy = 0) => {
-    // Start in the title area, clear of the dashboard's backend button and
-    // the proxy actions. Keep longer drags centered inside the scroll strips.
+    // The proxy title contains buttons. Start on its summary instead.
     const x = y === undefined ? width / 2 : (width - dx) / 2
-    y ??= 44
+    y ??= await evaluate(`document.querySelector('.zd-proxy-summary') ? 110 : 44`)
     await until(`document.elementFromPoint(${x}, ${y})?.closest('.zd-dashboard-scroll')`)
     for (let i = 0; i <= 8; i++) {
       await call('Input.dispatchTouchEvent', {
@@ -112,7 +111,11 @@ const run = async (width, height) => {
   const checkHeader = async (route) => {
     const label = `${width}px ${route} 顶栏`
     const selector = '.zd-mobile-page-actions .zd-mobile-page-refresh'
-    await until(`document.querySelector('.zd-mobile-page-actions .zd-mobile-pill') &&
+    const proxies = route === 'proxies'
+    const counter = proxies
+      ? '.zd-mobile-page-title .zd-proxy-tabs'
+      : '.zd-mobile-page-actions .zd-mobile-pill'
+    await until(`document.querySelector('${counter}') &&
       getComputedStyle(document.querySelector('.zd-mobile-page-header').closest('.zd-reveal')).opacity === '1' &&
       !document.querySelector('${selector}:disabled')`)
     const { common, refresh, badge, dot } = await evaluate(`(() => {
@@ -130,7 +133,7 @@ const run = async (width, height) => {
       const mark = find('page-mark')
       const actions = find('page-actions')
       const pill = actions.querySelector('.zd-mobile-pill')
-      const p = style(pill)
+      const p = pill && style(pill)
       const button = actions.querySelector('.zd-mobile-page-refresh')
       let refresh = null
       if (button) {
@@ -153,17 +156,18 @@ const run = async (width, height) => {
           mark: [...size(mark), style(mark).borderWidth, style(mark).borderRadius, style(mark).boxShadow],
           markIcon: size(mark.querySelector('svg')),
           title: text(find('page-title')), subtitle: text(find('page-subtitle')),
-          pill: {
+          pill: pill && {
             height: pill.offsetHeight, minHeight: p.minHeight, padding: p.padding,
             border: [p.borderWidth, p.borderStyle, p.borderColor === color('border'), p.borderRadius],
             font: [p.fontSize, p.fontWeight], shadow: p.boxShadow, background: p.backgroundColor,
           },
-          pillTop: Math.round(pill.getBoundingClientRect().top - header.getBoundingClientRect().top),
+          pillTop: pill && Math.round(pill.getBoundingClientRect().top - header.getBoundingClientRect().top),
           fits: actions.getBoundingClientRect().right <= header.getBoundingClientRect().right &&
             find('page-heading').getBoundingClientRect().right <= actions.getBoundingClientRect().left - 12 &&
-            pill.scrollWidth <= pill.clientWidth && header.scrollWidth <= header.clientWidth,
+            (!pill || pill.scrollWidth <= pill.clientWidth) && header.scrollWidth <= header.clientWidth &&
+            find('page-title').scrollWidth <= find('page-title').clientWidth,
         },
-        refresh, badge: pill.textContent.trim(), dot: !!pill.querySelector('.zd-live-dot.is-live'),
+        refresh, badge: pill?.textContent.trim(), dot: !!pill?.querySelector('.zd-live-dot.is-live'),
       }
     })()`)
     const transparent = 'rgba(0, 0, 0, 0)'
@@ -175,16 +179,18 @@ const run = async (width, height) => {
         markIcon: [20, 20],
         title: ['20px', '26px', '1px'],
         subtitle: ['11.5px', '17px', '2px'],
-        pill: {
-          height: 20,
-          minHeight: '20px',
-          padding: '1px 8px',
-          border: ['1px', 'solid', true, '999px'],
-          font: ['12px', '500'],
-          shadow: 'none',
-          background: transparent,
-        },
-        pillTop: 11,
+        pill: proxies
+          ? null
+          : {
+              height: 20,
+              minHeight: '20px',
+              padding: '1px 8px',
+              border: ['1px', 'solid', true, '999px'],
+              font: ['12px', '500'],
+              shadow: 'none',
+              background: transparent,
+            },
+        pillTop: proxies ? null : 11,
         fits: true,
       },
       label,
@@ -195,7 +201,17 @@ const run = async (width, height) => {
       assert.equal(refresh, null, label)
       return
     }
-    assert.match(badge, route === 'proxies' ? /^\d+ 组$/ : /^\d+ 条$/, label)
+    if (proxies) {
+      assert.equal(
+        await evaluate(
+          `document.querySelector('${counter} [data-view="groups"][aria-pressed="true"] small').textContent`,
+        ),
+        String(mock.groupNames.length),
+        label,
+      )
+    } else {
+      assert.match(badge, /^\d+ 条$/, label)
+    }
     assert.deepEqual(
       refresh,
       {

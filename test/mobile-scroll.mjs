@@ -139,6 +139,7 @@ const run = async () => {
       if (max <= 0) throw Error('列表不可滚动: ${selector}')
       const gaps = []
       const firstPass = ${Boolean(panelBench)}
+      const seen = new Set()
       const step = firstPass ? 100 : 50
       const count = firstPass ? Math.ceil(max / step) : 120
       let last, blanks = 0, direction = 1
@@ -150,12 +151,15 @@ const run = async () => {
         const now = performance.now()
         if (last !== undefined) gaps.push(now - last)
         last = now
+        if (firstPass) {
+          for (const node of el.querySelectorAll('.zd-proxy-node-name')) seen.add(node.title)
+        }
         if (gaps.length === count) {
           observer.disconnect()
           gaps.sort((a, b) => a - b)
           resolve({
             p95: gaps[Math.ceil(count * 0.95) - 1], max: gaps.at(-1),
-            slow: gaps.filter(ms => ms > 25).length, blanks,
+            slow: gaps.filter(ms => ms > 25).length, blanks, nodes: [...seen],
           })
           return
         }
@@ -272,13 +276,19 @@ const run = async () => {
   if (panelBench) {
     // 每次重新展开，否则后两次滚过的是已挂载的卡片，中位数会掩盖首次快滑的长帧。
     const samples = []
+    const expected = new Set([...mock.nodeNames, 'DIRECT', 'REJECT'])
     let mounted
     for (let i = 0; i < 3; i++) {
       mounted = await openPanel()
       const height = await evaluate(`document.querySelector('${nodes}').scrollHeight`)
       samples.push(await sampleScroll(nodes))
       await checkEnd(height)
-      assert.equal(await evaluate(`document.querySelectorAll('.zd-proxy-node').length`), 402)
+      // Offscreen batches unmount. Verify every node was seen during this pass
+      // and that reaching the end didn't leave the entire group in the DOM.
+      assert.deepEqual(new Set(samples.at(-1).nodes), expected)
+      assert.ok(
+        (await evaluate(`document.querySelectorAll('.zd-proxy-node').length`)) < expected.size,
+      )
       await closePanel()
     }
     report('大组首次快滑', mounted, samples)
@@ -325,7 +335,12 @@ const run = async () => {
     await until(`innerWidth === ${width} && innerHeight === ${height}`)
   }
 
-  await open('connections', '.zd-connection-card')
+  // The default view groups connections by policy. Pagination and focus
+  // checks below exercise the raw virtual list.
+  await open('connections', '.zd-connection-policy-header')
+  const connectionViews = '[role="tablist"][aria-label="连接视图"]'
+  await click(`${connectionViews} [role="tab"]:first-child`)
+  await until(`document.querySelector('.zd-connection-card')`)
   const checkConnectionSummary = async (width) => {
     // The first snapshot has no previous byte counters to calculate speeds from.
     await until(`document.querySelector('.zd-connections-metrics').textContent.includes('kB/s')`)
@@ -382,7 +397,7 @@ const run = async () => {
     await checkSummaryGap('.zd-connection-search', '.zd-connection-card')
     assert.ok(
       await evaluate(`document.querySelector('.zd-connection-search + .zd-connection-list') &&
-        !document.querySelector('${scroller} [role="tablist"]') &&
+        document.querySelector('${connectionViews} [aria-selected="true"]').textContent.trim() === '原始' &&
         document.querySelector('.zd-connections-count strong').textContent === '300' &&
         document.querySelector('.zd-connection-card').offsetHeight === 74`),
       `${width}px: 连接总数、搜索框与列表布局异常`,
@@ -669,7 +684,8 @@ const run = async () => {
       pageWidth: ${pageWidth},
     }
   })()`)
-  assert.ok(logsLayout.controlsHeight > 0 && logsLayout.controlsHeight <= 160)
+  // The controls include both follow and log-persistence switches.
+  assert.equal(logsLayout.controlsHeight, 230)
   assert.ok(Math.abs(logsLayout.rowHeight - 57) <= 1, `单行日志高度: ${logsLayout.rowHeight}px`)
   assert.equal(logsLayout.headHeight, 20)
   assert.equal(logsLayout.pillHeight, 20)
@@ -705,17 +721,17 @@ const run = async () => {
         compact: tabs.every(el => {
           const r = el.getBoundingClientRect()
           const x = r.left + r.width / 2
-          return r.height === 24 && getComputedStyle(el).fontSize === '11px' &&
-            r.top === bounds.top + 2 && r.left >= bounds.left && r.right <= bounds.right &&
-            el.scrollWidth <= el.clientWidth && [bounds.top + 1, bounds.bottom - 1].every(y =>
+          return r.height === 30 && getComputedStyle(el).fontSize === '12px' &&
+            r.top === bounds.top + 3 && r.left >= bounds.left && r.right <= bounds.right &&
+            el.scrollWidth <= el.clientWidth && [bounds.top + 1, bounds.bottom - 2].every(y =>
               el.contains(document.elementFromPoint(x, y)))
         }),
       }
     })()`)
     assert.deepEqual(layout.labels, ['DEBUG', 'INFO', 'WARN', 'ERROR', 'SILENT'])
     assert.deepEqual(layout.selected, ['INFO'])
-    assert.deepEqual(layout.strip, [28, '6px', '2px', 'auto'])
-    assert.deepEqual(layout.active, ['4px', 'none'])
+    assert.deepEqual(layout.strip, [36, '8px', '2px', 'auto'])
+    assert.deepEqual(layout.active, ['6px', 'rgba(0, 0, 0, 0.05) 0px 1px 2px 0px'])
     assert.ok(
       layout.distinct && layout.compact,
       `${width}px 日志等级条异常: ${JSON.stringify(layout)}`,
@@ -891,7 +907,9 @@ const run = async () => {
         scrollTop: ${logTop},
         firstIndex: Number(rows[0].dataset.index),
         descending: seq(rows[0]) > seq(rows[1]),
-        clear: controls.top >= 0 && rect.top >= controls.bottom && rect.bottom <= navTop,
+        clear: controls.top >= 0 && rect.top >= controls.bottom &&
+          payload.getBoundingClientRect().top + parseFloat(getComputedStyle(payload).lineHeight) <= navTop,
+        belowNav: Math.max(0, rect.bottom - navTop),
         full: Boolean(payload.textContent.trim()) && payload.scrollHeight <= payload.clientHeight &&
           payload.scrollWidth <= payload.clientWidth && card.scrollHeight <= card.clientHeight,
         following: ${following},
@@ -904,6 +922,19 @@ const run = async () => {
       `${label}: 筛选卡或最新日志显示异常 ${JSON.stringify(result)}`,
     )
     assert.ok(result.following && !result.jumpVisible, `${label}: 日志跟随状态错误`)
+    if (result.belowNav) {
+      // Only the short 568px screen may need a scroll to read the last
+      // lines below the view selector and both switch rows.
+      assert.equal(await evaluate('innerHeight'), 568, `${label}: 最新日志被底栏遮挡`)
+      assert.ok(
+        await evaluate(`(() => {
+          ${logTop} = Math.ceil(${result.belowNav})
+          const rect = document.querySelector('.zd-log-row').getBoundingClientRect()
+          return rect.top >= 0 && rect.bottom <= document.querySelector('.zd-bottom-nav').getBoundingClientRect().top
+        })()`),
+        `${label}: 滚动后仍无法完整阅读最新日志`,
+      )
+    }
   }
   await checkLogTop(viewport.width, '页中点击', false)
 
@@ -937,7 +968,7 @@ const run = async () => {
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })()`)
   await until(`Number(document.querySelector('.zd-logs-count').textContent.split('/')[0]) >= 40`)
-  for (const [width, height] of sizes) {
+  for (const [width, height] of [[320, 640], ...sizes]) {
     await setViewport(width, height)
     await scroll(0.5)
     await checkLogTop(width, '页中')

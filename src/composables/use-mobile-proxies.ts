@@ -4,6 +4,13 @@ import { disableProxiesPageTextSelect } from '@/store/settings'
 import { activeBackend } from '@/store/setup'
 import { computed, onMounted, ref, watch } from 'vue'
 
+type ProviderOperation = {
+  action: 'update' | 'check' | 'test'
+  providers: Set<string>
+  node?: string
+  batch: boolean
+}
+
 // A drag across a label can end with a click on the card or node button.
 const guardTextSelection = (event: MouseEvent) => {
   if (disableProxiesPageTextSelect.value || !event.detail || !(event.target instanceof Node)) return
@@ -20,6 +27,9 @@ export const useMobileProxies = () => {
   )
   const refreshing = ref(false)
   const loadError = ref(false)
+  // Keep the operation alive when the provider panel slides out and unmounts.
+  const pendingProvider = ref<ProviderOperation>()
+  const busy = computed(() => refreshing.value || !!pendingProvider.value)
 
   const refreshProxies = async () => {
     if (refreshing.value || !activeBackend.value) return
@@ -44,6 +54,8 @@ export const useMobileProxies = () => {
   return {
     refreshProxies,
     refreshing,
+    pendingProvider,
+    busy,
     loadError,
     proxySettingsOpen,
     selectionClass,

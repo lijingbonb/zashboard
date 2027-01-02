@@ -73,10 +73,12 @@ const open = async (backend, type, width, style, scheme, showOverview = true) =>
   await goto(
     `${app.url}/?hostname=127.0.0.1&port=${backend.server.address().port}&type=${type}&disableUpgradeCore=1#/mobile-dashboard`,
   )
-  await until(`window.q && q('.zd-provider') && !q('.zd-proxies-refresh').disabled`)
+  await until(`window.q && q('.zd-status-pill') && q('.zd-nav-item.is-active')`)
   await evaluate('document.fonts.ready.then(() => true)')
   assert.equal(
-    await evaluate(`q('[aria-label="核心状态"], .zd-proxy-tabs, .zd-proxy-group')`),
+    await evaluate(
+      `q('[aria-label="核心状态"], .zd-proxy-tabs, .zd-proxy-group, .zd-providers, [data-provider-key]')`,
+    ),
     null,
   )
   const order = [
@@ -84,32 +86,63 @@ const open = async (backend, type, width, style, scheme, showOverview = true) =>
     '[aria-label="实时流量"]',
     '[aria-label="流量与连接统计"]',
     ...(showOverview ? ['.zd-dashboard-overview'] : []),
-    '.zd-providers',
   ]
   assert.deepEqual(
     await evaluate(`Array.from(q('.zd-dashboard-stack').children, section =>
       ${JSON.stringify(order)}.find(selector => section.querySelector(selector)))`),
     order,
   )
-  assert.equal(await evaluate(`q('.zd-providers-header h2').textContent`), '代理提供商')
-  await checkWidth(
-    '.zd-dashboard-scroll, .zd-providers-header, .zd-provider-tools, .zd-provider, .zd-provider-toggle',
-  )
   assert.equal(await evaluate(`q('#app-content').dataset.mobileScheme`), scheme)
   assert.equal(await evaluate('document.documentElement.dataset.uiStyle'), style)
-  const openGroups = async () => {
-    await click('.zd-nav-item:nth-of-type(2)')
-    await until(`location.hash === '#/mobile-proxies' && q('.zd-proxy-group') &&
-      !q('.zd-proxies-refresh').disabled &&
-      !q('.zd-mobile-page-enter-active, .zd-mobile-page-leave-active')`)
-    assert.equal(await evaluate(`q('.zd-proxy-tabs, .zd-providers, .zd-provider-tools')`), null)
-    assert.equal(await evaluate(`q('.zd-mobile-page-title').textContent.trim()`), '代理')
-    await checkWidth('.zd-mobile-page-header, .zd-mobile-page-title')
+
+  const tab = (key) => `.zd-mobile-page-title .zd-proxy-tabs [data-view="${key}"]`
+  const checkView = async (key) => {
+    await until(`location.hash === '#/mobile-proxies' && q('.zd-nav-item:nth-of-type(2).is-active') &&
+      q('${tab(key)}[aria-pressed="true"]') && !q('.zd-proxies-refresh').disabled &&
+      !q('.zd-mobile-page-enter-active, .zd-mobile-page-leave-active, .zd-proxy-track > [inert]') &&
+      q('.zd-proxy-track').childElementCount === 1 && !q('.zd-proxy-track').getAnimations().length`)
+    await checkWidth(
+      '.zd-dashboard-scroll, .zd-mobile-page-header, .zd-mobile-page-title, .zd-proxy-tabs, .zd-proxy-tabs button',
+    )
+    assert.deepEqual(
+      await evaluate(`Array.from(document.querySelectorAll('.zd-proxy-tabs button'), b =>
+        [b.firstChild.textContent.trim(), b.ariaPressed])`),
+      [
+        ['代理', String(key === 'groups')],
+        ['代理提供商', String(key === 'providers')],
+      ],
+    )
+  }
+  const checkGroups = async () => {
+    await checkView('groups')
+    await until(`q('.zd-proxy-group')`)
+    assert.equal(await evaluate(`q('.zd-providers, .zd-provider-tools')`), null)
     assert.deepEqual(
       await evaluate(`[q('.zd-proxy-group').offsetWidth, q('.zd-proxy-group').offsetHeight]`),
       [width === 320 ? 143 : 174, 88],
     )
   }
+  const openGroups = async () => {
+    await click(tab('groups'))
+    await checkGroups()
+  }
+  await click('.zd-nav-item:nth-of-type(2)')
+  await checkGroups()
+  await click(tab('providers'))
+  await checkView('providers')
+  await until(`q('.zd-providers .zd-provider')`)
+  assert.equal(await evaluate(`q('.zd-proxy-summary, .zd-proxy-group')`), null)
+  await checkWidth('.zd-provider-tools, .zd-provider, .zd-provider-toggle')
+  assert.ok(
+    await evaluate(`(() => {
+      const input = q('.zd-provider-tools input[type="search"]')
+      const style = getComputedStyle(input, '::placeholder')
+      const ctx = document.createElement('canvas').getContext('2d')
+      ctx.font = [style.fontWeight, style.fontSize, style.fontFamily].join(' ')
+      return ctx.measureText(input.placeholder).width <= input.clientWidth
+    })()`),
+    `${width}px: 提供商搜索提示被裁切`,
+  )
   return { evaluate, close, click, until, checkWidth, openGroups }
 }
 
@@ -164,8 +197,11 @@ const runClash = async (width, style, scheme) => {
     })()`)
     await until(`q('${a} .is-dots') && q('.zd-provider-mode')?.innerText.includes('规则')`)
     await checkWidth('.zd-provider-mode span, .zd-provider-title, .zd-provider-usage')
-    assert.equal(await evaluate(`q('.zd-providers-header .zd-mobile-badge').textContent`), '2')
-    await click('.zd-provider-tools .zd-proxies-settings')
+    assert.equal(
+      await evaluate(`q('.zd-proxy-tabs [data-view="providers"] small').textContent`),
+      '2',
+    )
+    await click('.zd-mobile-page-actions .zd-proxies-settings')
     await until(`q('.zd-mobile-proxy-settings #mobile-proxy-card-width')`)
     await click('.zd-mobile-sheet-header button')
     await until(`!q('.zd-mobile-sheet')`)
@@ -184,6 +220,8 @@ const runClash = async (width, style, scheme) => {
       ),
       ['45', '0', '17', '213'],
     )
+    await search('[')
+    await until(`q('.zd-providers .zd-mobile-empty') && !q('.zd-provider')`)
     await search('^订阅')
     await until(`!q('${a}') && q('${b}')`)
     await search('^共享')
@@ -238,6 +276,28 @@ const runClash = async (width, style, scheme) => {
       `GET /providers/proxies/${first.name}/healthcheck`,
       `GET ${path}/healthcheck`,
     )
+    if (style === 'standard' && scheme === 'light') {
+      // Let the panel unmount and remount while a real request is in flight.
+      await control({ latencyDelayMs: 1800 })
+      const start = calls.length
+      const check = `${b} .zd-provider-actions button:first-child`
+      await click(check)
+      await until(`q('${check}').ariaBusy === 'true'`)
+      await click('.zd-proxy-tabs [data-view="groups"]')
+      await until(`!q('.zd-providers') && q('.zd-proxy-group')`)
+      assert.equal(await evaluate(`q('.zd-proxies-refresh').disabled`), true)
+      await click('.zd-proxy-tabs [data-view="providers"]')
+      await until(`!q('.zd-proxy-groups') && q('${check}')`)
+      assert.equal(
+        await evaluate(`q('${check}').disabled && q('${check}').ariaBusy === 'true'`),
+        true,
+      )
+      await until(`!q('.zd-proxies-refresh').disabled`)
+      assert.deepEqual(
+        calls.slice(start).filter((req) => req.includes(' /providers/proxies')),
+        [`GET ${path}/healthcheck`, 'GET /providers/proxies'],
+      )
+    }
     await control({ providersFailed: true })
     await click('.zd-proxies-refresh')
     await until(`q('.zd-mobile-alert') && q('${b}')`)
@@ -249,10 +309,7 @@ const runClash = async (width, style, scheme) => {
       [],
     )
     await openGroups()
-    assert.equal(
-      await evaluate(`q('.zd-mobile-page-actions .zd-mobile-pill').textContent`),
-      '57 组',
-    )
+    assert.equal(await evaluate(`q('.zd-proxy-tabs [data-view="groups"] small').textContent`), '57')
     await click('.zd-proxy-group-toggle')
     await until(
       `q('.panel-reveal-panel:not(.panel-reveal-moving) .zd-proxy-node:not(.is-current)')`,
@@ -264,6 +321,19 @@ const runClash = async (width, style, scheme) => {
     await close()
 
     const hidden = await open(mock, 'clash', width, style, scheme, false)
+    for (const name of Object.keys(mock.providers)) delete mock.providers[name]
+    await hidden.click('.zd-proxies-refresh')
+    await hidden.until(
+      `q('.zd-providers .zd-mobile-empty')?.textContent.includes('暂无代理提供商')`,
+    )
+    assert.equal(
+      await hidden.evaluate(
+        `q('.zd-proxy-tabs [data-view="providers"][aria-pressed="true"] small').textContent`,
+      ),
+      '0',
+    )
+    await hidden.openGroups()
+    assert.deepEqual(await hidden.evaluate('errors'), [])
     await hidden.close()
     console.log(`Clash ${width}px ${style} ${scheme}: overview on/off OK`)
   } finally {

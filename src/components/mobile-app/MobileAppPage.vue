@@ -58,7 +58,7 @@ const onTouchStart = (event: TouchEvent) => {
 
   const target = event.target
   if (!(target instanceof Element)) return
-  if (target.closest('.zd-providers-header, .zd-provider-tools')) return
+  if (target.closest('.zd-proxy-tabs, .zd-provider-tools')) return
   const button = target.closest('button, [role="button"]')
   if (button && !button.matches(swipeableButtons)) return
   if (

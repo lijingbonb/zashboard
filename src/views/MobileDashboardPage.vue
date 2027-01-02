@@ -13,14 +13,9 @@ import MobileMetricsCard from '@/components/mobile-dashboard/MobileMetricsCard.v
 import MobileReveal from '@/components/mobile-dashboard/MobileReveal.vue'
 import MobileTrafficCard from '@/components/mobile-dashboard/MobileTrafficCard.vue'
 import type { DashboardConnectionStatus } from '@/components/mobile-dashboard/types'
-import MobileProxyProviders from '@/components/mobile-proxies/MobileProxyProviders.vue'
 import ConnectionStatus from '@/components/overview/ConnectionStatus.vue'
 import { useMobileDashboardTraffic } from '@/composables/use-mobile-dashboard-traffic'
-import {
-  elementReadingList,
-  useMobileReadingPosition,
-  useMobileReadingState,
-} from '@/composables/use-mobile-reading'
+import { useMobileReadingPosition, useMobileReadingState } from '@/composables/use-mobile-reading'
 import { useMobileTabNavigation } from '@/composables/use-mobile-tab-navigation'
 import { showOverviewPreview } from '@/store/settings'
 import { activeBackend, openBackendManager } from '@/store/setup'
@@ -30,7 +25,8 @@ const navigate = useMobileTabNavigation()
 const readingPage = useTemplateRef<{ scroller: HTMLElement | null }>('readingPage')
 useMobileReadingPosition(useMobileReadingState().dashboard.position, {
   root: () => readingPage.value?.scroller ?? null,
-  lists: (root) => [elementReadingList(root, 'data-provider-key')],
+  lists: () => [],
+  ready: () => true,
 })
 
 const { todayReady, todayDownload, todayUpload, todayTotal, totalTraffic } =
@@ -113,10 +109,6 @@ const statusLabel = computed(() => {
           </div>
         </div>
       </div>
-    </MobileReveal>
-
-    <MobileReveal :index="showOverviewPreview ? 4 : 3">
-      <MobileProxyProviders />
     </MobileReveal>
   </MobileAppPage>
 </template>

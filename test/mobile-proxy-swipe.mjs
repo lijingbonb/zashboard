@@ -8,7 +8,7 @@ import { createMockServer } from './mock-server.mjs'
 
 const mock = await createMockServer({
   nodes: 24,
-  providers: 2,
+  providers: 8,
   connections: 8,
   rules: Array.from({ length: 90 }, (_, i) => ({
     type: 'DomainSuffix',
@@ -75,6 +75,7 @@ const recordSlides = () => {
   const viewport = document.querySelector('.zd-mobile-viewport')
   const origin = nav.getBoundingClientRect()
   const slides = (window.slides = [])
+  const proxyFrames = (window.proxyFrames = [])
   const key = (page) =>
     page.querySelector('.zd-mobile-legacy-settings') ? 'section' : page.dataset.tab
   let previous, previousLeaving
@@ -114,6 +115,16 @@ const recordSlides = () => {
           throw new Error(`Unexpected section reveal: ${tab}`)
         }
       }
+    }
+    const groups = viewport.querySelector('.zd-proxy-groups')
+    const providers = viewport.querySelector('.zd-providers')
+    if (groups && providers) {
+      const a = groups.getBoundingClientRect()
+      const b = providers.getBoundingClientRect()
+      if (a.top !== b.top || groups.inert === providers.inert || pages.length !== 1) {
+        throw new Error('Invalid proxy view transition')
+      }
+      proxyFrames.push([a.left, b.left])
     }
     if (pages.length === 2) {
       const leaving = document.querySelector('.zd-mobile-page-leave-active')
@@ -163,6 +174,7 @@ const run = async (width, height) => {
   await motion('no-preference')
   await call('Page.addScriptToEvaluateOnNewDocument', {
     source: `localStorage.setItem('config/disable-proxies-page-text-select', 'false')
+      localStorage.setItem('config/show-overview-preview', 'true')
       localStorage.setItem('config/auto-connection-check', 'false')
       window.q = selector => document.querySelector(selector)
       window.errors = []
@@ -225,6 +237,8 @@ const run = async (width, height) => {
   const tabs = ['dashboard', 'proxies', 'connections', 'rules', 'logs', 'settings']
   const order = [...tabs, 'section']
   const nav = (key) => `.zd-nav-item:nth-of-type(${tabs.indexOf(key) + 1})`
+  const proxyTab = (key) => `.zd-mobile-page-title .zd-proxy-tabs [data-view="${key}"]`
+  let proxyView = 'groups'
   const idle = `document.querySelectorAll('.mobile-dashboard').length === 1 &&
     !q('[data-slide], [data-settling], .zd-mobile-page-enter-active, .zd-mobile-page-leave-active, .mobile-dashboard[inert]') &&
     getComputedStyle(q('.zd-mobile-track')).transform === 'none' &&
@@ -234,10 +248,14 @@ const run = async (width, height) => {
       q('${nav(key)}.is-active[aria-current="page"]') &&
       q('.mobile-dashboard[data-tab="${key}"]') && ${idle}`)
     if (key === 'proxies') {
-      await until(`q('.zd-proxy-group') && !q('.zd-providers, .zd-proxy-tabs')`)
+      const content = proxyView === 'groups' ? '.zd-proxy-group' : '.zd-providers .zd-provider'
+      await until(`q('${proxyTab(proxyView)}[aria-pressed="true"]') && q('${content}') &&
+        q('.zd-proxy-track').childElementCount === 1 &&
+        !q('.zd-proxy-track > [inert]') && !q('.zd-proxy-track').getAnimations().length &&
+        q('.zd-proxy-track > *').getBoundingClientRect().left === 0`)
     }
     if (key === 'dashboard') {
-      await until(`q('.zd-providers .zd-provider') && !q('.zd-proxy-group, .zd-proxy-tabs')`)
+      assert.equal(await evaluate(`q('.zd-providers, .zd-proxy-group, .zd-proxy-tabs')`), null)
     }
     assert.equal(await evaluate(`document.querySelectorAll('.zd-nav-item').length`), tabs.length)
     assert.ok(
@@ -298,6 +316,7 @@ const run = async (width, height) => {
   await until(`window.firstBlock && q('.zd-proxy-summary')`, 10)
   await evaluate(`(${recordSlides})()`)
   const summary = '.zd-proxy-summary'
+  const metrics = '[aria-label="流量与连接统计"]'
   const group = '.zd-proxy-group:nth-child(2) .zd-proxy-group-toggle'
   const provider = '.zd-provider-toggle'
   const connections = '.zd-connections-summary'
@@ -309,6 +328,18 @@ const run = async (width, height) => {
     evaluate(`q('${selector}').scrollIntoView({ block: 'center', behavior: 'instant' })`)
   const scrollTop = () => evaluate(`q('.zd-dashboard-scroll').scrollTop`)
   const checkScroll = (top) => until(`Math.abs(q('.zd-dashboard-scroll').scrollTop - ${top}) <= 1`)
+  const scrollPageToTop = async () => {
+    // A real input cancels any pending reading-position restore. A bare
+    // scrollTop write can be overwritten on the next animation frame.
+    await call('Input.dispatchMouseEvent', {
+      type: 'mouseWheel',
+      x: 6,
+      y: height / 2,
+      deltaX: 0,
+      deltaY: -10000,
+    })
+    await checkScroll(0)
+  }
   const step = async (selector, dx, destination) => {
     const from = await evaluate(
       `q('.zd-mobile-legacy-settings') ? 'section' : q('.mobile-dashboard').dataset.tab`,
@@ -316,6 +347,35 @@ const run = async (width, height) => {
     await gesture(selector, dx)
     await checkView(destination)
     await checkSlides(from === destination ? [] : [[from, destination]])
+  }
+  const switchProxyView = async (to, reduced = false) => {
+    const before = await evaluate(`[location.hash, history.length, history.state.position]`)
+    await gesture(proxyTab(to))
+    proxyView = to
+    await checkView('proxies')
+    await checkSlides([])
+    assert.deepEqual(
+      await evaluate(`[location.hash, history.length, history.state.position]`),
+      before,
+    )
+    const frames = await evaluate('proxyFrames.splice(0)')
+    if (reduced) {
+      assert.deepEqual(frames, [], 'reduced motion should switch immediately')
+      return
+    }
+    const leaving = to === 'providers' ? 0 : 1
+    assert.ok(
+      frames.some(([x]) => x < -width * 0.1 && x > -width * 0.9),
+      `missing slide to ${to}`,
+    )
+    let progress = 0
+    for (const frame of frames) {
+      const [x, y] = frame
+      assert.ok(Math.abs(y - x - width) < 1 && x <= 0 && y >= 0, `proxy view gap: ${frame}`)
+      assert.ok(Math.abs(frame[leaving]) >= progress - 0.5, `reversed slide to ${to}`)
+      progress = Math.abs(frame[leaving])
+    }
+    assert.ok(progress > width * 0.9, `unfinished slide to ${to}`)
   }
 
   // Hold the touch at two distances. The URL and tab stay put until release,
@@ -370,11 +430,9 @@ const run = async (width, height) => {
   await gesture('.modal-open [aria-label="close"]')
   await until(`!q('.modal-open')`)
   await step('.zd-traffic-chart', -110, 'dashboard')
-  await scrollTo(provider)
-  await step(provider, 110, 'dashboard')
-  await step('.zd-providers-header', -85, 'dashboard')
-  await step('.zd-provider-actions button', -90, 'dashboard')
-  await step(provider, -110, 'proxies')
+  await step(metrics, 110, 'dashboard')
+  await step(metrics, -110, 'proxies')
+  await step(proxyTab('providers'), -85, 'proxies')
   await step(summary, -110, 'connections')
   await step('.zd-mobile-search-input', -110, 'connections')
   await step('.zd-mobile-chip-scroll', -110, 'connections')
@@ -483,29 +541,57 @@ const run = async (width, height) => {
   await gesture(group, -120, 8)
   await checkView('connections')
   await checkSlides([['proxies', 'connections']])
-  await step(nav('dashboard'), 0, 'dashboard')
-  await scrollTo('.zd-mobile-search-input')
-  await step('.zd-mobile-search-input', -95, 'dashboard')
+  await step(connections, 110, 'proxies')
+  await switchProxyView('providers')
+  await step(proxyTab('groups'), 85, 'proxies')
+  await step('.zd-provider-actions button', -90, 'proxies')
+  await step('.zd-mobile-search-input', -95, 'proxies')
   await gesture('.zd-mobile-search-input')
-  await call('Input.insertText', { text: 'provider-0' })
-  await until(`document.querySelectorAll('.zd-provider').length === 1`)
+  const query = 'provider-[0-6]'
+  await call('Input.insertText', { text: query })
+  await until(`document.querySelectorAll('.zd-provider').length === 7`)
   await gesture(provider)
   await until(`q('.zd-provider-nodes .zd-proxy-node')`)
   assert.equal(await evaluate(`getComputedStyle(q('${provider}')).userSelect`), 'text')
-  await scrollTo('.zd-proxy-node-latency')
-  await step('.zd-proxy-node-latency', -90, 'dashboard')
-  await scrollTo(provider)
+  await step('.zd-proxy-node-latency', -90, 'proxies')
+  await step('.zd-proxy-node-main', -75, 'connections')
+  await step(connections, 110, 'proxies')
+  const middle = '[data-provider-key="provider-2"] .zd-provider-toggle'
+  await scrollTo(middle)
   const providerScroll = await scrollTop()
   assert.ok(providerScroll > 0)
-  await step(provider, -115, 'proxies')
-  assert.equal(await scrollTop(), 0)
-  assert.equal(await evaluate(`q('${group}').ariaExpanded`), 'false')
-
-  await step(summary, 110, 'dashboard')
+  await step(middle, 110, 'dashboard')
+  await checkScroll(0)
+  const dashboardScroll = await evaluate(`(() => {
+    const page = q('.zd-dashboard-scroll')
+    page.scrollTop = 32
+    return page.scrollTop
+  })()`)
+  if (width === 320) assert.ok(dashboardScroll > 0)
+  await step(metrics, -115, 'proxies')
   await checkScroll(providerScroll)
-  assert.equal(await evaluate(`q('.zd-mobile-search-input').value`), 'provider-0')
+  assert.equal(await evaluate(`q('.zd-mobile-search-input').value`), query)
   assert.equal(await evaluate(`q('${provider}').ariaExpanded`), 'true')
-  await step(nav('proxies'), 0, 'proxies')
+  await scrollPageToTop()
+  await switchProxyView('groups')
+  assert.equal(await evaluate(`q('${group}').ariaExpanded`), 'false')
+  await switchProxyView('providers')
+  assert.equal(await evaluate(`q('.zd-mobile-search-input').value`), query)
+  assert.equal(await evaluate(`q('${provider}').ariaExpanded`), 'true')
+  await switchProxyView('groups')
+  // Reverse before the first slide finishes. The same two panels must
+  // stay adjacent and the final selection must be the only mounted panel.
+  await gesture(proxyTab('providers'))
+  await until(`proxyFrames.some(([x]) => x < -innerWidth / 5)`, 10)
+  await gesture(proxyTab('groups'))
+  await checkView('proxies')
+  await checkSlides([])
+  const reversal = await evaluate('proxyFrames.splice(0)')
+  const turningPoint = Math.min(...reversal.map(([x]) => x))
+  assert.ok(turningPoint > -width && turningPoint < -width / 5)
+  assert.ok(reversal.at(-1)[0] > turningPoint + 1)
+  assert.ok(reversal.every(([x, y]) => Math.abs(y - x - width) < 1))
+  console.log(`${width}px: 标题点击双向过渡、提供商滑动直达首页/连接、搜索与展开及滚动恢复通过`)
   await evaluate(`q('.zd-dashboard-scroll').addEventListener('scrollend',
     () => window.scrollFinished = true, { once: true })`)
   await gesture(group, -65, -150)
@@ -613,15 +699,18 @@ const run = async (width, height) => {
   await checkSlides([['rules', 'proxies']])
   await gesture(nav('dashboard'))
   await checkView('dashboard')
-  await checkScroll(providerScroll)
-  await gesture(provider, -110)
+  await checkScroll(dashboardScroll)
+  await gesture(metrics, -110)
   await checkView('proxies')
   await checkScroll(proxyScroll)
   await checkSlides([])
+  await scrollPageToTop()
+  await switchProxyView('providers', true)
+  await switchProxyView('groups', true)
   await motion('no-preference')
   await until(`matchMedia('(prefers-reduced-motion: no-preference)').matches`)
   await step(nav('dashboard'), 0, 'dashboard')
-  await checkScroll(providerScroll)
+  await checkScroll(dashboardScroll)
   assert.deepEqual(await evaluate('errors'), [])
 
   // A fresh deep link has no Settings entry to pop. Replace the detail
