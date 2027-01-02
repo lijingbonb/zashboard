@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
-import { themeColorScheme } from '@/helper/theme'
+import { fontClassName, themeColorScheme } from '@/helper/theme'
+import { uiStyle } from '@/store/settings'
 import { X } from '@lucide/vue'
 import {
   DialogClose,
@@ -30,6 +31,7 @@ const open = defineModel<boolean>('open', { default: false })
       />
       <DialogContent
         class="zd-mobile-sheet"
+        :class="uiStyle === 'miuix' && fontClassName"
         :data-mobile-scheme="themeColorScheme"
       >
         <div

@@ -402,13 +402,14 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.mobile-dashboard {
+/* Only the standard rules page has a fixed light palette. */
+:where(html:not([data-ui-style='miuix'])) .mobile-dashboard {
   --zd-bg: #fafafa;
   --zd-canvas: none;
 }
 
 /* Keep the shared floating navigation on its own theme. */
-.mobile-dashboard :deep(.zd-dashboard-scroll) {
+:where(html:not([data-ui-style='miuix'])) .mobile-dashboard :deep(.zd-dashboard-scroll) {
   --zd-glass: #ffffff;
   --zd-glass-strong: var(--zd-glass);
   --zd-text: #09090b;
@@ -443,7 +444,7 @@ onMounted(() => {
 
 .mobile-dashboard :deep(.zd-dashboard-scroll .zd-mobile-card) {
   border-color: var(--zd-border);
-  border-radius: 8px;
+  border-radius: var(--zinc-radius);
 }
 
 .mobile-dashboard :deep(.zd-mobile-card::before) {
@@ -452,7 +453,7 @@ onMounted(() => {
 
 .zd-rules-results :deep(.zd-mobile-pill) {
   border-color: var(--zd-border);
-  border-radius: 6px;
+  border-radius: var(--zinc-control);
   color: var(--zd-primary);
   background: transparent;
 }
@@ -472,7 +473,7 @@ onMounted(() => {
   height: 36px;
   margin-block: 4px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--zinc-control);
   color: var(--zd-text);
   background: transparent;
   box-shadow: none;
@@ -518,7 +519,7 @@ onMounted(() => {
 
 .zd-rules-results :deep(.zd-rule-card-toggle .zd-mobile-switch::before) {
   border-color: var(--zd-border);
-  border-radius: 8px;
+  border-radius: var(--zinc-radius);
   background: var(--zd-border);
 }
 

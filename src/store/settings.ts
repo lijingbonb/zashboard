@@ -53,6 +53,8 @@ const migrateIPAPISettings = () => {
 
 migrateIPAPISettings()
 
+export type UiStyle = 'standard' | 'miuix'
+export const uiStyle = useStorage<UiStyle>('config/ui-style', 'standard')
 export const defaultTheme = useStorage<string>('config/default-theme', 'light')
 export const darkTheme = useStorage<string>('config/dark-theme', 'dark')
 export const autoTheme = useStorage<boolean>('config/auto-theme', true)

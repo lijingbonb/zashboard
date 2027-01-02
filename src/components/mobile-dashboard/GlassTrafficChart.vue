@@ -3,6 +3,7 @@ import type { HistoryPoint } from '@/assembly/overview'
 import { echarts, useEChart, type EChartOption } from '@/composables/use-echart'
 import { themeColorScheme } from '@/helper/theme'
 import { prettyBytesHelper } from '@/helper/utils'
+import { uiStyle } from '@/store/settings'
 import { computed, ref } from 'vue'
 import { formatAxisRate } from './format'
 
@@ -12,6 +13,23 @@ const props = defineProps<{
 }>()
 
 const chartRef = ref<HTMLElement>()
+
+// Canvas needs resolved colors. Read them only on mount or palette changes, not on traffic ticks.
+const palette = computed(() => {
+  void themeColorScheme.value
+  void uiStyle.value
+  if (!chartRef.value) return
+  const style = getComputedStyle(chartRef.value)
+  const color = (token: string) => style.getPropertyValue(token).trim()
+  return {
+    download: color('--zd-cyan'),
+    upload: color('--zd-violet'),
+    grid: color('--zd-border'),
+    surface: color('--zd-glass'),
+    text: color('--zd-text'),
+    label: color('--zd-text-2'),
+  }
+})
 
 const toSeriesData = (points: HistoryPoint[]) =>
   points
@@ -24,13 +42,10 @@ const toSeriesData = (points: HistoryPoint[]) =>
     .map((point) => point.value)
 
 const options = computed<EChartOption>(() => {
+  if (!palette.value) return {}
+  const { download: downloadColor, upload: uploadColor, grid: gridColor } = palette.value
   const downloadData = toSeriesData(props.downloadHistory)
   const uploadData = toSeriesData(props.uploadHistory)
-  // Match the mobile download and upload labels on the canvas.
-  const light = themeColorScheme.value === 'light'
-  const downloadColor = light ? '#18181b' : '#fafafa'
-  const uploadColor = light ? '#71717a' : '#a1a1aa'
-  const gridColor = light ? '#e4e4e7' : '#3f3f46'
 
   return {
     color: [downloadColor, uploadColor],
@@ -46,13 +61,13 @@ const options = computed<EChartOption>(() => {
     tooltip: {
       trigger: 'axis',
       confine: true,
-      backgroundColor: light ? '#ffffff' : '#18181b',
+      backgroundColor: palette.value.surface,
       borderColor: gridColor,
       shadowColor: 'rgba(0, 0, 0, 0.05)',
       borderWidth: 1,
       padding: [8, 10],
       textStyle: {
-        color: light ? '#09090b' : '#fafafa',
+        color: palette.value.text,
         fontSize: 11,
       },
       axisPointer: {
@@ -80,7 +95,7 @@ const options = computed<EChartOption>(() => {
       axisLine: { show: false },
       axisTick: { show: false },
       axisLabel: {
-        color: uploadColor,
+        color: palette.value.label,
         fontSize: 9,
         margin: 8,
         formatter: (value: number) => formatAxisRate(value),

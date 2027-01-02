@@ -4,13 +4,8 @@ import MobileSheet from '@/components/mobile-app/MobileSheet.vue'
 import { Button } from '@/components/ui/button'
 import { EMOJIS, FONTS } from '@/constant'
 import { themeColorScheme } from '@/helper/theme'
-import {
-  autoTheme,
-  defaultTheme,
-  emoji,
-  font,
-} from '@/store/settings'
-import { Check, ChevronRight, Monitor, MoonStar, Smile, Sun, Type } from '@lucide/vue'
+import { autoTheme, defaultTheme, emoji, font, uiStyle, type UiStyle } from '@/store/settings'
+import { Check, ChevronRight, Monitor, MoonStar, Palette, Smile, Sun, Type } from '@lucide/vue'
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui'
 import { computed, ref } from 'vue'
 
@@ -27,6 +22,12 @@ const EMOJI_LABELS: Record<string, string> = {
   [EMOJIS.NOTO_COLOR_EMOJI]: 'Noto Color Emoji',
 }
 
+const UI_STYLE_LABELS: Record<UiStyle, string> = {
+  standard: '标准',
+  miuix: 'Miuix',
+}
+
+const styleSheetOpen = ref(false)
 const fontSheetOpen = ref(false)
 const emojiSheetOpen = ref(false)
 
@@ -59,6 +60,11 @@ const handleAutoTheme = (value: boolean) => {
 const setAppearanceMode = (mode: (typeof appearanceModes)[number]['key']) => {
   if (mode !== 'auto') defaultTheme.value = mode
   handleAutoTheme(mode === 'auto')
+}
+
+const setUiStyle = (value: UiStyle) => {
+  uiStyle.value = value
+  styleSheetOpen.value = false
 }
 
 const setFont = (value: FONTS) => {
@@ -103,6 +109,28 @@ const setEmoji = (value: EMOJIS) => {
       <button
         type="button"
         class="zd-mobile-settings-row zd-mobile-settings-appearance-row"
+        @click="styleSheetOpen = true"
+      >
+        <span class="zd-mobile-row-icon">
+          <Palette
+            data-icon="inline-start"
+            aria-hidden="true"
+          />
+        </span>
+        <span class="zd-mobile-row-content">
+          <span class="zd-mobile-row-title">界面样式</span>
+          <span class="zd-mobile-row-description">{{ UI_STYLE_LABELS[uiStyle] }}</span>
+        </span>
+        <ChevronRight
+          class="zd-mobile-settings-appearance-chevron"
+          data-icon="inline-end"
+          aria-hidden="true"
+        />
+      </button>
+
+      <button
+        type="button"
+        class="zd-mobile-settings-row zd-mobile-settings-appearance-row"
         @click="fontSheetOpen = true"
       >
         <span class="zd-mobile-row-icon">
@@ -144,6 +172,31 @@ const setEmoji = (value: EMOJIS) => {
         />
       </button>
     </div>
+
+    <MobileSheet
+      v-model:open="styleSheetOpen"
+      title="界面样式"
+      description="选择手机界面的样式，浅色和深色设置保持不变。"
+    >
+      <div class="zd-mobile-settings-option-list">
+        <Button
+          v-for="(label, value) in UI_STYLE_LABELS"
+          :key="value"
+          type="button"
+          class="zd-mobile-settings-option-row justify-between rounded-none"
+          :variant="uiStyle === value ? 'secondary' : 'ghost'"
+          :aria-pressed="uiStyle === value"
+          @click="setUiStyle(value)"
+        >
+          <span>{{ label }}</span>
+          <Check
+            :class="{ invisible: uiStyle !== value }"
+            data-icon="inline-end"
+            aria-hidden="true"
+          />
+        </Button>
+      </div>
+    </MobileSheet>
 
     <MobileSheet
       v-model:open="fontSheetOpen"

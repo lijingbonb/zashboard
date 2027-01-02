@@ -1,0 +1,214 @@
+/* The mobile shell and the two portalled MobileSheet surfaces share this scope. */
+:root[data-ui-style='miuix'] [data-mobile-scheme] {
+  --zinc-background: #f7f7f7;
+  --zinc-card: #fff;
+  --zinc-foreground: #171717;
+  --zinc-muted: #efefef;
+  --zinc-muted-foreground: #666;
+  --zinc-border: #dedede;
+  --zinc-primary: #3482ff;
+  --zinc-primary-foreground: #fff;
+  --zinc-destructive: #d63242;
+  --zinc-radius: 16px;
+  --zinc-control: 16px;
+  --zinc-shadow: none;
+
+  --zd-text-3: #747474;
+  --zd-selected-text: #165fcc;
+  --zd-violet: #7957d8;
+  --zd-success: #13804e;
+  --zd-warning: #a85b00;
+  --zd-switch: #d2d2d2;
+  --zd-overlay: rgb(0 0 0 / 32%);
+  --zd-nav: color-mix(in srgb, var(--zd-solid) 88%, transparent);
+  --zd-nav-border: transparent;
+  --zd-nav-shadow: 0 3px 16px rgb(0 0 0 / 8%);
+  --zd-divider: color-mix(in srgb, var(--zd-text) 9%, transparent);
+  --zd-field: var(--zd-muted);
+  --zd-selected: color-mix(in srgb, var(--zd-primary) 14%, var(--zd-solid));
+  --zd-selected-border: transparent;
+  --zd-ring: var(--zd-primary);
+  --zd-proxy-latency-good: var(--zd-success);
+  --zd-proxy-latency-high: var(--zd-danger);
+  --color-error-content: #fff;
+  --color-low-latency: var(--zd-success);
+  --color-medium-latency: var(--zd-warning);
+  --color-high-latency: var(--zd-danger);
+
+  &[data-mobile-scheme='dark'] {
+    --zinc-background: #000;
+    --zinc-card: #242424;
+    --zinc-foreground: #f5f5f5;
+    --zinc-muted: #343434;
+    --zinc-muted-foreground: #bbb;
+    --zinc-border: #484848;
+    --zinc-primary: #277af7;
+    --zinc-destructive: #ff747d;
+    --zd-text-3: #aaa;
+    --zd-selected-text: #82b5ff;
+    --zd-violet: #b19aff;
+    --zd-success: #54d995;
+    --zd-warning: #ffb451;
+    --zd-switch: #565656;
+    --zd-overlay: rgb(0 0 0 / 54%);
+    --zd-nav-shadow: 0 3px 16px rgb(0 0 0 / 20%);
+  }
+
+  /* Keep existing border widths, including the virtual rows' measured boxes. */
+  & .zd-dashboard-scroll .zd-mobile-card,
+  & :is(.zd-glass, .zd-mobile-card, .zd-mobile-alert, .zd-mobile-detail-list),
+  & :is(.modal-box, .floating-menu-panel, .border-base-border.shadow-lg, .settings-grid),
+  & :is(.zd-mobile-settings-option-list, .zd-mobile-settings-backend-option),
+  & :is(.zd-mobile-settings-port-chips, .zd-mobile-settings-port-field),
+  & .zd-mobile-settings-dns-answer,
+  & :is(.zd-mobile-settings-confirm-message, .zd-mobile-proxy-setting, .zd-node-name-full),
+  & :is(.zd-connection-detail-hero, .zd-connection-raw),
+  & :is(.zd-log-row, .zd-log-tree-row, .zd-log-policy),
+  & :is(.zd-log-detail-hero, .zd-log-detail-list, .zd-log-detail-raw),
+  & :is(.zd-proxy-node, .zd-proxy-summary-stat, .zd-proxy-group-icon),
+  & :is(.zd-proxy-group-empty, .zd-proxy-group-notice),
+  & :is(.zd-core-logo, .zd-mini-badge, .zd-mobile-row-icon, .zd-mobile-empty-icon),
+  &.zd-mobile-sheet {
+    border-color: transparent;
+  }
+
+  & :is(.zd-mobile-empty-icon, .zd-mobile-row-icon, .zd-speed-icon, .zd-mini-badge) {
+    background: color-mix(in srgb, currentColor 10%, var(--zd-solid));
+  }
+
+  /* Only round the visible indicator; keep the transparent nav buttons' hit areas. */
+  & .zd-bottom-nav {
+    --zinc-control: 6px;
+  }
+
+  & :is(.zd-nav-indicator, .zd-mobile-settings-option-row[aria-pressed='true']) {
+    color: var(--zd-selected-text);
+    background: var(--zd-selected);
+    box-shadow: none;
+  }
+
+  &.zd-mobile-sheet {
+    border-radius: 24px 24px 0 0;
+  }
+
+  & .zd-mobile-sheet-handle {
+    background: var(--zd-switch);
+  }
+
+  /* Buttons, fields and segmented controls, including the existing settings forms. */
+  & :is(.btn, [data-slot='button']:not(.zd-metric-button)) {
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  & .btn:not(.btn-ghost, .btn-primary, .btn-neutral, .btn-error, .btn-active, .btn-link),
+  & [data-slot='button'].border-base-border {
+    background-color: var(--zd-muted);
+  }
+
+  & .zd-mobile-page-header [data-slot='button'].border-base-border {
+    background-color: var(--zd-solid);
+  }
+
+  & :is(.btn, [data-slot='button']):enabled:active {
+    filter: brightness(0.92);
+  }
+
+  & :is(.input, .select, .textarea, .zd-mobile-input, .zd-mobile-search) {
+    border-color: transparent;
+    caret-color: var(--zd-primary);
+  }
+
+  & .zd-mobile-search {
+    border-radius: 999px;
+    background-color: var(--zd-muted);
+  }
+
+  & :is(.input, .select, .textarea, .zd-mobile-input, .zd-mobile-search):focus-within,
+  & :is(button, a, [role='button'], [role='tab']):focus-visible,
+  & :is(.toggle, .checkbox, .radio, .range):focus-visible {
+    outline: 2px solid var(--zd-ring);
+    box-shadow: none;
+  }
+
+  & :is(.input-error, .select-error, .textarea-error, .zd-mobile-input[aria-invalid='true']) {
+    border-color: var(--zd-danger);
+  }
+
+  & :is(.zd-mobile-chip-scroll, .zd-mobile-chip),
+  & :is(.zd-mobile-toggle-group, .zd-mobile-toggle-group > button),
+  & .nav-menu[role='tablist'] :is(.nav-indicator, .nav-item),
+  & .nav-menu[role='tablist'] {
+    border-radius: 999px;
+  }
+
+  & .zd-mobile-chip.is-active,
+  & .zd-mobile-toggle-group > button[data-state='on'],
+  & .nav-menu[role='tablist'] .nav-item[aria-selected='true'] {
+    color: var(--zd-selected-text);
+  }
+
+  /* Rule switches paint a smaller track inside a separate touch target. */
+  & :is(.toggle, .zd-mobile-switch),
+  & .zd-rule-card-toggle .zd-mobile-switch::before {
+    border-color: transparent;
+  }
+
+  & .zd-rule-card-toggle .zd-mobile-switch[data-state='unchecked']::before {
+    background: var(--zd-switch);
+  }
+
+  & .toggle::before,
+  & .zd-mobile-switch-thumb {
+    background: #fff;
+  }
+
+  /* Preserve the status cues without outlining each chip or log entry. */
+  & .zd-proxy-group-latency {
+    border-color: transparent;
+    border-radius: 999px;
+  }
+
+  & :is(.zd-mobile-badge[data-variant='outline'], .zd-mobile-pill:not([data-variant])) {
+    border-color: transparent;
+    border-radius: 999px;
+    color: var(--zd-selected-text);
+    background: color-mix(in srgb, currentColor 10%, var(--zd-solid));
+  }
+
+  & :is(.zd-mobile-pill, .zd-mobile-badge)[data-tone='good'] {
+    color: var(--zd-success);
+  }
+
+  & .zd-mobile-pill[data-tone='medium'] {
+    color: var(--zd-warning);
+  }
+
+  & .zd-mobile-pill[data-tone='high'] {
+    color: var(--zd-danger);
+  }
+
+  & .zd-mobile-pill[data-tone='violet'] {
+    color: var(--zd-violet);
+  }
+
+  & .zd-proxy-node:not(.is-current) {
+    background: var(--zd-muted);
+  }
+
+  & .zd-proxy-node.is-current .zd-proxy-node-name,
+  & .zd-connection-arrow,
+  & .zd-rules-results .zd-rule-strip .zd-rule-update {
+    color: var(--zd-selected-text);
+  }
+
+  & .zd-log-tree-row.is-process-start {
+    border-top-left-radius: var(--zinc-radius);
+    border-top-right-radius: var(--zinc-radius);
+  }
+
+  & .zd-log-tree-row.is-process-end {
+    border-bottom-right-radius: var(--zinc-radius);
+    border-bottom-left-radius: var(--zinc-radius);
+  }
+}
