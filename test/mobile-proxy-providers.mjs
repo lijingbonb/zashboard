@@ -100,7 +100,8 @@ const open = async (backend, type, width, style, scheme, showOverview = true) =>
   const openGroups = async () => {
     await click('.zd-nav-item:nth-of-type(2)')
     await until(`location.hash === '#/mobile-proxies' && q('.zd-proxy-group') &&
-      !q('.zd-proxies-refresh').disabled && !q('.zd-mobile-page-enter-active')`)
+      !q('.zd-proxies-refresh').disabled &&
+      !q('.zd-mobile-page-enter-active, .zd-mobile-page-leave-active')`)
     assert.equal(await evaluate(`q('.zd-proxy-tabs, .zd-providers, .zd-provider-tools')`), null)
     assert.equal(await evaluate(`q('.zd-mobile-page-title').textContent.trim()`), '代理')
     await checkWidth('.zd-mobile-page-header, .zd-mobile-page-title')

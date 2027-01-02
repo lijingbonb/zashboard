@@ -71,9 +71,11 @@ const run = async (width, height) => {
     await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     await onTab(i)
   }
-  const swipe = async (dx, y = 44, dy = 0) => {
-    // The backend connection toast can temporarily cover the page header.
-    const x = (width - dx) / 2
+  const swipe = async (dx, y, dy = 0) => {
+    // Start in the title area, clear of the dashboard's backend button and
+    // the proxy actions. Keep longer drags centered inside the scroll strips.
+    const x = y === undefined ? width / 2 : (width - dx) / 2
+    y ??= 44
     await until(`document.elementFromPoint(${x}, ${y})?.closest('.zd-dashboard-scroll')`)
     for (let i = 0; i <= 8; i++) {
       await call('Input.dispatchTouchEvent', {
@@ -109,11 +111,11 @@ const run = async (width, height) => {
 
   const checkHeader = async (route) => {
     const label = `${width}px ${route} 顶栏`
-    const selector = '.zd-mobile-page-actions button'
+    const selector = '.zd-mobile-page-actions .zd-mobile-page-refresh'
     await until(`document.querySelector('.zd-mobile-page-actions .zd-mobile-pill') &&
       getComputedStyle(document.querySelector('.zd-mobile-page-header').closest('.zd-reveal')).opacity === '1' &&
       !document.querySelector('${selector}:disabled')`)
-    const { common, refresh, badge, dot, muted } = await evaluate(`(() => {
+    const { common, refresh, badge, dot } = await evaluate(`(() => {
       const header = document.querySelector('.zd-mobile-page-header')
       const find = name => header.querySelector('.zd-mobile-' + name)
       const style = getComputedStyle
@@ -129,7 +131,7 @@ const run = async (width, height) => {
       const actions = find('page-actions')
       const pill = actions.querySelector('.zd-mobile-pill')
       const p = style(pill)
-      const button = actions.querySelector('button')
+      const button = actions.querySelector('.zd-mobile-page-refresh')
       let refresh = null
       if (button) {
         const b = style(button)
@@ -140,7 +142,9 @@ const run = async (width, height) => {
           size: size(button), margin: b.margin, radius: b.borderRadius, border: b.borderWidth,
           shadow: b.boxShadow, background: b.backgroundColor, text: b.color === color('text'),
           icon: size(button.querySelector('svg')),
-          hit44: [-21.5, 21.5].every(d => hit(d, 0) && hit(0, d)),
+          // The ghost button has a 1px transparent border; the pseudo-element
+          // extends its hit area to the outer edges of the 42px action slot.
+          hitSlot: [-20.5, 20.5].every(d => hit(d, 0) && hit(0, d)),
         }
       }
       return {
@@ -155,13 +159,11 @@ const run = async (width, height) => {
             font: [p.fontSize, p.fontWeight], shadow: p.boxShadow, background: p.backgroundColor,
           },
           pillTop: Math.round(pill.getBoundingClientRect().top - header.getBoundingClientRect().top),
-          // The 44px hit area extends 1px past the 42px refresh footprint.
           fits: actions.getBoundingClientRect().right <= header.getBoundingClientRect().right &&
             find('page-heading').getBoundingClientRect().right <= actions.getBoundingClientRect().left - 12 &&
-            pill.scrollWidth <= pill.clientWidth && header.scrollWidth <= header.clientWidth + (button ? 1 : 0),
+            pill.scrollWidth <= pill.clientWidth && header.scrollWidth <= header.clientWidth,
         },
         refresh, badge: pill.textContent.trim(), dot: !!pill.querySelector('.zd-live-dot.is-live'),
-        muted: color('muted'),
       }
     })()`)
     const transparent = 'rgba(0, 0, 0, 0)'
@@ -170,19 +172,19 @@ const run = async (width, height) => {
       {
         gaps: ['12px', '12px', '8px'],
         mark: [40, 40, '0px', '8px', 'none'],
-        markIcon: [19, 19],
+        markIcon: [20, 20],
         title: ['20px', '26px', '1px'],
         subtitle: ['11.5px', '17px', '2px'],
         pill: {
-          height: 24,
-          minHeight: '24px',
-          padding: '0px 8px',
-          border: ['1px', 'solid', true, '6px'],
-          font: ['10.5px', '550'],
+          height: 20,
+          minHeight: '20px',
+          padding: '1px 8px',
+          border: ['1px', 'solid', true, '999px'],
+          font: ['12px', '500'],
           shadow: 'none',
           background: transparent,
         },
-        pillTop: 9,
+        pillTop: 11,
         fits: true,
       },
       label,
@@ -200,12 +202,12 @@ const run = async (width, height) => {
         size: [36, 36],
         margin: '3px',
         radius: '6px',
-        border: '0px',
+        border: '1px',
         shadow: 'none',
         background: transparent,
         text: true,
         icon: [16, 16],
-        hit44: true,
+        hitSlot: true,
       },
       label,
     )
@@ -216,9 +218,8 @@ const run = async (width, height) => {
     const mouse = { ...point, button: 'left', clickCount: 1 }
     await call('Input.dispatchMouseEvent', { ...mouse, type: 'mousePressed' })
     try {
-      await until(
-        `getComputedStyle(document.querySelector('${selector}')).backgroundColor === '${muted}'`,
-      )
+      await until(`document.querySelector('${selector}').matches(':active') &&
+        getComputedStyle(document.querySelector('${selector}')).backgroundColor !== '${transparent}'`)
     } finally {
       await call('Input.dispatchMouseEvent', { ...mouse, type: 'mouseReleased' })
     }

@@ -28,6 +28,7 @@ import {
   type ReadingList,
 } from '@/composables/use-mobile-reading'
 import { useMobileLogPersistence } from '@/composables/use-mobile-log-persistence'
+import { MOBILE_ROUTES } from '@/composables/use-mobile-tab-navigation'
 import { LOG_LEVEL } from '@/constant'
 import { getRequestErrorMessage } from '@/helper/request-error'
 import type { LogWithSeq } from '@/types'
@@ -43,6 +44,7 @@ import {
 } from '@lucide/vue'
 import dayjs from 'dayjs'
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
+import { useRouter } from 'vue-router'
 
 type LogView = 'raw' | 'process'
 type LogItem = LogWithSeq | LogProcessGroup
@@ -65,12 +67,15 @@ const LEVEL_LABELS: Record<string, string> = {
 
 const logsReading = useMobileReadingState().logs
 const logLevelSyncError = ref('')
+const router = useRouter()
+const viewingLogs = computed(() => router.currentRoute.value.path === MOBILE_ROUTES.logs)
 
 const syncCoreLogLevel = async () => {
   logLevelSyncError.value = ''
 
   try {
     await fetchConfigs()
+    if (!viewingLogs.value) return
 
     const coreLogLevel = configs.value['log-level']?.toLowerCase()
     if (coreLogLevel !== LOG_LEVEL.Silent || logLevel.value === LOG_LEVEL.Silent) return
@@ -354,8 +359,16 @@ onMounted(() => {
     null
   page?.addEventListener('scroll', handleScroll, { passive: true })
   handleScroll()
-  void syncCoreLogLevel()
 })
+
+// Mounting a swipe preview must not change the backend's log level.
+watch(
+  viewingLogs,
+  (active) => {
+    if (active) void syncCoreLogLevel()
+  },
+  { immediate: true },
+)
 
 onUnmounted(() => {
   stopPinning()

@@ -40,6 +40,7 @@ const createState = () => ({
     position: createReadingPosition(),
   },
   rules: { query: ref(''), expanded: keys(), position: createReadingPosition() },
+  settings: { position: createReadingPosition() },
   proxies: {
     expandedGroup: ref<string | null>(null),
     // Reserved for the node grid inside the expanded group panel; not wired yet.

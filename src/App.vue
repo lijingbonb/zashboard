@@ -4,12 +4,14 @@ import { nextTick, onMounted, ref, type Ref, watch } from 'vue'
 import { RouterView } from 'vue-router'
 import BackendConnectionError from './components/common/BackendConnectionError.vue'
 import BackendSwitchToast from './components/common/BackendSwitchToast.vue'
+import MobileBottomNav from './components/mobile-dashboard/MobileBottomNav.vue'
 import BackendManager from './components/settings/backend/BackendManager.vue'
 import DaeConfigModal from './components/settings/backend/DaeConfigModal.vue'
 import UpdateConfigModal from './components/settings/backend/UpdateConfigModal.vue'
 import UpgradeCoreModal from './components/settings/backend/UpgradeCoreModal.vue'
 import { useAppearanceVars } from './composables/use-appearance-vars'
-import { MOBILE_ROUTES } from './composables/use-mobile-tab-navigation'
+import { useMobilePageSlide } from './composables/use-mobile-page-slide'
+import { useMobileTabNavigation } from './composables/use-mobile-tab-navigation'
 import { useOverscrollLock } from './composables/use-overscroll-lock'
 import { useThemeColor } from './composables/use-theme-color'
 import {
@@ -29,18 +31,13 @@ import { initNotification } from './helper/notification'
 import { fontClassName, themeColorScheme } from './helper/theme'
 import { getBackendFromUrl } from './helper/utils'
 import { theme, uiStyle } from './store/settings'
-import { activeUuid, backendList, setActiveBackend } from './store/setup'
+import { backendList, setActiveBackend } from './store/setup'
 import type { Backend } from './types'
 
 const app = ref<HTMLElement>()
 const toast = ref<HTMLElement>()
-const readingPages = new Set<string>([
-  MOBILE_ROUTES.dashboard,
-  MOBILE_ROUTES.logs,
-  MOBILE_ROUTES.connections,
-  MOBILE_ROUTES.rules,
-  MOBILE_ROUTES.proxies,
-])
+const navigate = useMobileTabNavigation()
+const { track, pages, slide, settling, targetPage } = useMobilePageSlide()
 
 initNotification(toast as Ref<HTMLElement>)
 
@@ -121,17 +118,32 @@ useAppearanceVars()
       aria-hidden="true"
       class="status-bar-tint"
     />
-    <RouterView v-slot="{ Component, route }">
-      <Transition
-        name="zd-mobile-page"
-        mode="out-in"
+    <div
+      class="zd-mobile-viewport"
+      :data-slide="slide"
+      :data-settling="settling"
+    >
+      <div
+        ref="track"
+        class="zd-mobile-track"
       >
-        <component
-          :is="Component"
-          :key="readingPages.has(route.path) ? `${route.path}:${activeUuid}` : route.path"
+        <RouterView
+          v-for="(page, index) in pages"
+          :key="page.key"
+          :route="page.route"
+          :class="{
+            'zd-mobile-page-leave-active': slide && index === 0,
+            'zd-mobile-page-enter-active': index === 1,
+          }"
+          :inert="!!slide && (settling === 'commit' ? index === 0 : index === 1)"
         />
-      </Transition>
-    </RouterView>
+      </div>
+      <MobileBottomNav
+        v-if="targetPage.tab"
+        :active="targetPage.tab"
+        @navigate="navigate"
+      />
+    </div>
     <BackendSwitchToast />
     <BackendConnectionError />
     <BackendManager />

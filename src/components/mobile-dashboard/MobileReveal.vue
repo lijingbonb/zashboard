@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { skipMobileRevealKey } from '@/composables/use-mobile-tab-navigation'
 import { usePreferredReducedMotion } from '@vueuse/core'
 import { motion } from 'motion-v'
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
 
 const props = withDefaults(
   defineProps<{
@@ -13,30 +14,32 @@ const props = withDefaults(
   },
 )
 
+const sliding = inject(skipMobileRevealKey, null)
+// Decide once at mount so finishing a slide never starts a second entrance.
+const skipEntrance = sliding?.value
 const reducedMotion = usePreferredReducedMotion()
-const shouldReduceMotion = computed(() => reducedMotion.value === 'reduce')
+const reduce = computed(() => reducedMotion.value === 'reduce')
 
-const initial = computed(() => (shouldReduceMotion.value ? false : { opacity: 0, y: 14 }))
-
-const animate = computed(() => (shouldReduceMotion.value ? undefined : { opacity: 1, y: 0 }))
-
-const transition = computed(() =>
-  shouldReduceMotion.value
-    ? { duration: 0 }
-    : {
-        duration: 0.42,
-        delay: props.index * 0.045,
-        ease: 'easeOut',
-      },
-)
+// A swipe can start during the first reveal. Pin its final styles without
+// replacing the wrapper or restarting the entrance after a cancelled swipe.
+const interrupted = computed<boolean>((previous) => previous || !!sliding?.value)
 </script>
 
 <template>
-  <motion.div
+  <div
+    v-if="skipEntrance"
     :class="['zd-reveal', props.class]"
-    :initial="initial"
-    :animate="animate"
-    :transition="transition"
+  >
+    <slot />
+  </div>
+  <motion.div
+    v-else
+    :class="['zd-reveal', props.class, { 'transform-none! opacity-100!': interrupted }]"
+    :initial="reduce ? false : { opacity: 0, y: 14 }"
+    :animate="{ opacity: 1, y: 0 }"
+    :transition="
+      reduce ? { duration: 0 } : { duration: 0.42, delay: index * 0.045, ease: 'easeOut' }
+    "
   >
     <slot />
   </motion.div>

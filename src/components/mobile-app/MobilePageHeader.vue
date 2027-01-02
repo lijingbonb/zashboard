@@ -16,9 +16,12 @@ const props = defineProps<{
 const router = useRouter()
 
 const goBack = () => {
-  if (props.backTo) {
-    router.push(props.backTo)
-    return
+  const previous = router.options.history.state?.back
+  const { backTo } = props
+  // Pop the original parent entry, including its query. A deep link or a
+  // shortcut from another tab needs the parent in place of the detail.
+  if (backTo && (typeof previous !== 'string' || router.resolve(previous).path !== backTo)) {
+    return router.replace(backTo)
   }
   router.back()
 }

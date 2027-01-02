@@ -1,5 +1,5 @@
 <template>
-  <MobileAppPage :show-nav="false">
+  <MobileAppPage>
     <MobileCard
       as="div"
       heading="h1"

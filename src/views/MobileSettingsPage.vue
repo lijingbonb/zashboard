@@ -7,11 +7,21 @@ import MobileSettingsBackendCard from '@/components/mobile-settings/MobileSettin
 import MobileSettingsCoreCard from '@/components/mobile-settings/MobileSettingsCoreCard.vue'
 import MobileSettingsDnsCard from '@/components/mobile-settings/MobileSettingsDnsCard.vue'
 import MobileSettingsMoreCard from '@/components/mobile-settings/MobileSettingsMoreCard.vue'
+import { useMobileReadingPosition, useMobileReadingState } from '@/composables/use-mobile-reading'
 import { Settings2 } from '@lucide/vue'
+import { useTemplateRef } from 'vue'
+
+const readingPage = useTemplateRef<{ scroller: HTMLElement | null }>('readingPage')
+useMobileReadingPosition(useMobileReadingState().settings.position, {
+  root: () => readingPage.value?.scroller ?? null,
+  lists: () => [],
+  ready: () => true,
+})
 </script>
 
 <template>
   <MobileAppPage
+    ref="readingPage"
     active="settings"
     class="zd-settings-page"
   >
