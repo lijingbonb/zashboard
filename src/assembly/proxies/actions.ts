@@ -4,7 +4,7 @@ import { GLOBAL, IPV6_TEST_URL, NOT_CONNECTED, PROXY_TYPE } from '@/constant'
 import { notifyRequestError } from '@/helper/request-error'
 import { automaticDisconnection, iconReflectList, IPv6test } from '@/store/settings'
 
-import type { Proxy } from '@/types'
+import type { Proxy, ProxyProvider } from '@/types'
 import { last } from 'lodash'
 import { initSmartWeights } from './smart'
 import {
@@ -119,5 +119,10 @@ export const handlerProxySelect = async (proxyGroupName: string, proxyName: stri
     notifyRequestError(e)
   }
 }
+
+export const updateProxyProvider = (provider: ProxyProvider) =>
+  driver().proxies.updateProvider(provider)
+
+export const proxyProviderHealthCheck = (name: string) => driver().proxies.healthCheckProvider(name)
 
 export const flushSmartGroupWeights = () => driver().proxies.flushSmartWeights()

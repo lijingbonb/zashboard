@@ -458,19 +458,39 @@ export const createMockServer = async ({
       rollLatencies()
       return json(res, { proxies })
     }
-    if (pathname === '/providers/proxies') return json(res, { providers })
+    if (pathname === '/providers/proxies') {
+      if (control.providersFailed) {
+        res.writeHead(503, CORS)
+        return res.end()
+      }
+      return json(res, { providers })
+    }
+    const providerRequest = pathname.match(
+      /^\/providers\/proxies\/([^/]+)(?:\/(?:([^/]+)\/)?healthcheck)?$/,
+    )
+    if (providerRequest) {
+      const provider = providers[decodeURIComponent(providerRequest[1])]
+      if (provider && req.method === 'PUT') {
+        provider.updatedAt = new Date().toISOString()
+        return json(res, {})
+      }
+      if (provider && req.method === 'GET' && pathname.endsWith('/healthcheck')) {
+        const nodeName = providerRequest[2] && decodeURIComponent(providerRequest[2])
+        for (const node of provider.proxies) {
+          if (!nodeName || node.name === nodeName) {
+            node.history = [{ time: new Date().toISOString(), delay: control.latencyValue }]
+          }
+        }
+        return setTimeout(() => json(res, { delay: control.latencyValue }), control.latencyDelayMs)
+      }
+    }
     if (pathname === '/providers/rules') return json(res, { providers: ruleProviders })
     if (pathname === '/rules') return json(res, { rules })
 
     // 单节点测速会更新内核里的 history,随后页面重新 GET /proxies 才能看到排序变化。
     // mock 也保留这个语义,否则只能测到请求成功,覆盖不到「测速后重排」这条真实链路。
-    const testedProxyName = (() => {
-      const proxyMatch = pathname.match(/^\/proxies\/([^/]+)\/delay$/)
-      if (proxyMatch) return decodeURIComponent(proxyMatch[1])
-
-      const providerMatch = pathname.match(/^\/providers\/proxies\/[^/]+\/([^/]+)\/healthcheck$/)
-      return providerMatch ? decodeURIComponent(providerMatch[1]) : ''
-    })()
+    const proxyMatch = pathname.match(/^\/proxies\/([^/]+)\/delay$/)
+    const testedProxyName = proxyMatch && decodeURIComponent(proxyMatch[1])
 
     if (testedProxyName && proxies[testedProxyName]) {
       proxies[testedProxyName].history = [
@@ -630,6 +650,7 @@ export const createMockServer = async ({
 
   return {
     ...fixtureData,
+    server,
     url: `http://127.0.0.1:${actualPort}`,
     port: actualPort,
     close: () =>

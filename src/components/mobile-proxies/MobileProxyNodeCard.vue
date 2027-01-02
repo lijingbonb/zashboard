@@ -2,6 +2,7 @@
 import ProxyIcon from '@/components/proxies/ProxyIcon.vue'
 import { proxyGroupList, proxyMap, getLatencyByName } from '@/assembly/proxies'
 import { lowLatency, mediumLatency } from '@/store/settings'
+import type { Proxy } from '@/types'
 import { Eye, Layers3, Zap } from '@lucide/vue'
 import { computed } from 'vue'
 import { latencyTone, proxyTypeLabel } from './format'
@@ -9,7 +10,9 @@ import { latencyTone, proxyTypeLabel } from './format'
 const props = withDefaults(
   defineProps<{
     name: string
-    groupName: string
+    groupName?: string
+    providerNode?: Proxy
+    providerLatency?: number
     active?: boolean
     selectable?: boolean
     selecting?: boolean
@@ -35,9 +38,12 @@ const emit = defineEmits<{
   viewName: []
 }>()
 
-const proxy = computed(() => proxyMap.value[props.name])
-const isGroup = computed(() => proxyGroupList.value.includes(props.name))
-const latency = computed(() => getLatencyByName(props.name, props.groupName))
+const proxy = computed(() => props.providerNode ?? proxyMap.value[props.name])
+const viewOnly = computed(() => !props.groupName)
+const isGroup = computed(() => !viewOnly.value && proxyGroupList.value.includes(props.name))
+const latency = computed(
+  () => props.providerLatency ?? getLatencyByName(props.name, props.groupName),
+)
 const tone = computed(() => latencyTone(latency.value, lowLatency.value, mediumLatency.value))
 
 const typeLabel = computed(() => proxyTypeLabel(proxy.value?.type))
@@ -56,6 +62,7 @@ const latencyDisabled = computed(
 )
 
 const handleSelect = () => {
+  if (viewOnly.value) return emit('viewName')
   if (!props.selectable || props.selecting || props.selectionBusy || props.active) return
   emit('select')
 }
@@ -81,8 +88,8 @@ const latencyLabel = computed(() => {
       type="button"
       class="zd-proxy-node-main"
       :disabled="selectionDisabled"
-      :aria-pressed="active"
-      :aria-label="active ? `${name}，当前节点` : `切换到 ${name}`"
+      :aria-pressed="viewOnly ? undefined : active"
+      :aria-label="viewOnly ? `查看节点 ${name}` : active ? `${name}，当前节点` : `切换到 ${name}`"
       @click="handleSelect"
     >
       <span class="zd-proxy-node-heading">

@@ -36,6 +36,9 @@ const createState = () => ({
   },
   rules: { query: ref(''), expanded: keys(), position: createReadingPosition() },
   proxies: {
+    view: ref<'groups' | 'providers'>('groups'),
+    providerQuery: ref(''),
+    expandedProviders: keys(),
     expandedGroup: ref<string | null>(null),
     // Reserved for the node grid inside the expanded group panel; not wired yet.
     nodes: createReadingPosition(),

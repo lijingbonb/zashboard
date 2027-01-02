@@ -50,7 +50,7 @@ const goBack = () => {
           {{ eyebrow || 'Mobile Console' }}
         </p>
         <h1 class="zd-mobile-page-title">
-          {{ title }}
+          <slot name="title">{{ title }}</slot>
         </h1>
         <p
           v-if="subtitle"

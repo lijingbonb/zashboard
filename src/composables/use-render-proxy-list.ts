@@ -9,9 +9,11 @@ import {
 } from '@/store/settings'
 import { computed, type ComputedRef } from 'vue'
 
-export function useRenderProxyList(proxies: ComputedRef<string[]>, groupName?: string) {
-  const latencyMap = latencyMapOf(groupName)
-
+export function useRenderProxyList(
+  proxies: ComputedRef<string[]>,
+  groupName?: string,
+  latencyMap = latencyMapOf(groupName),
+) {
   const renderProxies = computed(() => {
     const filtered = filterProxies(proxies.value, groupName, latencyMap.value)
 
@@ -42,8 +44,11 @@ const filterProxies = (
   let result = proxies
 
   if (hideUnavailableProxies.value) {
+    // Only group lists can contain subgroups. A provider node may share a group's name.
     result = result.filter(
-      (name) => isProxyGroup(name) || (latencyMap.get(name) ?? NOT_CONNECTED) > NOT_CONNECTED,
+      (name) =>
+        (groupName && isProxyGroup(name)) ||
+        (latencyMap.get(name) ?? NOT_CONNECTED) > NOT_CONNECTED,
     )
   }
 
@@ -72,7 +77,7 @@ const sortProxies = (proxies: string[], groupName: string | undefined, latencyMa
   const groups: string[] = []
   const nodes: string[] = []
   proxies.forEach((proxy) => {
-    ;(isProxyGroup(proxy) ? groups : nodes).push(proxy)
+    ;(groupName && isProxyGroup(proxy) ? groups : nodes).push(proxy)
   })
 
   const sortFunc = getSortFunc(proxySortType.value, latencyMap)

@@ -139,6 +139,9 @@ export const fetchDaeProvidersAPI = (params?: { limit?: number; cursor?: string 
 export const fetchDaeProviderAPI = (providerId: string) =>
   get<DaeProvider>(`/providers/${seg(providerId)}`)
 
+export const refreshDaeProviderAPI = (providerId: string) =>
+  settled(post<DaeOperationAccepted>(`/providers/${seg(providerId)}/refresh`))
+
 export const fetchDaeRulesAPI = () => get<DaeRuleList>('/rules')
 
 export const fetchDaeConnectionsAPI = (params?: { type?: 'tcp' | 'udp' | 'all'; limit?: number }) =>

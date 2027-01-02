@@ -176,8 +176,9 @@ export const hasSmartGroup = computed(() => {
 
 const untestableProxyTypes = new Set([PROXY_TYPE.Reject, PROXY_TYPE.RejectDrop, PROXY_TYPE.Block])
 
-export const isLatencyTestable = (name: string) => {
-  const type = proxyMap.value[name]?.type.toLowerCase() as PROXY_TYPE | undefined
+export const isLatencyTestable = (node: string | Proxy) => {
+  const proxy = typeof node === 'string' ? proxyMap.value[node] : node
+  const type = proxy?.type.toLowerCase() as PROXY_TYPE | undefined
 
   return !type || !untestableProxyTypes.has(type)
 }

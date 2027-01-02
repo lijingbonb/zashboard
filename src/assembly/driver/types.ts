@@ -113,6 +113,8 @@ export interface ProxiesDriver {
   testNode(name: string, url: string, timeout: number): Promise<number>
   testProviderNode(provider: string, name: string, url: string, timeout: number): Promise<number>
   testGroup(group: string, url: string, timeout: number): Promise<Record<string, number>>
+  updateProvider(provider: ProxyProvider): Promise<void>
+  healthCheckProvider(name: string): Promise<void>
   fetchSmartWeights(): Promise<Record<string, NodeRank[]>>
   flushSmartWeights(): Promise<void>
 }

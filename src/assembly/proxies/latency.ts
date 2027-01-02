@@ -31,6 +31,10 @@ const testNodeLatency = (proxyName: string, url: string, timeout: number) => {
   return driver().proxies.testNode(proxyName, url, timeout)
 }
 
+// Different subscriptions can contain identically named nodes.
+export const testProxyProviderNode = (provider: string, node: string) =>
+  driver().proxies.testProviderNode(provider, node, getTestUrl(provider), speedtestTimeout.value)
+
 const latencyTestForSingle = async (proxyName: string, url: string, timeout: number) => {
   const now = getNowProxyNodeName(proxyName)
 

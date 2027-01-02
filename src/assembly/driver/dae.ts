@@ -15,6 +15,7 @@ import {
   flushDaeDnsCacheAPI,
   probeDaeChannel,
   queryDaeDnsAPI,
+  refreshDaeProviderAPI,
   selectDaeGroupMemberAPI,
   startDaeReloadAPI,
   updateDaeGeoDataAPI,
@@ -723,6 +724,11 @@ export const daeDriver: Driver = {
     testNode: (name, url) => testNode(name, url),
     testProviderNode: (_provider, name, url) => testNode(name, url),
     testGroup: (group, url) => testGroup(group, url),
+    updateProvider: async ({ id, name }) => {
+      if (!id) throw new Error(`dae: unknown provider ${name}`)
+      await refreshDaeProviderAPI(id)
+    },
+    healthCheckProvider: () => unsupported('healthCheckProvider'),
     fetchSmartWeights: () => Promise.resolve({}),
     flushSmartWeights: () => unsupported('flushSmartWeights'),
   },

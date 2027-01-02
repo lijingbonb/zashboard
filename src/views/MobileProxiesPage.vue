@@ -22,7 +22,9 @@ import MobileReveal from '@/components/mobile-dashboard/MobileReveal.vue'
 import MobileNodeNameSheet from '@/components/mobile-proxies/MobileNodeNameSheet.vue'
 import MobileProxiesSummary from '@/components/mobile-proxies/MobileProxiesSummary.vue'
 import MobileProxyGroupCard from '@/components/mobile-proxies/MobileProxyGroupCard.vue'
+import MobileProxyProviders from '@/components/mobile-proxies/MobileProxyProviders.vue'
 import MobileProxySettingsSheet from '@/components/mobile-proxies/MobileProxySettingsSheet.vue'
+import MobileProxyTabs from '@/components/mobile-proxies/MobileProxyTabs.vue'
 import {
   GROUP_TYPE_FILTER_ORDER,
   groupTypeFilterKey,
@@ -50,13 +52,18 @@ const selectedTypes = useSessionStorage<Partial<Record<string, GroupTypeFilter>>
   'cache/mobile-proxy-group-types',
   {},
 )
-const { expandedGroup: expandedGroupName, position: readingPosition } =
-  useMobileReadingState().proxies
+const {
+  expandedGroup: expandedGroupName,
+  position: readingPosition,
+  view,
+} = useMobileReadingState().proxies
+const showingProviders = computed(() => view.value === 'providers')
 const readingPage = useTemplateRef<{ scroller: HTMLElement | null }>('readingPage')
-// The group grid is plain DOM (not the virtual list); cards carry data-group-name.
 useMobileReadingPosition(readingPosition, {
   root: () => readingPage.value?.scroller ?? null,
-  lists: (root) => [elementReadingList(root, 'data-group-name')],
+  lists: (root) => [
+    elementReadingList(root, showingProviders.value ? 'data-provider-key' : 'data-group-name'),
+  ],
 })
 const activeGroupTestKey = ref<string | null>(null)
 const activeNodeTestKeys = reactive(new Set<string>())
@@ -253,13 +260,31 @@ onMounted(() => {
     active="proxies"
     :class="disableProxiesPageTextSelect ? 'select-none' : 'zd-proxies-selectable'"
   >
-    <MobileReveal :index="0">
+    <MobileProxyProviders
+      v-if="showingProviders"
+      :group-count="visibleGroups.length"
+      :refreshing="refreshing"
+      :load-error="loadError"
+      :refresh="refreshProxies"
+      @click.capture="guardTextSelection"
+      @settings="proxySettingsOpen = true"
+      @view-node="openNodeName"
+    />
+    <MobileReveal
+      v-else
+      :index="0"
+    >
       <MobilePageHeader
         title="代理"
         subtitle="切换策略节点、查看延迟"
         :icon="Globe2"
       >
-        <template #pill>{{ visibleGroups.length }} 组</template>
+        <template #title>
+          <MobileProxyTabs
+            :group-count="visibleGroups.length"
+            compact
+          />
+        </template>
         <template #actions>
           <Button
             type="button"
@@ -292,7 +317,10 @@ onMounted(() => {
       </MobilePageHeader>
     </MobileReveal>
 
-    <MobileReveal :index="1">
+    <MobileReveal
+      v-if="!showingProviders"
+      :index="1"
+    >
       <MobileProxiesSummary
         :group-count="visibleGroups.length"
         :node-count="nodeCount"
@@ -300,7 +328,10 @@ onMounted(() => {
       />
     </MobileReveal>
 
-    <MobileReveal :index="2">
+    <MobileReveal
+      v-if="!showingProviders"
+      :index="2"
+    >
       <section
         class="zd-proxies-section"
         aria-label="策略组"
@@ -417,6 +448,7 @@ onMounted(() => {
 
 <style scoped>
 .zd-proxies-selectable :deep(.zd-proxy-group-toggle),
+.zd-proxies-selectable :deep(.zd-provider-toggle),
 .zd-proxies-selectable :deep(.zd-proxy-node-main) {
   -webkit-user-select: text;
   user-select: text;

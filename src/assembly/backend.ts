@@ -38,6 +38,8 @@ export type Cap =
   | 'traceLogLevel'
   | 'silentLogLevel'
   | 'latencyTest'
+  | 'proxyProviderUpdate'
+  | 'proxyProviderHealthCheck'
   | 'ruleProviders'
   | 'flushDNSCache'
   | 'flushFakeIP'
@@ -84,6 +86,8 @@ const clashCaps = computed<Caps>(() => {
     silentLogLevel: mihomo,
 
     latencyTest: true,
+    proxyProviderUpdate: true,
+    proxyProviderHealthCheck: true,
     ruleProviders: true,
     flushDNSCache: true,
     flushFakeIP: true,
@@ -105,6 +109,7 @@ const daeCaps = computed<Caps>(() => {
     traceLogLevel: resources?.logs?.levels?.includes('trace') === true,
 
     latencyTest: resources?.probes?.available === true,
+    proxyProviderUpdate: resources?.providers?.can_refresh === true,
     flushDNSCache: resources?.dns_cache?.flush === true,
     dnsQuery: resources?.dns_query?.available === true,
     connectionsClose: resources?.connections?.can_close === true,

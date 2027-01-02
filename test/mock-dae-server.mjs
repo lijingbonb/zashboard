@@ -542,7 +542,7 @@ export const createMockDaeServer = (options = {}) => {
           nodes: { available: true, can_manage: true },
           providers: {
             available: true,
-            can_refresh: true,
+            can_refresh: options.canRefreshProviders ?? true,
             can_manage: true,
             create_unfetched: true,
             create_options: { update_interval: 86400, user_agent: 'dae-mock/1.0', cache: true },
@@ -959,7 +959,16 @@ export const createMockDaeServer = (options = {}) => {
       return
     }
 
-    if (/^\/api\/v1\/providers\/[^/]+\/refresh$/.test(path)) {
+    const refreshMatch = /^\/api\/v1\/providers\/([^/]+)\/refresh$/.exec(path)
+    if (refreshMatch && req.method === 'POST') {
+      if (options.canRefreshProviders === false) {
+        return fail(res, 403, 'capability_not_supported', 'provider refresh is disabled')
+      }
+      const provider = fixture.providerList.find(
+        (item) => item.id === decodeURIComponent(refreshMatch[1]),
+      )
+      if (!provider) return fail(res, 404, 'resource_not_found', 'unknown provider')
+      provider.updated_at = new Date().toISOString()
       accept(res, 'provider_refresh')
       return
     }
@@ -1772,7 +1781,9 @@ export const createMockDaeServer = (options = {}) => {
   })
 
   return new Promise((resolve) => {
-    server.listen(port, host, () => resolve({ server, port, host, fixture }))
+    server.listen(port, host, () =>
+      resolve({ server, port, host, fixture, getLastProbe: () => lastProbe }),
+    )
   })
 }
 

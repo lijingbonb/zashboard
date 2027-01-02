@@ -70,6 +70,12 @@ export const fetchProxyProviderAPI = () => {
   return axios.get<{ providers: Record<string, ProxyProvider> }>('/providers/proxies')
 }
 
+export const updateProxyProviderAPI = (name: string) =>
+  axios.put(`/providers/proxies/${encodeURIComponent(name)}`)
+
+export const proxyProviderHealthCheckAPI = (name: string) =>
+  axios.get(`/providers/proxies/${encodeURIComponent(name)}/healthcheck`, { timeout: 15000 })
+
 export const fetchRulesAPI = () => {
   return axios.get<{ rules: Rule[] }>('/rules')
 }

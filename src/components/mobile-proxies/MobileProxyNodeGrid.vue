@@ -4,14 +4,32 @@ import { useCollapseTransition } from '@/composables/use-collapse-transition'
 import { isProxyGroup } from '@/helper'
 import { formatProviderSubscription, groupProxiesByProviderName } from '@/helper/render-proxies'
 import { groupProxiesByProvider, minProxyCardWidth } from '@/store/settings'
-import { useElementSize } from '@vueuse/core'
+import { useResizeObserver } from '@vueuse/core'
 import { chunk, partition } from 'lodash'
-import { computed, ref, watchPostEffect } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watchPostEffect } from 'vue'
 import MobileProxyNodeBatch from './MobileProxyNodeBatch.vue'
 
-const props = defineProps<{ nodes: string[]; currentName: string }>()
+const props = defineProps<{ nodes: string[]; currentName?: string; singleProvider?: boolean }>()
+const grouped = computed(() => !props.singleProvider && groupProxiesByProvider.value)
 const grid = ref<HTMLElement>()
-const { width } = useElementSize(grid)
+const width = ref(0)
+onMounted(() => {
+  width.value = grid.value?.clientWidth ?? 0
+})
+// Changing the column count can resize this same list vertically. Apply width
+// changes outside the observer callback so the browser can finish that layout.
+let resizeFrame = 0
+useResizeObserver(grid, ([entry]) => {
+  const nextWidth = entry.contentRect.width
+  cancelAnimationFrame(resizeFrame)
+  if (nextWidth !== width.value) {
+    resizeFrame = requestAnimationFrame(() => {
+      width.value = nextWidth
+    })
+  }
+})
+onBeforeUnmount(() => cancelAnimationFrame(resizeFrame))
+
 const gap = 6
 const columns = computed(() => {
   if (!width.value) return 2
@@ -25,7 +43,7 @@ const prefetchStep = 4
 const providerOrder = new Intl.Collator('zh-CN', { numeric: true })
 
 const orderedSections = computed(() => {
-  if (!groupProxiesByProvider.value) return [{ providerName: '', proxies: props.nodes }]
+  if (!grouped.value) return [{ providerName: '', proxies: props.nodes }]
 
   // Match MobileProxyNodeCard: DIRECT and REJECT are not selectable subgroups.
   const groupNames = new Set(proxyGroupList.value)
@@ -162,8 +180,8 @@ watchPostEffect((onCleanup) => {
       v-for="section in sections"
       :key="section.providerName ?? 0"
       class="zd-proxy-node-section"
-      :class="{ 'zd-proxy-provider-section': groupProxiesByProvider }"
-      :aria-label="groupProxiesByProvider ? section.title : '节点'"
+      :class="{ 'zd-proxy-provider-section': grouped }"
+      :aria-label="grouped ? section.title : '节点'"
     >
       <header v-if="section.providerName !== '' || sections.length > 1">
         <div class="zd-proxy-provider-heading">
