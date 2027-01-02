@@ -73,7 +73,7 @@ const initialLoading = ref(true)
 const loadError = ref(false)
 const proxySettingsOpen = ref(false)
 
-// One sheet for every node card; the card only emits the selected node name.
+// Only read-only provider nodes open the name sheet.
 const nodeNameOpen = ref(false)
 const nodeName = ref<string | null>(null)
 const openNodeName = (name: string) => {
@@ -387,7 +387,6 @@ onMounted(() => {
             @test-group="testGroup(groupName)"
             @test-node="testNode(groupName, $event)"
             @select-node="selectNode(groupName, $event)"
-            @view-node="openNodeName"
           />
         </div>
 
@@ -440,6 +439,7 @@ onMounted(() => {
     <MobileProxySettingsSheet v-model:open="proxySettingsOpen" />
 
     <MobileNodeNameSheet
+      v-if="showingProviders"
       v-model:open="nodeNameOpen"
       :name="nodeName"
     />

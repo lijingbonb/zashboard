@@ -45,7 +45,6 @@ const emit = defineEmits<{
   testGroup: []
   testNode: [name: string]
   selectNode: [name: string]
-  viewNode: [name: string]
 }>()
 
 const groupIconSize = 24
@@ -375,7 +374,6 @@ const latencyButtonLabel = computed(() => {
             :latency-test-busy="activeGroupTestKey !== null"
             @select="emit('selectNode', node)"
             @test="emit('testNode', node)"
-            @view-name="emit('viewNode', node)"
           />
         </MobileProxyNodeGrid>
       </div>
@@ -393,6 +391,13 @@ const latencyButtonLabel = computed(() => {
   transition:
     border-color 180ms ease,
     background 180ms ease;
+}
+
+/* Trace the existing 1px border even when the skin makes it transparent. */
+.zd-mobile-card.zd-proxy-group:not(.is-expanded) {
+  outline: 1px solid color-mix(in srgb, var(--zd-border) 84%, var(--zd-border-strong));
+  outline-offset: -1px;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 7%);
 }
 
 .zd-proxy-group.is-expanded {

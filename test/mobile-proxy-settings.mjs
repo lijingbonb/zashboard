@@ -100,10 +100,20 @@ try {
     )
     assert.equal(await evaluate(`${el('.zd-proxy-node')}.offsetHeight`), 52)
     assert.ok(await evaluate(`${list}.scrollWidth <= ${list}.clientWidth`))
+    assert.equal(
+      await evaluate(`!!${el('.zd-proxy-node .lucide-eye, .zd-proxy-node-name-view')}`),
+      false,
+    )
   }
   const collapse = async () => {
     await click('.is-expanded .zd-proxy-group-toggle')
     await until(`!${el('.panel-reveal-panel')}`)
+  }
+  const selectByName = async (group, name) => {
+    await click(`.zd-proxy-node-name[title="${name}"]`)
+    await until(el(`.is-current .zd-proxy-node-main:enabled .zd-proxy-node-name[title="${name}"]`))
+    assert.equal(mock.proxies[group].now, name)
+    assert.equal(await evaluate(`!!${sheet}`), false)
   }
   const checkScroll = async () => {
     const height = await evaluate(`${list}.scrollHeight`)
@@ -122,6 +132,8 @@ try {
   await until(`${summary}?.textContent === '1' && ${current}`)
   assert.equal(await evaluate(`${current}.textContent.trim()`), child)
   await expand(parent, 2)
+  await selectByName(parent, mock.nodeNames[0])
+  await selectByName(parent, child)
   assert.equal(await evaluate(`getComputedStyle(${el('.zd-proxy-node-main')}).userSelect`), 'none')
   assert.equal(await evaluate(`document.querySelectorAll('.zd-proxy-provider-heading').length`), 0)
   await checkScroll()
@@ -194,11 +206,11 @@ try {
   await until(el('.zd-proxy-provider-heading'))
   await click('.zd-proxy-node-latency')
   await until(`${el('.zd-proxy-node-latency')}.textContent.includes('321 ms')`)
-  await click('.zd-proxy-node-main')
+  assert.equal(mock.proxies[child].now, leaf)
+  await selectByName(child, mock.nodeNames[0])
   await until(
     `${el('.is-expanded .zd-proxy-group-current')}.textContent.trim() === ${JSON.stringify(mock.nodeNames[0])}`,
   )
-  assert.equal(mock.proxies[child].now, mock.nodeNames[0])
   await click('.is-expanded .zd-proxy-group-latency')
   await until(`${el('.is-expanded .zd-proxy-group-latency')}.disabled === false`)
   assert.equal(mock.proxies[mock.nodeNames[3]].history[0].delay, 321)
