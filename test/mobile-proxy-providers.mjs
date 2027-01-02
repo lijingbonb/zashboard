@@ -19,7 +19,7 @@ const record = (server) => {
   return calls
 }
 
-const open = async (backend, type, width, style, scheme) => {
+const open = async (backend, type, width, style, scheme, showOverview = true) => {
   const { call, evaluate, goto, close } = await browser.newPage({
     width,
     height: width === 320 ? 640 : 844,
@@ -30,6 +30,7 @@ const open = async (backend, type, width, style, scheme) => {
   await call('Page.addScriptToEvaluateOnNewDocument', {
     source: `localStorage.clear()
       localStorage.setItem('config/ui-style', '${style}')
+      localStorage.setItem('config/show-overview-preview', '${showOverview}')
       localStorage.setItem('config/group-proxies-by-provider', 'true')
       localStorage.setItem('config/auto-connection-check', 'false')
       window.errors = []
@@ -80,10 +81,10 @@ const open = async (backend, type, width, style, scheme) => {
   )
   const order = [
     '.zd-status-pill',
-    '.zd-providers',
     '[aria-label="实时流量"]',
     '[aria-label="流量与连接统计"]',
-    '.zd-dashboard-overview',
+    ...(showOverview ? ['.zd-dashboard-overview'] : []),
+    '.zd-providers',
   ]
   assert.deepEqual(
     await evaluate(`Array.from(q('.zd-dashboard-stack').children, section =>
@@ -260,7 +261,10 @@ const runClash = async (width, style, scheme) => {
     assert.ok(calls.some((req) => req.startsWith('PUT /proxies/')))
     assert.deepEqual(await evaluate('errors'), [])
     await close()
-    console.log(`Clash ${width}px ${style} ${scheme}: OK`)
+
+    const hidden = await open(mock, 'clash', width, style, scheme, false)
+    await hidden.close()
+    console.log(`Clash ${width}px ${style} ${scheme}: overview on/off OK`)
   } finally {
     await mock.close()
   }

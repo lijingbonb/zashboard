@@ -77,10 +77,6 @@ const statusLabel = computed(() => {
     </MobileReveal>
 
     <MobileReveal :index="1">
-      <MobileProxyProviders />
-    </MobileReveal>
-
-    <MobileReveal :index="2">
       <MobileTrafficCard
         :download-speed="downloadSpeed"
         :upload-speed="uploadSpeed"
@@ -90,7 +86,7 @@ const statusLabel = computed(() => {
       />
     </MobileReveal>
 
-    <MobileReveal :index="3">
+    <MobileReveal :index="2">
       <MobileMetricsCard
         :today-ready="todayReady"
         :today-download="todayDownload"
@@ -104,7 +100,7 @@ const statusLabel = computed(() => {
 
     <MobileReveal
       v-if="showOverviewPreview"
-      :index="4"
+      :index="3"
     >
       <div
         class="zd-dashboard-overview zd-glass zd-card wrap-anywhere"
@@ -117,6 +113,10 @@ const statusLabel = computed(() => {
           </div>
         </div>
       </div>
+    </MobileReveal>
+
+    <MobileReveal :index="showOverviewPreview ? 4 : 3">
+      <MobileProxyProviders />
     </MobileReveal>
   </MobileAppPage>
 </template>

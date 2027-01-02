@@ -93,6 +93,8 @@ const run = async (width, height) => {
   const logs = '.zd-logs-topline'
   const settings = '.zd-mobile-settings-backend-hero'
   const settingsRow = 'button.zd-mobile-settings-row.zd-mobile-settings-category-row'
+  const scrollTo = (selector) =>
+    evaluate(`q('${selector}').scrollIntoView({ block: 'center', behavior: 'instant' })`)
   const step = async (selector, dx, destination) => {
     await gesture(selector, dx)
     await checkView(destination)
@@ -100,12 +102,15 @@ const run = async (width, height) => {
 
   // Traverse every edge in both directions, including the two non-wrapping ends.
   await step(summary, 110, 'dashboard')
+  await gesture('.zd-status-pill')
+  await until(`q('.modal-open .drag-handle') && !q('.modal-enter-active')`)
+  await gesture('.modal-open [aria-label="close"]')
+  await until(`!q('.modal-open')`)
+  await step('.zd-traffic-chart', -110, 'dashboard')
+  await scrollTo(provider)
   await step(provider, 110, 'dashboard')
   await step('.zd-providers-header', -85, 'dashboard')
   await step('.zd-provider-actions button', -90, 'dashboard')
-  await evaluate(`q('.zd-traffic-chart').scrollIntoView({ block: 'center', behavior: 'instant' })`)
-  await step('.zd-traffic-chart', -110, 'dashboard')
-  await evaluate(`q('.zd-dashboard-scroll').scrollTop = 0`)
   await step(provider, -110, 'proxies')
   await step(summary, -110, 'connections')
   await step('.zd-mobile-search-input', -110, 'connections')
@@ -119,17 +124,13 @@ const run = async (width, height) => {
   await step('.zd-mobile-settings-backend-actions button', 100, 'settings')
   await step(settings, 110, 'logs')
   await step(logs, -110, 'settings')
-  await evaluate(`q('${settingsRow}').scrollIntoView({ block: 'center', behavior: 'instant' })`)
+  await scrollTo(settingsRow)
   await step(settingsRow, 110, 'logs')
   await step(logs, 110, 'rules')
   await step(rule, 110, 'connections')
   await step(connections, 110, 'proxies')
   await step(summary, 110, 'dashboard')
 
-  await gesture('.zd-status-pill')
-  await until(`q('.modal-open .drag-handle') && !q('.modal-enter-active')`)
-  await gesture('.modal-open [aria-label="close"]')
-  await until(`!q('.modal-open')`)
   await gesture(nav('proxies'))
   await checkView('proxies')
 
@@ -174,6 +175,7 @@ const run = async (width, height) => {
   await checkView('connections')
   await gesture(nav('dashboard'))
   await checkView('dashboard')
+  await scrollTo('.zd-mobile-search-input')
   await step('.zd-mobile-search-input', -95, 'dashboard')
   await gesture('.zd-mobile-search-input')
   await call('Input.insertText', { text: 'provider-0' })
@@ -181,14 +183,17 @@ const run = async (width, height) => {
   await gesture(provider)
   await until(`q('.zd-provider-nodes .zd-proxy-node')`)
   assert.equal(await evaluate(`getComputedStyle(q('${provider}')).userSelect`), 'text')
+  await scrollTo('.zd-proxy-node-latency')
   await step('.zd-proxy-node-latency', -90, 'dashboard')
-  await evaluate(`q('.zd-dashboard-scroll').scrollTop = 72`)
+  await scrollTo(provider)
+  const providerScroll = await evaluate(`q('.zd-dashboard-scroll').scrollTop`)
+  assert.ok(providerScroll > 0)
   await step(provider, -115, 'proxies')
   assert.equal(await evaluate(`q('.zd-dashboard-scroll').scrollTop`), 0)
   assert.equal(await evaluate(`q('${group}').ariaExpanded`), 'false')
 
   await step(summary, 110, 'dashboard')
-  await until(`Math.abs(q('.zd-dashboard-scroll').scrollTop - 72) <= 1`)
+  await until(`Math.abs(q('.zd-dashboard-scroll').scrollTop - ${providerScroll}) <= 1`)
   assert.equal(await evaluate(`q('.zd-mobile-search-input').value`), 'provider-0')
   assert.equal(await evaluate(`q('${provider}').ariaExpanded`), 'true')
   await gesture(nav('proxies'))
