@@ -199,7 +199,7 @@ const latencyButtonLabel = computed(() => {
           />
           <Zap
             v-else
-            class="size-3.5"
+            class="-mx-px size-4"
             aria-hidden="true"
           />
           <span>{{ latencyButtonLabel }}</span>
@@ -494,7 +494,7 @@ const latencyButtonLabel = computed(() => {
   align-items: center;
   gap: 5px;
   color: var(--zd-text-2);
-  font-size: 11px;
+  font-size: 10px;
   line-height: 20px;
 }
 
@@ -831,7 +831,7 @@ const latencyButtonLabel = computed(() => {
 
   .zd-proxy-group-current {
     gap: 4px;
-    font-size: 10px;
+    font-size: 9px;
   }
 
   .zd-proxy-current-dot {
