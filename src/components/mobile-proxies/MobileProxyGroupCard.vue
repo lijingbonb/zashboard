@@ -178,6 +178,19 @@ const latencyButtonLabel = computed(() => {
         />
       </div>
 
+      <div class="zd-proxy-group-current">
+        <span
+          class="zd-proxy-current-dot"
+          :class="{ 'is-active': Boolean(currentName) }"
+          aria-hidden="true"
+        />
+        <span class="truncate">{{ currentSummary }}</span>
+        <template v-if="finalOutbound">
+          <span class="shrink-0"> → </span>
+          <span class="truncate">{{ finalOutbound }}</span>
+        </template>
+      </div>
+
       <div class="zd-proxy-group-info">
         <span class="zd-proxy-group-meta">
           <span class="zd-proxy-group-type">{{ typeLabel }}</span>
@@ -204,19 +217,6 @@ const latencyButtonLabel = computed(() => {
           />
           <span>{{ latencyButtonLabel }}</span>
         </button>
-      </div>
-
-      <div class="zd-proxy-group-current">
-        <span
-          class="zd-proxy-current-dot"
-          :class="{ 'is-active': Boolean(currentName) }"
-          aria-hidden="true"
-        />
-        <span class="truncate">{{ currentSummary }}</span>
-        <template v-if="finalOutbound">
-          <span class="shrink-0"> → </span>
-          <span class="truncate">{{ finalOutbound }}</span>
-        </template>
       </div>
     </div>
   </article>
