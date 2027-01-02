@@ -119,19 +119,6 @@
   background: var(--zd-danger);
 }
 
-.mobile-dashboard .zd-core-logo {
-  border: 1px solid var(--zd-border);
-  border-radius: var(--zinc-radius);
-  background: var(--zd-muted);
-}
-
-.mobile-dashboard .zd-mini-badge {
-  border: 1px solid var(--zd-border);
-  border-radius: var(--zinc-control);
-  color: var(--zd-primary);
-  background: var(--zd-muted);
-}
-
 .mobile-dashboard .zd-live-dot.is-live {
   background: var(--zd-primary);
   animation: zd-breathe 2s ease-in-out infinite;
@@ -167,6 +154,11 @@
 
 .mobile-dashboard .zd-metric-button:active {
   background: var(--zd-muted);
+}
+
+.zd-proxies-selectable :is(.zd-proxy-group-toggle, .zd-provider-toggle, .zd-proxy-node-main) {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 .mobile-dashboard .zd-proxy-card {

@@ -9,9 +9,11 @@ import {
 } from '@/assembly/proxies'
 import SelectInput from '@/components/common/SelectInput.vue'
 import MobileAlert from '@/components/mobile-app/MobileAlert.vue'
+import MobileBadge from '@/components/mobile-app/MobileBadge.vue'
 import MobileEmptyState from '@/components/mobile-app/MobileEmptyState.vue'
 import MobileSearchField from '@/components/mobile-app/MobileSearchField.vue'
 import { Button } from '@/components/ui/button'
+import { useMobileProxies } from '@/composables/use-mobile-proxies'
 import { useMobileReadingState } from '@/composables/use-mobile-reading'
 import { notifyRequestError } from '@/helper/request-error'
 import type { ProxyProvider } from '@/types'
@@ -27,18 +29,26 @@ import {
   Zap,
 } from '@lucide/vue'
 import { computed, ref } from 'vue'
+import MobileNodeNameSheet from './MobileNodeNameSheet.vue'
 import MobileProxyProviderCard from './MobileProxyProviderCard.vue'
-import MobileProxyTabs from './MobileProxyTabs.vue'
+import MobileProxySettingsSheet from './MobileProxySettingsSheet.vue'
 
-const props = defineProps<{
-  groupCount: number
-  refreshing: boolean
-  loadError: boolean
-  refresh: () => Promise<void>
-}>()
-defineEmits<{ settings: []; viewNode: [name: string] }>()
+const {
+  refreshProxies,
+  refreshing,
+  loadError,
+  proxySettingsOpen,
+  selectionClass,
+  guardTextSelection,
+} = useMobileProxies()
+const { providerQuery: query, expandedProviders: expanded } = useMobileReadingState().dashboard
+const nodeNameOpen = ref(false)
+const nodeName = ref<string | null>(null)
+const openNodeName = (name: string) => {
+  nodeName.value = name
+  nodeNameOpen.value = true
+}
 
-const { providerQuery: query, expandedProviders: expanded } = useMobileReadingState().proxies
 const modes: Record<string, string> = { direct: '直连', rule: '规则', global: '全局' }
 const modeOptions = computed(() => {
   const config = configs.value
@@ -97,7 +107,7 @@ const canUpdate = (provider: ProxyProvider) =>
 const updatable = computed(() => proxyProviederList.value.filter(canUpdate))
 type Action = 'update' | 'check' | 'test'
 const pending = ref<{ action: Action; providers: Set<string>; node?: string; batch: boolean }>()
-const busy = computed(() => props.refreshing || !!pending.value)
+const busy = computed(() => refreshing.value || !!pending.value)
 
 // A batch shares one reload, including when only some providers succeeded.
 const run = async (action: Action, provider?: ProxyProvider, node?: string) => {
@@ -124,7 +134,7 @@ const run = async (action: Action, provider?: ProxyProvider, node?: string) => {
     )
     const failed = results.find((result) => result.status === 'rejected')
     if (failed) notifyRequestError(failed.reason)
-    await props.refresh()
+    await refreshProxies()
   } finally {
     pending.value = undefined
   }
@@ -134,17 +144,20 @@ const run = async (action: Action, provider?: ProxyProvider, node?: string) => {
 <template>
   <section
     class="zd-providers"
+    :class="selectionClass"
     aria-label="代理提供商"
+    @click.capture="guardTextSelection"
   >
     <header class="zd-providers-header">
-      <MobileProxyTabs :group-count="groupCount" />
+      <h2 class="zd-mobile-card-title">代理提供商</h2>
+      <MobileBadge class="zd-mobile-numeric">{{ proxyProviederList.length }}</MobileBadge>
       <Button
         variant="secondary"
         size="icon-sm"
-        class="zd-proxies-refresh"
+        class="zd-proxies-refresh ml-auto"
         :disabled="busy"
         aria-label="刷新代理提供商"
-        @click="refresh"
+        @click="refreshProxies"
       >
         <RefreshCw :class="{ 'zd-spin': refreshing }" />
       </Button>
@@ -152,7 +165,6 @@ const run = async (action: Action, provider?: ProxyProvider, node?: string) => {
         v-if="updatable.length"
         variant="ghost"
         size="icon-sm"
-        class="ml-auto"
         :disabled="busy"
         aria-label="更新全部代理提供商"
         title="更新全部代理提供商"
@@ -186,7 +198,7 @@ const run = async (action: Action, provider?: ProxyProvider, node?: string) => {
         variant="secondary"
         size="icon-sm"
         :aria-label="$t('proxySettings')"
-        @click="$emit('settings')"
+        @click="proxySettingsOpen = true"
       >
         <Settings2 />
       </Button>
@@ -230,7 +242,7 @@ const run = async (action: Action, provider?: ProxyProvider, node?: string) => {
           variant="outline"
           size="sm"
           :disabled="busy"
-          @click="refresh"
+          @click="refreshProxies"
           >重试</Button
         >
       </template>
@@ -249,7 +261,7 @@ const run = async (action: Action, provider?: ProxyProvider, node?: string) => {
       @check="run('check', provider)"
       @update="run('update', provider)"
       @test="run('test', provider, $event)"
-      @view-node="$emit('viewNode', $event)"
+      @view-node="openNodeName"
     />
     <MobileEmptyState
       v-if="!visible.length && proxyProviederList.length"
@@ -262,6 +274,11 @@ const run = async (action: Action, provider?: ProxyProvider, node?: string) => {
       :icon="Layers3"
       :title="refreshing ? '正在读取代理提供商' : '暂无代理提供商'"
       :description="refreshing ? '正在同步订阅与节点。' : '当前后端没有返回代理提供商。'"
+    />
+    <MobileProxySettingsSheet v-model:open="proxySettingsOpen" />
+    <MobileNodeNameSheet
+      v-model:open="nodeNameOpen"
+      :name="nodeName"
     />
   </section>
 </template>

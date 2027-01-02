@@ -67,12 +67,12 @@
   & :is(.zd-log-detail-hero, .zd-log-detail-list, .zd-log-detail-raw),
   & :is(.zd-proxy-node, .zd-proxy-summary-stat, .zd-proxy-group-icon),
   & :is(.zd-proxy-group-empty, .zd-proxy-group-notice),
-  & :is(.zd-core-logo, .zd-mini-badge, .zd-mobile-row-icon, .zd-mobile-empty-icon),
+  & :is(.zd-mobile-row-icon, .zd-mobile-empty-icon),
   &.zd-mobile-sheet {
     border-color: transparent;
   }
 
-  & :is(.zd-mobile-empty-icon, .zd-mobile-row-icon, .zd-speed-icon, .zd-mini-badge) {
+  & :is(.zd-mobile-empty-icon, .zd-mobile-row-icon, .zd-speed-icon) {
     background: color-mix(in srgb, currentColor 10%, var(--zd-solid));
   }
 

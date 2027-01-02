@@ -35,6 +35,7 @@ import type { Backend } from './types'
 const app = ref<HTMLElement>()
 const toast = ref<HTMLElement>()
 const readingPages = new Set<string>([
+  MOBILE_ROUTES.dashboard,
   MOBILE_ROUTES.logs,
   MOBILE_ROUTES.connections,
   MOBILE_ROUTES.rules,

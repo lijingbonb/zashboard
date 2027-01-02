@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { configs } from '@/assembly/config'
 import { activeConnections } from '@/assembly/connections'
 import {
   downloadSpeed,
@@ -7,23 +6,32 @@ import {
   uploadSpeed,
   uploadSpeedHistory,
 } from '@/assembly/overview'
-import { backendProbe, coreBrand, version } from '@/assembly/version'
+import { backendProbe } from '@/assembly/version'
 import MobileAppPage from '@/components/mobile-app/MobileAppPage.vue'
-import MobileBackendStatusCard from '@/components/mobile-dashboard/MobileBackendStatusCard.vue'
 import MobileDashboardHeader from '@/components/mobile-dashboard/MobileDashboardHeader.vue'
 import MobileMetricsCard from '@/components/mobile-dashboard/MobileMetricsCard.vue'
 import MobileReveal from '@/components/mobile-dashboard/MobileReveal.vue'
 import MobileTrafficCard from '@/components/mobile-dashboard/MobileTrafficCard.vue'
 import type { DashboardConnectionStatus } from '@/components/mobile-dashboard/types'
+import MobileProxyProviders from '@/components/mobile-proxies/MobileProxyProviders.vue'
 import ConnectionStatus from '@/components/overview/ConnectionStatus.vue'
 import { useMobileDashboardTraffic } from '@/composables/use-mobile-dashboard-traffic'
+import {
+  elementReadingList,
+  useMobileReadingPosition,
+  useMobileReadingState,
+} from '@/composables/use-mobile-reading'
 import { useMobileTabNavigation } from '@/composables/use-mobile-tab-navigation'
-import { getLabelFromBackend } from '@/helper/utils'
 import { showOverviewPreview } from '@/store/settings'
 import { activeBackend, openBackendManager } from '@/store/setup'
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 
 const navigate = useMobileTabNavigation()
+const readingPage = useTemplateRef<{ scroller: HTMLElement | null }>('readingPage')
+useMobileReadingPosition(useMobileReadingState().dashboard.position, {
+  root: () => readingPage.value?.scroller ?? null,
+  lists: (root) => [elementReadingList(root, 'data-provider-key')],
+})
 
 const { todayReady, todayDownload, todayUpload, todayTotal, totalTraffic } =
   useMobileDashboardTraffic()
@@ -53,75 +61,23 @@ const statusLabel = computed(() => {
       return '未连接'
   }
 })
-
-const backendName = computed(() =>
-  activeBackend.value ? getLabelFromBackend(activeBackend.value) : '尚未配置后端',
-)
-
-const rawVersion = computed(() => (typeof version.value === 'string' ? version.value.trim() : ''))
-
-const coreName = computed(() => {
-  if (!connected.value)
-    return connectionStatus.value === 'probing' ? '正在识别核心' : '等待后端响应'
-
-  if (activeBackend.value?.type === 'dae') return 'DAE'
-  if (/\bhonk\b/i.test(rawVersion.value)) return 'Honk'
-  if (rawVersion.value) return 'Mihomo'
-  return 'Core'
-})
-
-const coreLogo = computed(() => {
-  if (!connected.value || !rawVersion.value) return ''
-  return coreBrand.value.logo
-})
-
-const versionText = computed(() => (connected.value ? rawVersion.value : ''))
-
-const modeLabel = computed(() => {
-  const mode = configs.value.mode.trim().toLowerCase()
-  if (!mode) return ''
-  if (mode === 'rule') return '规则'
-  if (mode === 'global') return '全局'
-  if (mode === 'direct') return '直连'
-  return mode
-})
-
-const backendTypeLabel = computed(() => {
-  if (!activeBackend.value) return ''
-  return activeBackend.value.type === 'dae' ? 'DAE' : 'Clash API'
-})
-
-const latency = computed(() => {
-  if (!connected.value || !backendProbe.value) return null
-  return Math.max(0, Math.round(backendProbe.value.latency))
-})
-
-const openBackend = () => {
-  openBackendManager()
-}
 </script>
 
 <template>
-  <MobileAppPage active="dashboard">
+  <MobileAppPage
+    ref="readingPage"
+    active="dashboard"
+  >
     <MobileReveal :index="0">
       <MobileDashboardHeader
         :status="connectionStatus"
         :status-label="statusLabel"
-        @open-backend="openBackend"
+        @open-backend="openBackendManager()"
       />
     </MobileReveal>
 
     <MobileReveal :index="1">
-      <MobileBackendStatusCard
-        :backend-name="backendName"
-        :core-name="coreName"
-        :core-logo="coreLogo"
-        :version="versionText"
-        :mode-label="modeLabel"
-        :backend-type-label="backendTypeLabel"
-        :status="connectionStatus"
-        :latency="latency"
-      />
+      <MobileProxyProviders />
     </MobileReveal>
 
     <MobileReveal :index="2">

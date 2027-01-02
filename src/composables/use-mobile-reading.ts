@@ -15,6 +15,11 @@ export const CONNECTION_PAGE_SIZE = 24
 
 // Keep only UI values and row identifiers for this app session, never the rows themselves.
 const createState = () => ({
+  dashboard: {
+    providerQuery: ref(''),
+    expandedProviders: keys(),
+    position: createReadingPosition(),
+  },
   logs: {
     view: ref<'raw' | 'process'>('raw'),
     query: ref(''),
@@ -36,9 +41,6 @@ const createState = () => ({
   },
   rules: { query: ref(''), expanded: keys(), position: createReadingPosition() },
   proxies: {
-    view: ref<'groups' | 'providers'>('groups'),
-    providerQuery: ref(''),
-    expandedProviders: keys(),
     expandedGroup: ref<string | null>(null),
     // Reserved for the node grid inside the expanded group panel; not wired yet.
     nodes: createReadingPosition(),

@@ -31,6 +31,7 @@ const open = async (backend, type, width, style, scheme) => {
     source: `localStorage.clear()
       localStorage.setItem('config/ui-style', '${style}')
       localStorage.setItem('config/group-proxies-by-provider', 'true')
+      localStorage.setItem('config/auto-connection-check', 'false')
       window.errors = []
       addEventListener('error', e => errors.push(e.message))
       addEventListener('unhandledrejection', e => errors.push(String(e.reason)))
@@ -40,7 +41,7 @@ const open = async (backend, type, width, style, scheme) => {
     const time = await waitFor(() => evaluate(`Boolean(${condition})`), { timeout: 8000 })
     if (time === null) {
       const state = await evaluate(`({
-        view: q('[data-view][aria-pressed=true]')?.dataset.view,
+        route: location.hash.split('?')[0],
         providers: Array.from(document.querySelectorAll('.zd-provider'), card => [
           card.dataset.providerKey, card.querySelector('.zd-provider-toggle')?.ariaExpanded,
           card.querySelector('.zd-proxy-node-latency')?.textContent,
@@ -69,23 +70,45 @@ const open = async (backend, type, width, style, scheme) => {
     assert.deepEqual(overflow, [], `${width}px ${style} ${scheme}: ${JSON.stringify(overflow)}`)
   }
   await goto(
-    `${app.url}/?hostname=127.0.0.1&port=${backend.server.address().port}&type=${type}&disableUpgradeCore=1#/mobile-proxies`,
+    `${app.url}/?hostname=127.0.0.1&port=${backend.server.address().port}&type=${type}&disableUpgradeCore=1#/mobile-dashboard`,
   )
-  await until(`window.q && q('.zd-proxy-group') && !q('.zd-proxies-refresh').disabled`)
+  await until(`window.q && q('.zd-provider') && !q('.zd-proxies-refresh').disabled`)
   await evaluate('document.fonts.ready.then(() => true)')
-  await checkWidth('.zd-mobile-page-header, .zd-mobile-page-title, .zd-proxy-tabs')
-  assert.deepEqual(
-    await evaluate(`[q('.zd-proxy-group').offsetWidth, q('.zd-proxy-group').offsetHeight]`),
-    [width === 320 ? 143 : 174, 88],
+  assert.equal(
+    await evaluate(`q('[aria-label="核心状态"], .zd-proxy-tabs, .zd-proxy-group')`),
+    null,
   )
-  await click('[data-view="providers"]')
-  await until(`q('.zd-provider') && !q('.zd-proxies-refresh').disabled`)
+  const order = [
+    '.zd-status-pill',
+    '.zd-providers',
+    '[aria-label="实时流量"]',
+    '[aria-label="流量与连接统计"]',
+    '.zd-dashboard-overview',
+  ]
+  assert.deepEqual(
+    await evaluate(`Array.from(q('.zd-dashboard-stack').children, section =>
+      ${JSON.stringify(order)}.find(selector => section.querySelector(selector)))`),
+    order,
+  )
+  assert.equal(await evaluate(`q('.zd-providers-header h2').textContent`), '代理提供商')
   await checkWidth(
     '.zd-dashboard-scroll, .zd-providers-header, .zd-provider-tools, .zd-provider, .zd-provider-toggle',
   )
   assert.equal(await evaluate(`q('#app-content').dataset.mobileScheme`), scheme)
   assert.equal(await evaluate('document.documentElement.dataset.uiStyle'), style)
-  return { evaluate, close, click, until, checkWidth }
+  const openGroups = async () => {
+    await click('.zd-nav-item:nth-of-type(2)')
+    await until(`location.hash === '#/mobile-proxies' && q('.zd-proxy-group') &&
+      !q('.zd-proxies-refresh').disabled && !q('.zd-mobile-page-enter-active')`)
+    assert.equal(await evaluate(`q('.zd-proxy-tabs, .zd-providers, .zd-provider-tools')`), null)
+    assert.equal(await evaluate(`q('.zd-mobile-page-title').textContent.trim()`), '代理')
+    await checkWidth('.zd-mobile-page-header, .zd-mobile-page-title')
+    assert.deepEqual(
+      await evaluate(`[q('.zd-proxy-group').offsetWidth, q('.zd-proxy-group').offsetHeight]`),
+      [width === 320 ? 143 : 174, 88],
+    )
+  }
+  return { evaluate, close, click, until, checkWidth, openGroups }
 }
 
 const runClash = async (width, style, scheme) => {
@@ -113,7 +136,7 @@ const runClash = async (width, style, scheme) => {
     // A blocked entry can share a name with a testable node in the other subscription.
     first.proxies[1] = { name: second.proxies[1].name, type: 'Reject', history: [] }
     second.proxies[0] = { ...second.proxies[0], name: sameName }
-    const { click, until, evaluate, checkWidth, close } = await open(
+    const { click, until, evaluate, checkWidth, close, openGroups } = await open(
       mock,
       'clash',
       width,
@@ -139,12 +162,11 @@ const runClash = async (width, style, scheme) => {
     })()`)
     await until(`q('${a} .is-dots') && q('.zd-provider-mode')?.innerText.includes('规则')`)
     await checkWidth('.zd-provider-mode span, .zd-provider-title, .zd-provider-usage')
-    assert.deepEqual(
-      await evaluate(
-        `Array.from(document.querySelectorAll('.zd-proxy-tabs small'), e => e.textContent)`,
-      ),
-      ['57', '2'],
-    )
+    assert.equal(await evaluate(`q('.zd-providers-header .zd-mobile-badge').textContent`), '2')
+    await click('.zd-provider-tools .zd-proxies-settings')
+    await until(`q('.zd-mobile-proxy-settings #mobile-proxy-card-width')`)
+    await click('.zd-mobile-sheet-header button')
+    await until(`!q('.zd-mobile-sheet')`)
     assert.equal(await evaluate(`q('${a} .zd-provider-usage')`), null)
     assert.equal(await evaluate(`q('${a} .is-dots').childElementCount`), 2)
     assert.match(await evaluate(`q('${b} .zd-provider-meta').innerText`), /HTTP · 62\/275/)
@@ -224,7 +246,11 @@ const runClash = async (width, style, scheme) => {
       calls.filter((req) => /^(PUT|DELETE) \/proxies\//.test(req)),
       [],
     )
-    await click('[data-view="groups"]')
+    await openGroups()
+    assert.equal(
+      await evaluate(`q('.zd-mobile-page-actions .zd-mobile-pill').textContent`),
+      '57 组',
+    )
     await click('.zd-proxy-group-toggle')
     await until(
       `q('.panel-reveal-panel:not(.panel-reveal-moving) .zd-proxy-node:not(.is-current)')`,
@@ -249,7 +275,7 @@ const runDae = async (width, style, scheme, canRefreshProviders) => {
     provider.name = '显示名称'
     provider.updated_at = '2020-01-01T00:00:00Z'
     second.name = first.name
-    const { click, evaluate, until, close, checkWidth } = await open(
+    const { click, evaluate, until, close, checkWidth, openGroups } = await open(
       dae,
       'dae',
       width,
@@ -293,6 +319,7 @@ const runDae = async (width, style, scheme, canRefreshProviders) => {
       calls.some((req) => req.includes('/selection')),
       false,
     )
+    await openGroups()
     assert.deepEqual(await evaluate('errors'), [])
     await close()
     console.log(`dae ${width}px ${style} ${scheme} can_refresh=${canRefreshProviders}: OK`)

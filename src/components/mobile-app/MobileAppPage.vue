@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import MobileBottomNav from '@/components/mobile-dashboard/MobileBottomNav.vue'
 import type { MobileDashboardNavKey } from '@/components/mobile-dashboard/types'
-import { useMobileReadingState } from '@/composables/use-mobile-reading'
 import {
   MOBILE_ROUTES,
-  MOBILE_SWIPE_KEYS,
+  MOBILE_TAB_KEYS,
   useMobileTabNavigation,
 } from '@/composables/use-mobile-tab-navigation'
 import { findScrollable } from '@/composables/use-overscroll-lock'
@@ -51,7 +50,7 @@ const onTouchStart = (event: TouchEvent) => {
 
   const target = event.target
   if (!(target instanceof Element)) return
-  if (props.active === 'proxies' && target.closest('header, .zd-provider-tools')) return
+  if (target.closest('.zd-providers-header, .zd-provider-tools')) return
   const button = target.closest('button, [role="button"]')
   if (button && !button.matches(swipeableButtons)) return
   if (
@@ -88,18 +87,8 @@ const onTouchEnd = (event: TouchEvent) => {
   if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return
 
   if (swipeBlocked()) return
-  const { view } = useMobileReadingState().proxies
-  const current = active === 'proxies' && view.value === 'providers' ? 'providers' : active
-  const next = MOBILE_SWIPE_KEYS[MOBILE_SWIPE_KEYS.indexOf(current) + (dx < 0 ? 1 : -1)]
-  if (!next) return
-
-  if (next === 'proxies' || next === 'providers') {
-    // Select the entry view before mounting, even if a bottom-nav tap previously saved the other one.
-    view.value = next === 'providers' ? 'providers' : 'groups'
-    if (active !== 'proxies') navigate('proxies')
-  } else {
-    navigate(next)
-  }
+  const next = MOBILE_TAB_KEYS[MOBILE_TAB_KEYS.indexOf(active) + (dx < 0 ? 1 : -1)]
+  if (next) navigate(next)
 }
 </script>
 

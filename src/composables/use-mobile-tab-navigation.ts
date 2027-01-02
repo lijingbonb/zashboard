@@ -13,11 +13,6 @@ export const MOBILE_ROUTES = {
 
 export const MOBILE_TAB_KEYS = Object.keys(MOBILE_ROUTES) as MobileDashboardNavKey[]
 
-// Both proxy views share a route and a bottom navigation item, but each takes one swipe.
-export const MOBILE_SWIPE_KEYS = MOBILE_TAB_KEYS.flatMap<MobileDashboardNavKey | 'providers'>(
-  (key) => (key === 'proxies' ? [key, 'providers'] : [key]),
-)
-
 export const mobileSettingsSection = (section: SETTINGS_MENU_KEY, setting?: string) => ({
   name: 'mobile-settings-section',
   params: { section },

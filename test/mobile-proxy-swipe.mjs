@@ -31,6 +31,7 @@ const run = async (width, height) => {
   })
   await call('Page.addScriptToEvaluateOnNewDocument', {
     source: `localStorage.setItem('config/disable-proxies-page-text-select', 'false')
+      localStorage.setItem('config/auto-connection-check', 'false')
       window.q = selector => document.querySelector(selector)
       window.errors = []
       window.clicks = 0
@@ -67,13 +68,16 @@ const run = async (width, height) => {
   }
   const tabs = ['dashboard', 'proxies', 'connections', 'rules', 'logs', 'settings']
   const nav = (key) => `.zd-nav-item:nth-of-type(${tabs.indexOf(key) + 1})`
-  const checkView = async (view) => {
-    const proxyView = view === 'groups' || view === 'providers'
-    const key = proxyView ? 'proxies' : view
+  const checkView = async (key) => {
     await until(`location.hash === '#/mobile-${key}' &&
       q('${nav(key)}.is-active[aria-current="page"]') &&
       !q('.zd-mobile-page-enter-active, .zd-mobile-page-leave-active')`)
-    if (proxyView) await until(`q('.zd-proxy-tabs [data-view="${view}"][aria-pressed=true]')`)
+    if (key === 'proxies') {
+      await until(`q('.zd-proxy-group') && !q('.zd-providers, .zd-proxy-tabs')`)
+    }
+    if (key === 'dashboard') {
+      await until(`q('.zd-providers .zd-provider') && !q('.zd-proxy-group, .zd-proxy-tabs')`)
+    }
     assert.equal(await evaluate(`document.querySelectorAll('.zd-nav-item').length`), tabs.length)
   }
 
@@ -84,7 +88,6 @@ const run = async (width, height) => {
   const summary = '.zd-proxy-summary'
   const group = '.zd-proxy-group:nth-child(2) .zd-proxy-group-toggle'
   const provider = '.zd-provider-toggle'
-  const home = '[aria-label="核心状态"]'
   const connections = '.zd-connections-summary'
   const rule = '.zd-rule-strip-body'
   const logs = '.zd-logs-topline'
@@ -97,11 +100,14 @@ const run = async (width, height) => {
 
   // Traverse every edge in both directions, including the two non-wrapping ends.
   await step(summary, 110, 'dashboard')
-  await step(home, 110, 'dashboard')
+  await step(provider, 110, 'dashboard')
+  await step('.zd-providers-header', -85, 'dashboard')
+  await step('.zd-provider-actions button', -90, 'dashboard')
+  await evaluate(`q('.zd-traffic-chart').scrollIntoView({ block: 'center', behavior: 'instant' })`)
   await step('.zd-traffic-chart', -110, 'dashboard')
-  await step(home, -110, 'groups')
-  await step(summary, -110, 'providers')
-  await step(provider, -110, 'connections')
+  await evaluate(`q('.zd-dashboard-scroll').scrollTop = 0`)
+  await step(provider, -110, 'proxies')
+  await step(summary, -110, 'connections')
   await step('.zd-mobile-search-input', -110, 'connections')
   await step('.zd-mobile-chip-scroll', -110, 'connections')
   await step('.zd-connection-policy-header', -110, 'rules')
@@ -117,84 +123,82 @@ const run = async (width, height) => {
   await step(settingsRow, 110, 'logs')
   await step(logs, 110, 'rules')
   await step(rule, 110, 'connections')
-  await step(connections, 110, 'providers')
-  await step(provider, 110, 'groups')
+  await step(connections, 110, 'proxies')
   await step(summary, 110, 'dashboard')
 
-  // Enter the shared route from each side with the opposite proxy view saved.
-  await gesture(nav('connections'))
-  await checkView('connections')
-  await step(connections, 110, 'providers')
-  await gesture(nav('dashboard'))
-  await checkView('dashboard')
-  await step(home, -110, 'groups')
+  await gesture('.zd-status-pill')
+  await until(`q('.modal-open .drag-handle') && !q('.modal-enter-active')`)
+  await gesture('.modal-open [aria-label="close"]')
+  await until(`!q('.modal-open')`)
+  await gesture(nav('proxies'))
+  await checkView('proxies')
 
   await gesture(summary, -35)
   await gesture(summary, -110, 0, 'touchCancel')
-  await gesture('.zd-proxy-tabs', -85)
   await gesture('.zd-bottom-nav', -110)
   await gesture('.zd-proxy-group-latency', -90)
-  await checkView('groups')
+  await checkView('proxies')
 
   await gesture('.zd-proxies-settings')
   await until(`q('.zd-mobile-sheet') && !q('.zd-mobile-sheet').getAnimations().length`)
-  await step('.zd-mobile-sheet-header', -100, 'groups')
+  await step('.zd-mobile-sheet-header', -100, 'proxies')
   await gesture('.zd-mobile-sheet-header button')
   await until(`!q('.zd-mobile-sheet')`)
 
   await gesture('.zd-mobile-chip-scroll', -130)
   await until(`q('.zd-mobile-chip-scroll').scrollLeft > 0`)
-  await checkView('groups')
+  await checkView('proxies')
   // Native horizontal scrolling also wins outside the known filter strip.
   await evaluate(`Object.assign(q('.zd-proxy-summary-stats').style, {
     overflowX: 'auto', gridTemplateColumns: 'repeat(3, 220px)'
   })`)
   await gesture('.zd-proxy-summary-stats', -120)
   await until(`q('.zd-proxy-summary-stats').scrollLeft > 0`)
-  await checkView('groups')
+  await checkView('proxies')
   await evaluate(`q('.zd-proxy-summary-stats').removeAttribute('style')`)
 
   await evaluate(`getSelection().selectAllChildren(q('.zd-proxy-group-name'))`)
   await until('!getSelection().isCollapsed')
   await gesture(summary, -110)
-  await checkView('groups')
+  await checkView('proxies')
   await evaluate('getSelection().removeAllRanges()')
 
   await gesture(group)
   await until(`q('.panel-reveal-panel:not(.panel-reveal-moving) .zd-proxy-node')`)
   await gesture('.is-expanded .zd-proxy-group-current', -95)
-  await checkView('groups')
+  await checkView('proxies')
   await gesture('.is-expanded .zd-proxy-group-toggle')
   await until(`!q('.panel-reveal-panel')`)
 
   await gesture(group, -120, 8)
-  await checkView('providers')
-  await gesture('.zd-proxy-tabs', 90)
-  await gesture('.zd-mobile-search-input', 95)
-  await checkView('providers')
+  await checkView('connections')
+  await gesture(nav('dashboard'))
+  await checkView('dashboard')
+  await step('.zd-mobile-search-input', -95, 'dashboard')
   await gesture('.zd-mobile-search-input')
   await call('Input.insertText', { text: 'provider-0' })
   await until(`document.querySelectorAll('.zd-provider').length === 1`)
   await gesture(provider)
   await until(`q('.zd-provider-nodes .zd-proxy-node')`)
-  await gesture('.zd-proxy-node-latency', 90)
-  await checkView('providers')
-  await gesture(provider, 115)
-  await checkView('groups')
+  assert.equal(await evaluate(`getComputedStyle(q('${provider}')).userSelect`), 'text')
+  await step('.zd-proxy-node-latency', -90, 'dashboard')
+  await evaluate(`q('.zd-dashboard-scroll').scrollTop = 72`)
+  await step(provider, -115, 'proxies')
+  assert.equal(await evaluate(`q('.zd-dashboard-scroll').scrollTop`), 0)
   assert.equal(await evaluate(`q('${group}').ariaExpanded`), 'false')
 
-  await gesture('[data-view="providers"]')
-  await checkView('providers')
+  await step(summary, 110, 'dashboard')
+  await until(`Math.abs(q('.zd-dashboard-scroll').scrollTop - 72) <= 1`)
   assert.equal(await evaluate(`q('.zd-mobile-search-input').value`), 'provider-0')
   assert.equal(await evaluate(`q('${provider}').ariaExpanded`), 'true')
-  await gesture('[data-view="groups"]')
-  await checkView('groups')
+  await gesture(nav('proxies'))
+  await checkView('proxies')
   await gesture(group, -65, -150)
   await until(`q('.zd-dashboard-scroll').scrollTop > 0`)
-  await checkView('groups')
+  await checkView('proxies')
   assert.deepEqual(await evaluate('errors'), [])
   await close()
-  console.log(`${width}px: 七个视图双向滑动、主导航、代理页签、卡片、搜索、选择与滚动通过`)
+  console.log(`${width}px: 六页双向滑动、首页提供商、主导航、卡片、搜索、选择与滚动通过`)
 }
 
 try {
