@@ -146,59 +146,42 @@ const latencyButtonLabel = computed(() => {
       class="zd-proxy-group-head"
       @click="emit('toggle')"
     >
-      <button
-        type="button"
-        class="zd-proxy-group-toggle"
-        :aria-expanded="expanded"
-        :aria-label="`${expanded ? '收起' : '展开'} ${name} 策略组`"
-      >
-        <span
-          v-if="!manageHiddenGroup"
-          class="zd-proxy-group-icon"
-          aria-hidden="true"
+      <div class="zd-proxy-group-title-row">
+        <button
+          type="button"
+          class="zd-proxy-group-toggle"
+          :aria-expanded="expanded"
+          :aria-label="`${expanded ? '收起' : '展开'} ${name} 策略组`"
         >
-          <ProxyIcon
-            v-if="proxyGroup.icon"
-            :icon="proxyGroup.icon"
-            :size="groupIconSize"
-            :margin="0"
-            fill="fill-[var(--zd-cyan)]"
-          />
-          <Layers3
-            v-else
-            :size="groupIconSize"
-          />
-        </span>
-
-        <span class="zd-proxy-group-copy">
-          <span class="zd-proxy-group-title-row">
-            <strong class="zd-proxy-group-name">{{ name }}</strong>
-          </span>
-
-          <span class="zd-proxy-group-meta">
-            <span class="zd-proxy-group-type">{{ typeLabel }}</span>
-            <span class="zd-proxy-group-node-count">{{ proxiesCount }}</span>
-          </span>
-        </span>
-      </button>
-
-      <MobileProxyGroupVisibility
-        v-if="manageHiddenGroup"
-        :name="name"
-      />
-
-      <div class="zd-proxy-group-bottom">
-        <span class="zd-proxy-group-current">
+          <strong class="zd-proxy-group-name">{{ name }}</strong>
           <span
-            class="zd-proxy-current-dot"
-            :class="{ 'is-active': Boolean(currentName) }"
+            v-if="!manageHiddenGroup"
+            class="zd-proxy-group-icon"
             aria-hidden="true"
-          />
-          <span class="truncate">{{ currentSummary }}</span>
-          <template v-if="finalOutbound">
-            <span class="shrink-0"> → </span>
-            <span class="truncate">{{ finalOutbound }}</span>
-          </template>
+          >
+            <ProxyIcon
+              v-if="proxyGroup.icon"
+              :icon="proxyGroup.icon"
+              :size="groupIconSize"
+              :margin="0"
+              fill="fill-[var(--zd-cyan)]"
+            />
+            <Layers3
+              v-else
+              :size="groupIconSize"
+            />
+          </span>
+        </button>
+        <MobileProxyGroupVisibility
+          v-if="manageHiddenGroup"
+          :name="name"
+        />
+      </div>
+
+      <div class="zd-proxy-group-info">
+        <span class="zd-proxy-group-meta">
+          <span class="zd-proxy-group-type">{{ typeLabel }}</span>
+          <span class="zd-proxy-group-node-count">{{ proxiesCount }}</span>
         </span>
 
         <button
@@ -221,6 +204,19 @@ const latencyButtonLabel = computed(() => {
           />
           <span>{{ latencyButtonLabel }}</span>
         </button>
+      </div>
+
+      <div class="zd-proxy-group-current">
+        <span
+          class="zd-proxy-current-dot"
+          :class="{ 'is-active': Boolean(currentName) }"
+          aria-hidden="true"
+        />
+        <span class="truncate">{{ currentSummary }}</span>
+        <template v-if="finalOutbound">
+          <span class="shrink-0"> → </span>
+          <span class="truncate">{{ finalOutbound }}</span>
+        </template>
       </div>
     </div>
   </article>
@@ -412,18 +408,17 @@ const latencyButtonLabel = computed(() => {
   flex: 1;
   flex-direction: column;
   align-items: stretch;
-  gap: 9px;
-  padding: 8px;
+  gap: 1px;
+  padding: 6px 8px;
 }
 
 .zd-proxy-group-toggle {
-  display: grid;
+  display: flex;
   min-width: 0;
   min-height: 0;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) 36px;
-  align-content: space-between;
-  column-gap: 6px;
+  align-items: center;
+  gap: 6px;
   padding: 0;
   border: 0;
   border-radius: var(--zinc-control);
@@ -436,12 +431,6 @@ const latencyButtonLabel = computed(() => {
   background: var(--zd-muted);
 }
 
-.zd-proxy-group:not(.is-expanded) .zd-proxy-group-visibility {
-  position: absolute;
-  top: 8px;
-  inset-inline-end: 8px;
-}
-
 .zd-proxy-group-toggle:focus-visible,
 .zd-proxy-group-latency:focus-visible {
   outline: 2px solid var(--zd-cyan);
@@ -450,10 +439,9 @@ const latencyButtonLabel = computed(() => {
 
 .zd-proxy-group-icon {
   display: grid;
-  width: 36px;
-  height: 36px;
-  grid-column: 2;
-  grid-row: 1 / span 2;
+  width: 32px;
+  height: 32px;
+  flex: none;
   place-items: center;
   border: 1px solid var(--zd-border);
   border-radius: var(--zinc-control);
@@ -467,17 +455,15 @@ const latencyButtonLabel = computed(() => {
   height: 100%;
 }
 
-.zd-proxy-group-copy {
-  display: contents;
-}
-
 .zd-proxy-group-title-row {
   display: flex;
   min-width: 0;
-  grid-column: 1;
-  grid-row: 1;
   align-items: center;
   gap: 6px;
+}
+
+.zd-proxy-group:not(.is-expanded) .zd-proxy-group-title-row {
+  flex: 1;
 }
 
 .zd-proxy-group-name {
@@ -493,14 +479,12 @@ const latencyButtonLabel = computed(() => {
   white-space: nowrap;
 }
 
-.zd-proxy-group-bottom {
+.zd-proxy-group-info {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 4px;
-}
-
-.zd-proxy-group-bottom .zd-proxy-group-current {
-  flex: 1;
+  margin-inline-end: -4px;
 }
 
 .zd-proxy-group-current {
@@ -529,8 +513,6 @@ const latencyButtonLabel = computed(() => {
 .zd-proxy-group-meta {
   display: flex;
   min-width: 0;
-  grid-column: 1;
-  grid-row: 2;
   align-items: center;
   gap: 0;
   overflow: hidden;
@@ -541,18 +523,22 @@ const latencyButtonLabel = computed(() => {
 }
 
 .zd-proxy-group-type {
-  display: inline-flex;
-  align-items: center;
+  overflow: hidden;
   color: var(--zd-text-2);
   font-size: 9.5px;
   line-height: 12px;
   font-weight: 680;
   letter-spacing: 0.02em;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.zd-proxy-group-type::after {
-  margin: 0 5px;
+.zd-proxy-group-info .zd-proxy-group-node-count {
+  flex-shrink: 0;
+}
+
+.zd-proxy-group-info .zd-proxy-group-node-count::before {
+  margin-inline: 3px;
   color: var(--zd-text-3);
   content: '·';
 }
@@ -630,10 +616,8 @@ const latencyButtonLabel = computed(() => {
 }
 
 .zd-proxy-group.is-expanded .zd-proxy-group-toggle {
-  display: flex;
   max-width: 100%;
   flex: 0 1 auto;
-  align-items: center;
 }
 
 .zd-proxy-group.is-expanded .zd-proxy-group-icon {
@@ -823,7 +807,7 @@ const latencyButtonLabel = computed(() => {
 
 @media (max-width: 340px) {
   .zd-proxy-group-head {
-    padding: 9px;
+    padding-inline: 9px;
   }
 
   .zd-proxy-group-icon {
@@ -832,9 +816,12 @@ const latencyButtonLabel = computed(() => {
     border-radius: var(--zinc-control);
   }
 
-  .zd-proxy-group-toggle {
-    grid-template-columns: minmax(0, 1fr) 30px;
-    gap: 2px 5px;
+  .zd-proxy-group-info {
+    gap: 2px;
+  }
+
+  .zd-proxy-group-info .zd-proxy-group-node-count::before {
+    margin-inline: 2px;
   }
 
   .zd-proxy-group-name {
